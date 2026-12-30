@@ -5,7 +5,9 @@ import { FINCA, type IdFinca } from './finca';
 import { MEJORAS, type IdMejora } from './mejoras';
 
 export type IdNivel = 'valle' | 'cauca' | 'huila' | 'sierra';
-export interface MetaNivel { /** Con qué nombre se guarda su orgullo; sin él, por su número. En el Valle no hay 0: era desbloquear el Beneficio, que ahora viene de entrada. */ clave?: string; texto: string; /** Lo que comenta el abuelo al cumplirla. */ dice: string; lleva: (m: Mundo) => number; total: number; /** Lo que hay que desbloquear para cumplirla. */ pide?: IdMejora; /** Piezas que pide, en orden: se resaltan en el menú mientras no estén. */ piezas?: readonly TipoEdificio[]; /** Se cumple dentro de la casa: brilla en el mapa. */ casa?: true }
+export interface MetaNivel { /** Con qué nombre se guarda su orgullo; sin él, por su número. En el Valle no hay 0: era desbloquear el Beneficio, que ahora viene de entrada. */ clave?: string; texto: string; /** Lo que comenta el abuelo al cumplirla. */ dice: string; lleva: (m: Mundo) => number; /** Orgullo que da, si no es el de siempre en su finca. */
+  vale?: number;
+  total: number; /** Lo que hay que desbloquear para cumplirla. */ pide?: IdMejora; /** Piezas que pide, en orden: se resaltan en el menú mientras no estén. */ piezas?: readonly TipoEdificio[]; /** Se cumple dentro de la casa: brilla en el mapa. */ casa?: true }
 /** Una finca del modo historia. Se empieza sin nada construido, pero con lo aprendido en las anteriores. */
 export interface Nivel {
   id: IdNivel; region: Region; nombre: string;
@@ -69,7 +71,10 @@ export const NIVELES: readonly Nivel[] = [
     cuento: 'Tierra de montaña partida por dos cañones hondos. El café del otro lado cruza por garrucha. Aquí llega la Caturra y sale el primer café de exportación.',
     ensena: ['garrucha', 'caturra', 'gancho', 'trilla', 'honey'], compradores: ['federacion', 'intermediario', 'tostadora'],
     metas: [
-      { clave: 'seco', texto: 'Vende pergamino seco: con eso pagas la Trilla', dice: 'Primera venta en el Cauca. Esto arrancó bien.', lleva: vendidos('costalSeco'), total: 2 },
+      { clave: 'siembra', texto: 'Toca El Arrayán, la tierra arada que brilla, y siémbralo de Castillo: es gratis', dice: 'Tierra nueva, mata nueva. Vamos de a poquitos.', lleva: unaVez('siembra', (m) => sembrados(m) > 0), total: 1, vale: 5 },
+      { clave: 'gente', texto: 'Pon un Recibo junto al cafetal y una casa de trabajadores', dice: 'Llegó la gente. Ponga a hacer tinto.', lleva: unaVez('gente', (m) => gente(m) > 0), total: 1, vale: 5, piezas: ['recibo', 'casa'] },
+      { clave: 'lavado', texto: 'Arma el lavado como en el Valle: despulpadora, tanque y lavadora, y una compostera para la pulpa', dice: 'Eso ya lo sabe hacer con los ojos cerrados.', lleva: (m) => (m.totalDe(m.vendido, 'costalSeco') || m.verdesVendidos() ? 5 : hechos('humedo')(m)), total: 5, vale: 5, piezas: ['despulpadora', 'tanque', 'lavadora', 'compostera', 'brazo'] },
+      { clave: 'seco', texto: 'Sigue con marquesina, ensacadora y Despacho: vende pergamino seco y paga la Trilla', dice: 'Primera venta en el Cauca. Esto arrancó bien.', lleva: vendidos('costalSeco'), total: 2, piezas: ['marquesina', 'ensacadora', 'muelle', 'brazo'] },
       { texto: 'Vende café verde: trilla el pergamino seco', dice: 'Café verde, listo para subirse a un barco.', lleva: (m) => m.verdesVendidos(), total: 8, pide: 'trilla', piezas: ['trilladora'] },
       { clave: 'mejora', texto: 'Toca una máquina y mejórala: hace más con el mismo espacio', dice: 'Mírela, quedó como de catálogo.', lleva: unaVez('mejora', (m) => [...m.entidades.values()].some((e) => Object.values(e.nivel).some((n) => !!n))), total: 1 },
       { clave: 'campos', texto: 'Siembra tres cafetales', dice: 'Ya no alcanzo a contar las matas desde la silla.', lleva: sembrados, total: 3 },

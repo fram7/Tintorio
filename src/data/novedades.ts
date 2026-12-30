@@ -2,6 +2,10 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.2', fecha: '30 de diciembre de 2026', titulo: 'Llegar al Cauca sin perderse', cambios: [
+    ['El Cauca te lleva de la mano', 'La primera meta pedía toda la línea de una vez. Ahora va por pasos: siembra, gente, lavado y venta, y brilla dónde va cada pieza.'],
+    ['Que la pulpa no te tranque', 'La guía del comienzo también te muestra dónde poner la compostera.'],
+  ] },
   { version: '0.7.1', fecha: '30 de diciembre de 2026', titulo: 'Guarda tus mapas', cambios: [
     ['La pulpa ya no desaparece', 'Al desbloquear la Bodega, la pulpa y el cisco dejan de botarse solos: sácalos con un brazo, o la máquina para y te avisa.'],
     ['Guarda, abre y cierra tus mapas', 'Hasta doce mapas libres, con su fecha y su plata. Al cerrarlos quedan quietos, tal como los dejaste, y puedes guardar una copia antes de ensayar algo.'],

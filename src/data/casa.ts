@@ -120,7 +120,7 @@ export function hitosDe(n: Nivel | null): Hito[] {
   const v = VALE[cual(n)]!;
   let k = 0;
   return [
-    ...(n?.metas ?? []).map((q): Hito => ({ id: `meta-${q.clave ?? k++}`, texto: q.texto, dice: q.dice, vale: v.meta, listo: (m) => q.lleva(m) >= q.total })),
+    ...(n?.metas ?? []).map((q): Hito => ({ id: `meta-${q.clave ?? k++}`, texto: q.texto, dice: q.dice, vale: q.vale ?? v.meta, listo: (m) => q.lleva(m) >= q.total })),
     ...MARCAS.map((k): Hito => ({ id: `vende-${k}`, texto: `Vende ${k} costales o pacas en total`, vale: v.vende, listo: (m) => costalesVendidos(m) >= k })),
     ...MEJORAS.filter((q) => !n || n.ensena.includes(q.id)).map((q): Hito => ({ id: `aprende-${q.id}`, texto: `Desbloquea ${q.nombre}`, vale: v.aprende, listo: (m) => m.mejoras.has(q.id) })),
   ];

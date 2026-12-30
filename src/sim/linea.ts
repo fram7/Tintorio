@@ -1,9 +1,11 @@
 import { EDIFICIOS, type TipoEdificio } from '../data/catalogo';
-import { esBrazo, type Mundo } from './mundo';
+import { esBrazo, type Entidad, type Mundo } from './mundo';
 import { DX, DY, type Dir } from './direcciones';
 
 /** La primera línea que vende, en orden. */
-const LINEA = ['recibo', 'despulpadora', 'tanque', 'lavadora', 'ensacadora', 'muelle'] as const;
+const LAVADO: readonly TipoEdificio[] = ['recibo', 'despulpadora', 'tanque', 'lavadora', 'ensacadora', 'muelle'];
+/** La misma, pero vendiendo seco. */
+const SECO: readonly TipoEdificio[] = ['recibo', 'despulpadora', 'tanque', 'lavadora', 'marquesina', 'ensacadora', 'muelle'];
 export interface Sugerencia { tipo: TipoEdificio; /** Dónde queda bien; falta si lo armado no deja decirlo. */ sitio?: { x: number; y: number; lado: number } }
 
 const primera = (m: Mundo, t: TipoEdificio) => [...m.entidades.values()].find((e) => e.tipo === t);
@@ -32,7 +34,7 @@ function acomodar(m: Mundo, p: Caja, faltan: readonly TipoEdificio[], puestas: r
 }
 
 /** Qué pieza falta para seguir la línea hasta `meta`, y dónde ponerla. Nada si ya está armada. */
-export function loQueSigue(m: Mundo, meta: TipoEdificio): Sugerencia | null {
+export function loQueSigue(m: Mundo, meta: TipoEdificio, LINEA = LAVADO): Sugerencia | null {
   let p = primera(m, 'recibo');
   if (!p) {
     const c = m.campos.find((k) => k.variedad), l = lado('recibo');
@@ -47,7 +49,7 @@ export function loQueSigue(m: Mundo, meta: TipoEdificio): Sugerencia | null {
     return { tipo: 'casa' };
   }
   const brazos = [...m.entidades.values()].filter(esBrazo);
-  for (const t of LINEA.slice(1, LINEA.indexOf(meta as (typeof LINEA)[number]) + 1)) {
+  for (const t of LINEA.slice(1, LINEA.indexOf(meta) + 1)) {
     const q = primera(m, t), de = p;
     if (!q) {
       const faltan = LINEA.slice(LINEA.indexOf(t)).filter((k) => !primera(m, k)), caja = { x: de.x, y: de.y, lado: lado(de.tipo) };
@@ -66,22 +68,24 @@ export function loQueSigue(m: Mundo, meta: TipoEdificio): Sugerencia | null {
   return null;
 }
 
+/** Dónde cabe `t` junto a la máquina `d`, con un brazo en medio, y lo más cerca que se pueda de un cafetal sembrado. */
+function pegada(m: Mundo, d: { tipo: TipoEdificio; x: number; y: number }, t: TipoEdificio): Sugerencia {
+  const l = lado(t), a = lado(d.tipo), campos = m.campos.filter((k) => k.variedad); let mejor: Caja | null = null, menos = Infinity;
+  for (const dir of [1, 3, 0, 2] as Dir[]) for (let i = 0; i < a; i++) for (let j = 1 - l; j <= 0; j++) {
+    const bx = dir === 0 ? d.x + a : dir === 2 ? d.x - 1 : d.x + i, by = dir === 1 ? d.y + a : dir === 3 ? d.y - 1 : d.y + i;
+    const x = dir === 0 ? bx + 1 : dir === 2 ? bx - l : bx + j, y = dir === 1 ? by + 1 : dir === 3 ? by - l : by + j;
+    if (!cabe(m, 'brazo', bx, by) || !cabe(m, t, x, y)) continue;
+    const lejos = Math.min(99, ...campos.map((k) => Math.max(k.x - x - l, x - k.x - k.w, 0) + Math.max(k.y - y - l, y - k.y - k.h, 0)));
+    if (lejos < menos) { menos = lejos; mejor = { x, y, lado: l }; }
+  }
+  return { tipo: t, ...(mejor && { sitio: mejor }) };
+}
+
 /** Lo que falta para volver abono la pulpa y, con `regar`, para que llegue a las matas. Nada si ya está. */
 export function loDelAbono(m: Mundo, regar: boolean): Sugerencia | null {
   const d = primera(m, 'despulpadora'), c = primera(m, 'compostera'), brazos = [...m.entidades.values()].filter(esBrazo);
   if (!d) return null;
-  if (!c) {
-    // Pegada a la despulpadora, con un brazo en medio, y lo más cerca que se pueda de un cafetal sembrado.
-    const l = lado('compostera'), a = lado('despulpadora'), campos = m.campos.filter((k) => k.variedad); let mejor: Caja | null = null, menos = Infinity;
-    for (const dir of [1, 3, 0, 2] as Dir[]) for (let i = 0; i < a; i++) for (let j = 1 - l; j <= 0; j++) {
-      const bx = dir === 0 ? d.x + a : dir === 2 ? d.x - 1 : d.x + i, by = dir === 1 ? d.y + a : dir === 3 ? d.y - 1 : d.y + i;
-      const x = dir === 0 ? bx + 1 : dir === 2 ? bx - l : bx + j, y = dir === 1 ? by + 1 : dir === 3 ? by - l : by + j;
-      if (!cabe(m, 'brazo', bx, by) || !cabe(m, 'compostera', x, y)) continue;
-      const lejos = Math.min(99, ...campos.map((k) => Math.max(k.x - x - l, x - k.x - k.w, 0) + Math.max(k.y - y - l, y - k.y - k.h, 0)));
-      if (lejos < menos) { menos = lejos; mejor = { x, y, lado: l }; }
-    }
-    return { tipo: 'compostera', ...(mejor && { sitio: mejor }) };
-  }
+  if (!c) return pegada(m, d, 'compostera');
   /** Una casilla que toca las dos cosas por lados opuestos. */
   const entre = (x0: number, y0: number, n: number, sirve: (x: number, y: number, d: Dir) => boolean): Sugerencia => {
     for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) for (let k = 0 as Dir; k < 4; k++) if (sirve(x, y, k) && cabe(m, 'brazo', x, y)) return { tipo: 'brazo', sitio: { x, y, lado: 1 } };
@@ -90,4 +94,28 @@ export function loDelAbono(m: Mundo, regar: boolean): Sugerencia | null {
   if (!brazos.some((b) => m.puntas(b).destino === c)) return entre(c.x, c.y, lado('compostera'), (x, y, k) => m.en(x - DX[k], y - DY[k]) === d && m.en(x + DX[k], y + DY[k]) === c);
   if (!regar || brazos.some((b) => m.puntas(b).destino?.tipo === 'campo')) return null;
   return entre(c.x, c.y, lado('compostera'), (x, y, k) => m.en(x - DX[k], y - DY[k]) === c && !m.en(x + DX[k], y + DY[k]) && !!m.campoEn(x + DX[k], y + DY[k])?.variedad);
+}
+
+/** El abono también tiene que salir: a las matas si están al lado y, si no, a una bodega. */
+function elAbonoSale(m: Mundo, c: Entidad, b: Entidad | undefined): Sugerencia | null {
+  if ([...m.entidades.values()].some((e) => esBrazo(e) && m.puntas(e).origen === c)) return null;
+  const riega = loDelAbono(m, true);
+  if (riega?.sitio) return riega;
+  if (!b) return m.mejoras.has('bodega') ? pegada(m, c, 'bodega') : null;
+  const l = lado('compostera');
+  for (let y = c.y - 1; y <= c.y + l; y++) for (let x = c.x - 1; x <= c.x + l; x++) for (let k = 0 as Dir; k < 4; k++) if (m.en(x - DX[k], y - DY[k]) === c && m.en(x + DX[k], y + DY[k]) === b && cabe(m, 'brazo', x, y)) return { tipo: 'brazo', sitio: { x, y, lado: 1 } };
+  return null;
+}
+
+/** Al llegar al Cauca se vuelve a llevar de la mano hasta la primera venta. Nada si esa meta no se guía o ya está armada. */
+export function loDelCauca(m: Mundo, clave?: string): Sugerencia | null {
+  if (clave === 'gente') return loQueSigue(m, 'casa');
+  if (clave !== 'lavado' && clave !== 'seco') return null;
+  const lavado = loQueSigue(m, 'lavadora', SECO);
+  if (lavado) return lavado;
+  // Aquí la pulpa ya no se bota sola: sin compostera, la despulpadora se tranca.
+  const c = primera(m, 'compostera'), b = primera(m, 'bodega');
+  const guarda = !m.mejoras.has('abono') || (b && !c) ? null : loDelAbono(m, false) ?? (c && elAbonoSale(m, c, b));
+  if (guarda?.sitio) return guarda;
+  return loQueSigue(m, 'muelle', SECO);
 }

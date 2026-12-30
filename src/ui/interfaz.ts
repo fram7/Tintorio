@@ -27,7 +27,7 @@ import { DISENOS, figura } from '../render/maquinas';
 import {  girar,DX, DY, type Dir } from '../sim/direcciones';
 import { colorMinimapa } from '../render/terreno';
 import type { Eficiencia } from '../sim/uso';
-import { loDelAbono, loQueSigue, type Sugerencia } from '../sim/linea';
+import { loDelAbono, loDelCauca, loQueSigue, type Sugerencia } from '../sim/linea';
 import { codigoDe, TAMANOS_LIBRES, type MapaLibre } from '../data/libre';
 import { enlaceDe, nombreRegion, pantallaLibre, senasDe } from './libre';
 import { camposDe, CUENTO_ADORNO, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
@@ -339,7 +339,7 @@ export class Interfaz {
     this.primero = mundo.campos.find((c) => !mundo.costoSiembra(c, 'castillo'));
     const { nivel } = mundo, pasos = METAS.map((m) => (m.campos && this.primero ? { ...m, texto: `Toca ${this.primero.nombre}, la tierra arada que brilla, y siémbrala de Castillo: es gratis` } : m)).filter((m) => m.campos === undefined || m.campos === mundo.mapa.campos.length > 0);
     this.primeros = nivel && nivel === NIVELES[0] ? pasos.slice(0, PASOS_HISTORIA) : [];
-    this.pasos = nivel ? [...this.primeros, ...nivel.metas.map((meta): Meta => ({ texto: meta.texto, lista: (m) => meta.lleva(m) >= meta.total, meta, piezas: meta.piezas }))] : pasos;
+    this.pasos = nivel ? [...this.primeros, ...nivel.metas.map((meta): Meta => ({ texto: meta.texto, lista: (m) => meta.lleva(m) >= meta.total, meta, piezas: meta.piezas, ...(meta.clave === 'siembra' && { campos: true }) }))] : pasos;
     this.logradas = this.pasos.map(() => false);
     const titulo = crear('header', 'titulo panel', `<h1>Tintorio <small>v${version}</small></h1>`);
     this.lugar.textContent = REGIONES[region].nombre; titulo.append(conLapiz(this.lugar, () => mundo.nombre, (n) => { acciones.bautizar(n); this.actualizar(); }));
@@ -1378,13 +1378,15 @@ export class Interfaz {
     // En la primera finca se dice también dónde va cada pieza de la primera línea, y no se espera a que madure el café para seguir.
     const m = this.mundo, va = paso?.piezas?.find((t) => t !== 'brazo' && t !== 'ensacadora'), enLinea = !!paso?.meta && !!va && ['despulpadora', 'tanque', 'lavadora', 'muelle'].includes(va) && !m.vendido.costalHumedo;
     const deAbono = m.mejoras.has('abono') && (paso?.meta?.clave === 'abona' ? 2 : paso?.meta?.pide === 'abono' ? 1 : 0), abona = deAbono ? loDelAbono(m, deAbono === 2) : null;
-    const sigue = abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
+    const enCauca = m.nivel?.id === 'cauca' && ['gente', 'lavado', 'seco'].includes(paso?.meta?.clave ?? ''), delCauca = enCauca ? loDelCauca(m, paso!.meta!.clave) : null;
+    const sigue = enCauca ? delCauca : abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
     const { nombre } = EDIFICIOS[sigue?.tipo ?? 'recibo'];
     this.mientras = !this.primeros.length || !enLinea || loQueSigue(m, va!) ? '' : !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? '¡Bien! Ahora pon un brazo donde brilla, para que pase el café' : `¡Bien! Mientras llega el café, pon ${nombre === 'Despacho' ? 'el Despacho' : `lo que sigue: ${nombre.toLowerCase()}`}, donde brilla`;
     if (deAbono) this.mientras = !abona ? (m.maquinas.size && [...m.maquinas].some((e) => e.tipo === 'compostera') ? 'Todo listo. Ahora espera: la pulpa se está volviendo abono' : '') : abona.tipo !== 'brazo' ? '' : deAbono === 1 ? '¡Bien! Ahora un brazo que le pase la pulpa a la compostera' : '';
+    if (enCauca && paso!.meta!.clave !== 'gente') this.mientras = !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? 'Pon un brazo donde brilla, para que pase de una máquina a la otra' : sigue.tipo === 'despulpadora' ? '' : sigue.tipo === 'compostera' ? 'Pon la compostera donde brilla: si nadie saca la pulpa, la despulpadora para' : sigue.tipo === 'bodega' ? 'Pon una bodega donde brilla: ahí se guarda el abono para las matas' : `Sigue la línea: pon ${sigue.tipo === 'muelle' ? 'el Despacho' : sigue.tipo === 'tanque' ? 'el tanque' : `la ${nombre.toLowerCase()}`} donde brilla`;
     this.iman = sigue;
     if (sigue?.sitio && !this.enCartel) this.traerA(sigue.sitio.x, sigue.sitio.y, sigue.sitio.lado, sigue.sitio.lado);
-    else if (this.primeros.length && paso?.campos && this.primero && !this.enCartel) this.traerA(this.primero.x, this.primero.y, this.primero.w, this.primero.h);
+    else if (paso?.campos && this.primero && !this.enCartel) this.traerA(this.primero.x, this.primero.y, this.primero.w, this.primero.h);
     if (sigue?.sitio && !this.enCartel && performance.now() - this.brillo > 1400) { this.brillo = performance.now(); this.accionesFinca.senalar({ ...sigue.sitio, alto: sigue.sitio.lado }); }
     const falta = sigue?.tipo ?? paso?.piezas?.find((t, i, l) => (!paso.meta && i === l.length - 1) || ![...this.mundo.entidades.values()].some((e) => e.tipo === t));
     for (const [h, b] of this.botones) b.classList.toggle('sugerida', h === falta);
