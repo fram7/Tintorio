@@ -23,12 +23,12 @@ export const MEJORAS: readonly Mejora[] = [
   { id: 'camas', nombre: 'Camas africanas', efecto: 'Malla elevada con aire por debajo: honey y natural secan un 30 % más rápido.', precio: 900, abre: ['camas'], pide: 'honey' },
   { id: 'natural', nombre: 'Proceso natural', efecto: 'Seca la cereza entera en la marquesina, sin despulparla. Es el más lento y paga más que el honey, pero no deja pulpa.', precio: 1200, abre: [], pide: 'honey' },
   { id: 'bio', nombre: 'Natural en biorreactor', efecto: 'Fermenta la cereza sin oxígeno y sécala en camas africanas: paga mucho más que el natural.', precio: 2000, abre: ['biorreactor'], pide: 'camas' },
-  { id: 'tienda', nombre: 'Tienda', efecto: 'Compra afuera lo que la finca no da: abono, fruta y fertilizante para el Geisha. El pedido llega y se paga solo.', precio: 500, abre: ['tienda'], pide: 'abono' },
+  { id: 'tienda', nombre: 'Tienda', efecto: 'Compra afuera lo que la finca no da: fruta y abonos. El pedido llega y se paga solo. Al subirla de nivel trae más productos.', precio: 500, abre: ['tienda'], pide: 'abono' },
   { id: 'cofer', nombre: 'Cofermentado', efecto: 'Fermenta la cereza con fruta de la Tienda y sácale sabor a un café sencillo. No es el más caro, pero sale rápido y con pocas máquinas.', precio: 1800, abre: ['cofermentador', 'secadora'], pide: 'bio' },
   { id: 'tostado', nombre: 'Tostado en la finca', efecto: 'Tuesta el supremo, los selectos y el cofermentado, y véndelos en bolsa de un kilo. La pasilla sale como café corriente.', precio: 2000, abre: ['tostador', 'empacadora'], pide: 'seleccion' },
   { id: 'marca', nombre: 'Marca propia', efecto: 'Empaca el tostado en bolsa de 250 g, con el nombre de la finca. Paga 30 % más por kilo, pero va más despacio.', precio: 3000, abre: ['dosificadora'], pide: 'tostado' },
   { id: 'sl28', nombre: 'Semilla de SL28', efecto: 'El café de Kenia, con sabor a mora. Rinde dos tercios y paga más del doble que Castillo. Le da roya y solo recibe abono premium.', precio: 1200, abre: ['loteSl28'], pide: 'caturra' },
-  { id: 'geisha', nombre: 'Semilla de Geisha', efecto: 'El más fino de todos: rinde menos de la mitad y paga 4 veces más. Le da roya: pide abono premium y, a la vez, fertilizante de la Tienda.', precio: 2500, abre: ['loteGeisha'], pide: 'sl28' },
+  { id: 'geisha', nombre: 'Semilla de Geisha', efecto: 'El más fino de todos: rinde menos de la mitad y paga 4 veces más. Le da roya: pide abono premium y, a la vez, fertilizante de la Tienda en nivel 3.', precio: 2500, abre: ['loteGeisha'], pide: 'sl28' },
 ];
 
 /** Lugar de cada mejora en el árbol: columna y fila. Las que no piden nada cuelgan de la finca, en la fila 0. */

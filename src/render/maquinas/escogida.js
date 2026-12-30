@@ -1,9 +1,9 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { manos, vuelta, asoma } from './moviles';
 
 const TONOS = ['#a9c08d', '#c9b26a', '#b98a5a'];
-const persona = (g, x, y, ropa, mira, tela) => {
+const persona = (g, x, y, ropa, _mira, tela) => {
   circulo(g, x + 2, y + 3, 15, 'rgba(30,20,10,.3)'); caja(g, x - 15, y - 7, 30, 15, 7, ropa);
-  for (const s of [-1, 1]) { g.strokeStyle = '#b87a50'; g.lineWidth = 5.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + s * 11, y + mira * 3); g.lineTo(x + s * 7, y + mira * 18); g.stroke(); }
   circulo(g, x, y, 12.4, '#8a6a3b'); circulo(g, x, y - 0.6, 11.4, '#f5e8c6'); circulo(g, x, y - 0.6, 6.6, tela); circulo(g, x, y - 1, 5.4, '#fff7de');
 };
 const grano = (g, x, y, k, malo) => { g.save(); g.translate(x, y); g.rotate(k); g.fillStyle = malo ? '#4a3426' : TONOS[k % 3]; g.beginPath(); g.ellipse(0, 0, 3.9, 2.7, 0, 0, TAU); g.fill(); g.restore(); };
@@ -31,16 +31,22 @@ function conBanda(g) {
   for (const [x, y, c, m] of [[34, 22, '#c8352b', 1], [84, 22, '#2f8a57', 1], [34, 101, '#f2b632', -1], [84, 101, '#1d5f8a', -1]]) persona(g, x, y, c, m, '#1d5f8a');
   caja(g, 6, 45, 114, 46, 4, 'rgba(20,30,30,.35)'); caja(g, 3, 38, 116, 47, 4, '#2b3338'); caja(g, 5, 40, 112, 41, 3, '#c3ced3'); caja(g, 5, 46, 112, 29, 1, '#2f383d');
   g.strokeStyle = '#4b575d'; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(14 + k * 22, 52); g.lineTo(21 + k * 22, 60.5); g.lineTo(14 + k * 22, 69); g.stroke(); }
-  for (let k = 0; k < 36; k++) { const x = 10 + azar(k, 1, 144) * 100; grano(g, x, 50 + azar(k, 2, 144) * 21, k, x < 60 && k % 5 === 0); }
-  // Puente de luz y las dos salidas.
-  caja(g, 52, 36, 18, 51, 4, '#174564'); caja(g, 54, 37, 14, 47, 3, '#3d8fc4'); lampara(g, '#eafcff');
   caja(g, 99, 41, 14, 9, 2, '#2f6f4f'); caja(g, 101, 42, 10, 6, 1, '#a9c08d'); caja(g, 99, 72, 14, 9, 2, '#5b3a22'); caja(g, 101, 73, 10, 6, 1, '#6d5a44');
 }
+// Puente de luz: el café pasa por debajo y sale sin los malos.
+const puente = (g) => { caja(g, 52, 36, 18, 51, 4, '#174564'); caja(g, 54, 37, 14, 47, 3, '#3d8fc4'); lampara(g, '#eafcff'); };
+const tanda = (j) => (g) => { for (let k = 0; k < 9; k++) grano(g, 10 + azar(k, j, 144) * 16, 50 + azar(k, j + 9, 144) * 21, k + j, k === 4 && j % 2 === 0); };
 const lampara = (g, c) => { caja(g, 57.5, 41, 7, 39, 3, c); };
 /** @type {import("./trazos").Diseno} */
 export const escogida = {
   lado: 2, estados: ['lleno'],
   dibuja(g, nivel) { [rustica, conLamparas, conBanda][nivel](g); },
   gira: null,
+  mueve: (nivel) => [
+    [...manos(36, 24, 1), ...manos(86, 99, -1, 0.4)],
+    [...manos(36, 24, 1), ...manos(86, 24, 1, 0.3), ...manos(61, 99, -1, 0.6)],
+    [...[0, 1, 2, 3, 4].map((j) => ({ x: 5, y: 45, ancho: 26, alto: 31, pose: { x: j * 21.6 }, dibuja: tanda(j), como: (t) => { const u = vuelta(t, 6, j / 5); return { x: u * 92, alfa: asoma(u, 0.08) }; } })),
+      { x: 50, y: 34, ancho: 22, alto: 55, dibuja: puente, como: () => ({}) }, ...manos(34, 22, 1), ...manos(84, 22, 1, 0.3), ...manos(34, 101, -1, 0.6), ...manos(84, 101, -1, 0.8)],
+  ][nivel],
   brilla: (g, nivel) => { if (nivel === 1) for (const x of [45, 76.5]) luz(g, x, 61, 19); else if (nivel === 2) { caja(g, 46, 40, 30, 41, 8, 'rgba(200,245,255,.35)'); lampara(g, '#ffffff'); } },
 };

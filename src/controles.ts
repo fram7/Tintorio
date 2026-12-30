@@ -1,12 +1,13 @@
 import type { Giro } from './sim/mundo';
 import { conTuneles, nivelPara, type Tramo } from './trazo';
-import { esGancho, esTipoBrazo, esEmpaque, precioHasta, type Niveles, ALCANCE, alcanceDe, EDIFICIOS, type Pista, type TipoBanda, type TipoBrazo, SIEMBRA, type Filtro, type TipoEdificio, type TipoLote, type Variedad, type IdComprador, type Insumo } from './data/catalogo';
+import { esTramo, esGancho, esTipoBrazo, esEmpaque, precioHasta, transporteDe, type Niveles, ALCANCE, alcanceDe, EDIFICIOS, type Pista, type TipoBanda, type TipoBrazo, SIEMBRA, type Filtro, type TipoEdificio, type TipoLote, type Variedad, type IdComprador, type Insumo } from './data/catalogo';
 import type { Camara } from './render/camara';
 import type { Fantasma, Vista } from './render/vista';
 import { DX, DY, girar, type Dir } from './sim/direcciones';
 import { empaca, esBanda, esBrazo, esLote, reemplaza, vaEnPar, type Boca, type Entidad, type Mundo } from './sim/mundo';
 import { REGIONES, Suelo } from './sim/mapa';
 import type { Plano } from './sim/planos';
+import { sonar } from './sonido';
 import { type Herramienta, type Interfaz } from './ui/interfaz';
 
 /** En el Mac, Control y clic es clic derecho. */
@@ -42,10 +43,10 @@ export function rutaEnL(a: Punto, b: Punto, primeroX: boolean, dir: Dir): (Punto
 }
 
 /** Piezas con dirección: el menú muestra hacia dónde quedarán. */
-export type Dirigible = TipoBanda | TipoBrazo;
+export type Dirigible = TipoBanda | TipoBrazo | 'muelle';
 const esDirigible = (t: string | null | undefined): t is Dirigible => !!t && t in EDIFICIOS && !!EDIFICIOS[t as TipoEdificio].gira;
 /** Piezas puestas que giran al tocarlas. Al tocar un filtro o un gancho se escoge su producto, y una boca suelta perdería su par. */
-const esGirable = (t: string | undefined): t is Dirigible => esDirigible(t) && t !== 'filtro' && !vaEnPar(t) && !esGancho(t);
+const esGirable = (t: string | undefined): t is Dirigible => esDirigible(t) && t !== 'filtro' && t !== 'muelle' && !vaEnPar(t) && !esGancho(t);
 /** Al tocarlas con el ratón la ficha queda quieta, porque tiene botones. */
 const seFija = (t: string | undefined) => t === 'campo' || (!!t && t in EDIFICIOS);
 const llevaFiltro = (t: string | undefined) => t === 'filtro' || esGancho(t) || t === 'bodega' || esEmpaque(t);
@@ -71,7 +72,7 @@ export class Controles {
   /** Lo que se copió de una pieza, además de su tipo y su giro. */
   private copia: { tipo: TipoEdificio; filtro?: Filtro | null; exceso?: boolean; dobla?: Giro; primero?: Giro | null; aparta?: Giro | null; comprador?: IdComprador; pide?: Insumo | null; nivel?: Niveles } | null = null;
   /** Cada pieza recuerda su dirección, que es la que muestra el menú. */
-  private readonly dirs: Record<Dirigible, Dir> = { banda: 0, subterraneo: 0, divisor: 0, filtro: 0, puente: 0, garrucha: 0, brazo: 0, largo: 0, gancho: 0, ganchoLargo: 0 };
+  private readonly dirs: Record<Dirigible, Dir> = { banda: 0, subterraneo: 0, divisor: 0, filtro: 0, puente: 0, garrucha: 0, brazo: 0, largo: 0, gancho: 0, ganchoLargo: 0, muelle: 0 };
   private cursor: { px: number; py: number } | null = null;
   private inicio: Punto | null = null;
   private primeroX: boolean | null = null;
@@ -295,6 +296,7 @@ export class Controles {
 
   /** Tocar el terreno vacío, o lo mismo otra vez, cierra la información. */
   private seleccionar(c: Punto) {
+    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py); if (this.vista.mascotaEn(q.x, q.y)) { this.vista.ladrar(); return sonar('guau'); } }
     if (this.enCasa(c)) { this.cerrarInfo(); return this.interfaz.abrirFinca(); }
     const dibujada = !this.girable && this.mundo.planos.en(c.x, c.y);
     if (dibujada) {
@@ -413,6 +415,7 @@ export class Controles {
     if (!e) return;
     const suben: Entidad[] = [];
     this.enGrupo(() => { for (const o of this.mundo.suben(e, p, todas)) if (this.mundo.mejorar(o, p)) suben.push(o); });
+    if (suben.length) sonar('mejora');
     for (const o of suben) this.vista.pulso(o.x, o.y, EDIFICIOS[o.tipo].lado, AMARILLO);
     if (suben.length && this.tacto) vibrar(12);
     this.mostrarInfo();
@@ -426,7 +429,7 @@ export class Controles {
     const lados = ['la derecha', 'abajo', 'la izquierda', 'arriba'], q = que as ReturnType<Mundo['girarPar']>;
     this.interfaz.destello(q === 'lado' ? `Entrega hacia ${lados[e.sigue ?? e.dir]}` : q === 'invertida' ? 'Va al revés: acomoda las bandas de las puntas' : q === 'suelta' ? `Mira hacia ${lados[e.dir]}` : 'Aquí no se puede girar: hay otra en la misma línea', q !== null);
   }
-  girarFijada() { const e = this.piezaFijada; if (e && vaEnPar(e.tipo)) this.girarPar(e); else if (this.seleccion && e) this.girarEn(this.seleccion); this.mostrarInfo(); }
+  girarFijada() { const s = this.seleccion, e = s && this.mundo.en(s.x, s.y); if (e && vaEnPar(e.tipo)) this.girarPar(e); else if (this.seleccion && e) this.girarEn(this.seleccion); this.mostrarInfo(); }
 
   /** Bota lo que lleva la pieza de la ficha, o toda su línea de bandas. */
   vaciarFijada(linea: boolean) {
@@ -518,6 +521,7 @@ export class Controles {
     }
     this.enGrupo(() => this.mundo.rotar(c.x, c.y, pasos));
     const e = this.mundo.en(c.x, c.y);
+    if (e?.tipo === 'muelle') { this.dirs.muelle = e.dir; this.vista.pulso(e.x, e.y, 3, 0xf2b632); this.interfaz.destello(`El ${transporteDe(e).nombre} sale hacia ${['la derecha', 'abajo', 'la izquierda', 'arriba'][e.dir]}`, true); if (this.tacto) vibrar(12); return; }
     if (!esBanda(e) && !esBrazo(e)) return;
     this.dirs[e.tipo] = e.dir; // El menú muestra el lado en que quedó.
     this.vista.animarGiro(e, pasos);
@@ -570,7 +574,7 @@ export class Controles {
   private avisarFalta(n: number) { if (n) this.interfaz.destello(`Te faltan ${n} monedas para volver a ponerlo`); }
 
   private tecla(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement) return; // Está escribiendo el nombre de la finca.
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return; // Está escribiendo el nombre de la finca.
     if (this.interfaz.enCasa && !this.interfaz.enCartel) { if (e.code === 'Escape' && !e.repeat) this.interfaz.cerrarPanel(); return; }
     if (this.interfaz.enCartel) { if (e.code === 'Escape' && !e.repeat) this.interfaz.cerrarPanel(); return; } // El juego espera.
     if ((e.metaKey || e.ctrlKey) && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase())) {
@@ -598,7 +602,8 @@ export class Controles {
     if (directa && directa !== 'demoler' && !this.plano && !this.mundo.disponible(directa)) return this.interfaz.ofrecer(directa);
     if (directa) return this.escoger(this.herramienta === directa ? null : directa);
     if (e.code === 'KeyP') return this.cambiarPlano();
-    if (e.code === 'KeyE') return this.interfaz.siguienteGrupo();
+    if (e.code === 'KeyE' || e.code === 'KeyQ') return this.interfaz.otroGrupo(e.code === 'KeyE' ? 1 : -1);
+    if (e.code === 'KeyH') return this.interfaz.alternarControles();
     if (e.code === 'KeyC') return this.usar('copiar');
     if (e.code === 'KeyB') return this.usar('comprar');
     if (e.code === 'Enter') return this.comprarPlanos();
@@ -614,7 +619,6 @@ export class Controles {
     if (e.code === 'KeyR') this.girarTecla(e.shiftKey ? -1 : 1);
     else if (e.code === 'Escape') { if (this.inicio) this.cancelarTrazo(); else if (!this.interfaz.cerrarPanel()) { if (this.plano && !this.herramienta && !this.gesto) this.cambiarPlano(false); else this.escoger(null); } }
     else if (e.code === 'Space') this.ritmo(this.velocidad ? 0 : this.previa);
-    else if (e.code === 'KeyQ' && !this.copiarSenalada()) this.escoger(null);
   }
 
   private copiarSenalada(): boolean {
@@ -780,12 +784,18 @@ export class Controles {
     if (h === 'garrucha') return null; // El cable pasa por encima de todo, y las torres de más se ponen solas.
     return vaEnPar(h) && a && b ? this.mundo.noCruza(h, a.x, a.y, a.dir, Math.abs(b.x - a.x) + Math.abs(b.y - a.y)) : null;
   }
-  /** Los mismos puntos con las mejoras de lo copiado, para sacar el precio. */
-  private conCopia<T extends Punto>(tipo: TipoEdificio, puntos: readonly T[]) { const n = this.copia?.tipo === tipo ? this.copia.nivel : undefined; return n ? puntos.map((p) => ({ ...p, nivel: this.masAlto(n, (p as { nivel?: Niveles }).nivel) })) : puntos; }
+  /** Las mejoras con las que se pone: las de lo copiado, o las escogidas en el menú. Lo que sale solo al trazar una banda va a la par con ella. */
+  private conQue(tipo: TipoEdificio): Niveles | undefined {
+    const h = this.herramienta, de = h && h !== 'demoler' && h !== tipo && esTramo(h) && esTramo(tipo) ? h : tipo;
+    const n = this.copia?.tipo === de ? this.copia.nivel : this.mundo.naceCon(de);
+    return n && Object.keys(n).length ? n : undefined;
+  }
+  /** Los mismos puntos con sus mejoras, para sacar el precio. */
+  private conCopia<T extends Punto>(tipo: TipoEdificio, puntos: readonly T[]) { const n = this.conQue(tipo); return n ? puntos.map((p) => ({ ...p, nivel: this.masAlto(n, (p as { nivel?: Niveles }).nivel) })) : puntos; }
   private masAlto(a: Niveles = {}, b: Niveles = {}): Niveles { return b.paso ? { ...a, paso: Math.max(a.paso ?? 0, b.paso) } : a; }
   /** Construye o dibuja la pieza, con lo que se haya copiado. Devuelve false si quedó esperando plata. */
   private colocar(tipo: TipoEdificio, p: Punto, dir: Dir, boca?: Boca, esperar = false, sigue?: Dir | null, propio?: Niveles): boolean {
-    const { filtro, exceso, primero, aparta, comprador, pide, nivel } = this.copia?.tipo === tipo ? this.copia : {};
+    const { filtro, exceso, primero, aparta, comprador, pide } = this.copia?.tipo === tipo ? this.copia : {}, nivel = this.conQue(tipo);
     const pieza: Plano = { tipo, x: p.x, y: p.y, dir, ...(boca && { boca }), ...(sigue != null && { sigue }), ...(filtro && { filtro }), ...(exceso && { exceso }), ...this.doblaPara(tipo, p, dir), ...(primero != null && { primero }), ...(aparta && { aparta }), ...(comprador && { comprador }), ...(pide !== undefined && { pide }), ...conNivel(this.masAlto(nivel, propio)) };
     if (!this.dibuja) return this.mundo.planos.ponerYa(pieza, esperar);
     this.mundo.planos.poner(pieza);
@@ -985,7 +995,7 @@ export class Controles {
         if (girable) { sugerencia = 'Doble clic para girar'; continue; }
         const tipo = this.tipoEn(h, p, lista.length), motivo = this.impide(tipo, p) ?? corte, espera = (costos[i] ?? 0) > plata;
         error ??= motivo;
-        fantasmas.push({ tipo, ...p, ...this.doblaPara(tipo, p, p.dir), valido: !motivo, plano: (this.dibuja && !this.mudando) || (espera && !motivo) });
+        fantasmas.push({ tipo, ...p, ...conNivel(this.mudando ? this.mudando.nivel : this.masAlto(this.conQue(tipo), (p as Tramo).nivel ?? undefined)), ...this.doblaPara(tipo, p, p.dir), valido: !motivo, plano: (this.dibuja && !this.mudando) || (espera && !motivo) });
         if (espera && !motivo) sugerencia = lista.length === 1 ? `Te faltan ${costos[i]! - plata}: queda en borrador` : `Te alcanza para ${costos.filter((n) => n <= plata).length} de ${lista.length}; el resto queda en borrador`;
         else if (this.mudando && !motivo) sugerencia = this.tacto ? 'Suelta en el nuevo sitio' : 'Clic en el nuevo sitio. Esc para dejarla';
         else if (this.sombra && !this.plano && !motivo && lista.length === 1) sugerencia = 'Con Shift queda en borrador, sin gastar';
@@ -1026,7 +1036,7 @@ export class Controles {
     if (campo) this.vista.marcar(campo.x, campo.y, campo.w, h === 'demoler' ? ROJO : AMARILLO, campo.h);
     else if (marcable) this.vista.marcar(e?.x ?? m.x, e?.y ?? m.y, e ? EDIFICIOS[e.tipo].lado : 1, h === 'demoler' ? ROJO : e ? AMARILLO : CREMA);
     else this.vista.marcar(0, 0, 0, null);
-    this.vista.verSentidos = esDirigible(h);
+    this.vista.verSentidos = esDirigible(h) && h !== 'muelle';
     this.vista.senalado = e;
   }
 

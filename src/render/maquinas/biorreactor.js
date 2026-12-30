@@ -1,4 +1,5 @@
 import { TAU, caja, circulo } from './trazos';
+import { burbujas } from './moviles';
 
 /** @type {import("./trazos").Diseno} */
 export const biorreactor = (() => {
@@ -51,6 +52,7 @@ export const biorreactor = (() => {
   return {
     lado: 2, estados: ['lleno'],
     dibuja: (g, nivel) => [caneca, acero, reactor][nivel](g),
+    mueve: (nivel) => burbujas([[[93, 98, 4], [100, 93, 3.4], [55, 60, 6]], [[50, 50, 6], [68, 62, 5], [56, 72, 4]], [[44, 46, 5], [58, 58, 6], [46, 64, 4]]][nivel], nivel ? '#f1dcff' : '#ffffff', 1.4),
     gira: (nivel) => nivel < 2 ? null : { x: 26, y: 100, lado: 24, dibuja(g) { g.translate(12, 12); for (let n = 0; n < 4; n++) { g.rotate(TAU / 4); g.fillStyle = '#6d3a8c'; g.beginPath(); g.ellipse(0, -5.4, 2.8, 5, .5, 0, TAU); g.fill(); } circulo(g, 0, 0, 3, '#25303a'); } },
     brilla(g, nivel) {
       if (nivel === 0) { circulo(g, 94, 94, 3.6, '#fff'); circulo(g, 101, 91, 2.6, '#fff'); circulo(g, 99, 100, 3, '#fff'); }

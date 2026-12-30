@@ -1,4 +1,5 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { caen } from './moviles';
 
 /** @type {import("./trazos").Diseno} */
 export const trilladora = (() => {
@@ -72,6 +73,8 @@ export const trilladora = (() => {
   const GIRA = [{ x: 45, y: 78, lado: 52, dibuja: volante }, { x: 40, y: 89, lado: 46, dibuja: polea }, { x: 85, y: 82, lado: 40, dibuja: ventilador }];
   return {
     lado: 2, estados: ['lleno'], dibuja: (g, n) => [manual, motor, industrial][n](g), gira: (n) => GIRA[n],
+    // El pergamino entra y la almendra sale a su bandeja.
+    mueve: (n) => caen(...[[84, 48, 3, 26], [78, 50, 22, 2], [33, 78, 2, 24]][n], n === 1 ? ['#e6cf98', '#dcbf85', '#f0dfae'] : ['#a9c08d', '#8fae78', '#c2d3a4'], 0.6),
     brilla: (g, n) => { if (n === 2) { caja(g, 91, 38, 8, 2.4, 1, '#bff0c8'); caja(g, 91, 43, 5, 2.4, 1, '#bff0c8'); circulo(g, 106.5, 46, 2.6, '#ffe07a'); } },
   };
 })();

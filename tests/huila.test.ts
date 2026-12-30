@@ -259,7 +259,7 @@ describe('casas, precios y mejoras', () => {
   });
   it('cada mejora de la gente hace coger más, y parecido a lo que dice la ficha', () => {
     const coge = (y: number, ...ids: IdFinca[]) => {
-      const m = huila(); m.gratis = true; const r = m.construir('recibo', 36, y) as Recibo; m.construir('casa', 41, y); m.mejorar(r, 'puestos'); m.monedas = 99999;
+      const m = huila(); m.gratis = true; const r = m.construir('recibo', 36, y) as Recibo; m.construir('casa', 41, y); m.mejorar(r, 'puestos'); m.monedas = 99999; m.casa.tamano = 3;
       for (const id of ids) while (m.mejorarFinca(id));
       const c = m.campos[0]!; m.sembrar(c, 'castillo'); c.edad = MATA.crece;
       for (let i = 0; i < 12000; i++) { c.matas.fill(1); r.salida = {}; m.paso(); }
@@ -271,7 +271,7 @@ describe('casas, precios y mejoras', () => {
     }
   });
   it('agrónomo, vigilancia, mecánico y buen nombre', () => {
-    const m = huila(); m.monedas = 99999; const c = m.campos[0]!; m.sembrar(c, 'caturra'); const antes = rindeCampo(c, m);
+    const m = huila(); m.monedas = 99999; m.casa.tamano = 3; const c = m.campos[0]!; m.sembrar(c, 'caturra'); const antes = rindeCampo(c, m);
     while (m.mejorarFinca('luna')); expect(rindeCampo(c, m) / antes).toBeCloseTo(1.3); while (m.mejorarFinca('sombra')); c.edad = MATA.crece; c.roya = 0; correr(m, 1000); expect(c.roya).toBeCloseTo(250);
     while (m.mejorarFinca('fama')); expect(m.precioDeVenta('federacion', 'costalVerde')).toBe(390); expect(m.precioDeVenta('tostadora', 'costalCereza')).toBe(0);
   });

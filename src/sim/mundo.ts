@@ -1,9 +1,9 @@
 import { abonoMaximo, areaDe, copiar, costoFumigar, cupoRecibo, crearCampo, matasNuevas, moverCampo, moverRecibo, nuevoRecolector, vacio, type Campo, type Recolector, type Siembra } from './campos';
 import { suma,
-  abonar, esAbono, esEmpaque, esTipoBrazo, CABLE, ALCANCE, alcanceDe, POZO, BRAZO, EDIFICIOS, LOTE, MUELLE, transporteDe, empacadoDe, RECETAS, TANDAS, PRECIO, COMPRADORES, precioCon, type IdComprador, type Insumo, pagoPedido, ticksPedido, TIENDA, giroDe, velocidadDe, esTramo, entradasDe, esCostal, FINAS, REGALO, SEMILLA, COSTO, GRATIS, GRATIS_LUEGO, precioHasta, precioNivel, valorDe, type Niveles, type Pista, type Variedad, ROYA, SIEMBRA, VARIEDADES, deVariedad, franja, pasaFiltro, pesoDe, topesDe, type Filtro, type TipoBase, type TipoLote,
+  abonar, esAbono, esEmpaque, esTipoBrazo, CABLE, ALCANCE, alcanceDe, POZO, BRAZO, EDIFICIOS, LOTE, MUELLE, transporteDe, empacadoDe, RECETAS, TANDAS, PRECIO, COMPRADORES, precioCon, todoEn, surte, type IdComprador, type Insumo, pagoPedido, ticksPedido, TIENDA, giroDe, velocidadDe, esTramo, entradasDe, esCostal, FINAS, REGALO, SEMILLA, COSTO, GRATIS, GRATIS_LUEGO, precioHasta, precioNivel, valorDe, type Niveles, type Pista, type Variedad, ROYA, SIEMBRA, VARIEDADES, deVariedad, franja, pasaFiltro, pesoDe, topesDe, type Filtro, type TipoBase, type TipoLote,
   type Inventario, type Receta, type TipoBanda, type TipoBrazo, type TipoCostal, type TipoEdificio, type TipoMaquina, type TipoObjeto,
 } from '../data/catalogo';
-import { casaNueva, cosasPara, esMascota, COSAS, cuartoDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, sitioLibre, TAMANOS, topeCasa, type CasaPrincipal, type Hito, type IdCosa, type IdPuesto } from '../data/casa';
+import { abierto, casaNueva, cosasPara, esMascota, COSAS, cuartoDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, sitioLibre, TAMANOS, topeCasa, type CasaPrincipal, type Hito, type IdCosa, type IdPuesto } from '../data/casa';
 import { CUIDA, FINCA, LARGO_NOMBRE, NOMBRE_INICIAL, type IdFinca } from '../data/finca';
 import { aprendido, permitidas, type Nivel, topeFinca } from '../data/niveles';
 import { INICIALES, MEJORAS, type IdMejora, type Mejora } from '../data/mejoras';
@@ -132,6 +132,8 @@ export interface Bodega extends Base {
 /** Donde se venden los costales. */
 export interface Muelle extends Base {
   tipo: 'muelle';
+  /** Hacia dónde sale el transporte. */
+  dir: Dir;
   comprador: IdComprador;
   contenido: Inventario;
   total: number;
@@ -146,6 +148,8 @@ export interface Tienda extends Base {
   tipo: 'tienda';
   /** Lo que se está pidiendo; null si está cerrada. */
   pide: Insumo | null;
+  /** Lo que pedía antes de deshacer su mejora, por si se rehace. */
+  pedia?: Insumo;
   salida: Inventario;
   /** Pasos que le faltan al pedido para llegar; 0 si no hay ninguno en camino. */
   viaje: number;
@@ -207,6 +211,8 @@ export class Mundo {
   readonly campos: Campo[];
   /** Mientras se abre una partida nada cuesta: ya se pagó. */
   gratis = false;
+  /** Nivel con el que se pone cada pieza nueva, si se escogió uno en el menú. */
+  nace: Partial<Record<TipoEdificio, number>> = {};
   readonly maquinas = new Set<Maquina>();
   readonly muelles = new Set<Muelle>();
   readonly tiendas = new Set<Tienda>();
@@ -284,6 +290,10 @@ export class Mundo {
   porRegalar(tipo: TipoEdificio) { return this.gratis ? Infinity : Math.max(0, ((this.nivel && this.nivel.id !== 'valle' ? GRATIS_LUEGO : GRATIS)[tipo] ?? 0) - (this.regaladas.get(tipo) ?? 0)); }
   /** Lo que cuesta poner otra pieza de estas. */
   precioDe(tipo: TipoEdificio) { return this.porRegalar(tipo) ? 0 : COSTO[tipo]; }
+  /** Las mejoras con las que sale del menú: nunca más de lo que deja la finca. */
+  naceCon(tipo: TipoEdificio): Niveles { return todoEn(tipo, Math.min(this.nace[tipo] ?? 0, this.topePiezas)); }
+  /** Lo que cuesta sacarla del menú, ya con su nivel. */
+  precioMenu(tipo: TipoEdificio, nivel = this.naceCon(tipo)) { return this.gratis ? 0 : this.precioDe(tipo) + precioHasta(tipo, nivel); }
   /** Lo que devuelve una pieza al quitarla. */
   vale(e: Entidad) { return e.pagado + e.invertido; }
 
@@ -295,8 +305,8 @@ export class Mundo {
       const { x, y, nivel } = p;
       if (tipo === 'garrucha' && !this.gratis) total += CABLE * this.cableDe(p, puntos.slice(0, i), tendidos);
       const previa = this.en(x, y), cambia = previa && (reemplaza(tipo, previa) || (previa.tipo === tipo && esBanda(previa)));
-      if (cambia && previa.tipo === tipo) return total += precioHasta(tipo, nivel, previa.nivel);
-      total += precioHasta(tipo, nivel);
+      if (cambia && previa.tipo === tipo) return total += this.gratis ? 0 : precioHasta(tipo, nivel, previa.nivel);
+      if (!this.gratis) total += precioHasta(tipo, nivel);
       if (libres > 0) libres--; else total += COSTO[tipo];
       return total -= cambia ? this.vale(previa) : 0;
     });
@@ -351,12 +361,14 @@ export class Mundo {
   /** La gente de cada casa trabaja en el recibo más cercano. */
   /** Trabajadores que no caben en ningún recibo. */
   sinPuesto = 0;
+  /** Cuántos esperan en cada casa. */
+  readonly enCasa = new Map<Casa, number>();
   repartirGente() {
     if (this.gentePuesta) return;
     const van = new Map<Recibo, Casa[]>([...this.recibos].map((r) => [r, []]));
     // Cada quien va al recibo más cercano que tenga puesto; si no hay en ninguno, espera en la casa.
-    this.sinPuesto = 0;
-    for (const c of this.casas) for (let i = 0; i < this.vivenEn(c); i++) { const r = this.reciboDe(c, (x) => van.get(x)!.length < valorDe(x, 'puestos')); if (r) van.get(r)!.push(c); else if (this.recibos.size) this.sinPuesto++; }
+    this.sinPuesto = 0; this.enCasa.clear();
+    for (const c of this.casas) for (let i = 0; i < this.vivenEn(c); i++) { const r = this.reciboDe(c, (x) => van.get(x)!.length < valorDe(x, 'puestos')); if (r) van.get(r)!.push(c); else { this.enCasa.set(c, (this.enCasa.get(c) ?? 0) + 1); if (this.recibos.size) this.sinPuesto++; } }
     for (const [r, casas] of van) {
       // Quien se va deja pesado lo que llevaba.
       while (r.recolectores.length > casas.length) { const p = r.recolectores.pop()!; if (p.lleva) r.salida[p.lleva] = (r.salida[p.lleva] ?? 0) + p.carga; }
@@ -391,14 +403,16 @@ export class Mundo {
   /** Cuánto más café da la finca por cuidar las matas y a la gente que las coge. */
   rinde() { return this.efecto('luna') + CUIDA.almuerzo[this.finca.almuerzo ?? 0]! + CUIDA.canastos[this.finca.canastos ?? 0]!; }
   /** Cambia lo que trae una tienda, o la cierra. Lo que ya venía en camino llega igual. */
-  pedir(t: Tienda, que: Insumo | null) { t.pide = que; }
+  pedir(t: Tienda, que: Insumo | null) { if (!que || surte(t, que)) { t.pide = que; delete t.pedia; } }
   /** Todavía sube más, pero en otra finca de la historia. */
   topada(id: IdFinca) { const n = this.finca[id] ?? 0; return !!this.nivel && n >= topeFinca(this.nivel, id) && n < FINCA[id].precios.length; }
   /** Lo que cuesta subirla, o null si aquí ya no sube más. */
   precioFinca(id: IdFinca): number | null { return this.topada(id) ? null : FINCA[id].precios[this.finca[id] ?? 0] ?? null; }
+  /** Se vende en un cuarto que ya esté hecho. */
+  cuartoAbierto(id: IdFinca) { return abierto(this.casa, this.finca, MUESTRA_MEJORA[id].cuarto); }
   mejorarFinca(id: IdFinca): boolean {
     const precio = this.precioFinca(id);
-    if (precio === null || precio > this.monedas) return false;
+    if (!this.cuartoAbierto(id) || precio === null || precio > this.monedas) return false;
     this.monedas -= precio;
     const n = this.finca[id] = (this.finca[id] ?? 0) + 1, [x, y] = MUESTRA_MEJORA[id].sitios[n - 1]!;
     this.ubicar(`${id}-${n}`, x, y);
@@ -475,6 +489,9 @@ export class Mundo {
   ponerNivel(e: Entidad, pista: Pista, n: number, monto: number) {
     e.nivel[pista] = n; e.invertido += monto; this.monedas -= monto;
     if (pista === 'gente' || pista === 'puestos') this.repartirGente();
+    // Al deshacer la mejora, esa cadena ya no vende lo que se estaba pidiendo.
+    if (e.tipo === 'tienda' && e.pide && !surte(e, e.pide)) { e.pedia ??= e.pide; e.pide = ['maracuya', 'lulo'].includes(e.pide) ? 'naranja' : 'abono'; }
+    else if (e.tipo === 'tienda' && e.pedia && surte(e, e.pedia)) { e.pide = e.pedia; delete e.pedia; }
     if (e.tipo === 'subterraneo') this.reconectar(e.x, e.y); // Con el nivel cambia hasta dónde llega.
   }
   /** Al abrir una partida las bocas ya tienen su nivel: se vuelven a buscar. */
@@ -549,7 +566,7 @@ export class Mundo {
   /** Gira una banda o un brazo ya puestos. */
   rotar(x: number, y: number, pasos = 1): boolean {
     const e = this.en(x, y);
-    if ((!esBanda(e) && !esBrazo(e)) || vaEnPar(e.tipo)) return false;
+    if (!e || (!esBanda(e) && !esBrazo(e) && e.tipo !== 'muelle') || vaEnPar(e.tipo)) return false;
     this.orientar(e, girar(e.dir, pasos));
     return true;
   }
@@ -690,7 +707,7 @@ export class Mundo {
     else { e.mano = c?.mano ?? null; e.fase = c?.fase ?? 'vuelta'; e.cuenta = c?.cuenta ?? giroDe(e); }
   }
 
-  orientar(e: Banda | Brazo, dir: Dir) {
+  orientar(e: Banda | Brazo | Muelle, dir: Dir) {
     if (e.dir === dir) return;
     this.historial.anotar({ clase: 'giro', e, antes: e.dir, despues: dir });
     e.dir = dir;
@@ -739,7 +756,7 @@ export class Mundo {
         break;
       case 'recibo': e = { ...base, tipo, salida: {}, estado: 'falta-insumo', recolectores: [], uso: new Uso() }; break;
       case 'casa': e = { ...base, tipo }; break;
-      case 'muelle': e = { ...base, tipo, contenido: {}, total: 0, viaje: 0, carga: 1, comprador: 'federacion', uso: new Uso() }; break;
+      case 'muelle': e = { ...base, tipo, dir, contenido: {}, total: 0, viaje: 0, carga: 1, comprador: 'federacion', uso: new Uso() }; break;
       case 'tienda': e = { ...base, tipo, pide: this.mejoras.has('cofer') ? 'naranja' : 'abono', salida: {}, viaje: 0, trae: null }; break;
       default:
         e = { ...base, tipo, entrada: {}, receta: RECETAS[tipo][RECETAS[tipo].length - 1]!, salida: {}, avance: -1, estado: 'falta-insumo', uso: new Uso(), ...(esEmpaque(tipo) && { filtro: null, empaca: null }) };
@@ -1126,7 +1143,7 @@ export class Mundo {
   private moverTienda(t: Tienda) {
     if (t.viaje > 0 && --t.viaje === 0 && t.trae) { t.salida[t.trae] = (t.salida[t.trae] ?? 0) + TIENDA.trae; t.trae = null; }
     if (t.viaje || !t.pide || (t.salida[t.pide] ?? 0) + TIENDA.trae > TIENDA.cupo) return;
-    const cuesta = pagoPedido(t, t.pide);
+    const cuesta = pagoPedido(t.pide);
     if (cuesta > this.monedas) return;
     this.monedas -= cuesta; t.trae = t.pide; t.viaje = ticksPedido(t);
   }

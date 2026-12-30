@@ -1,4 +1,5 @@
 import { TAU, caja, circulo } from './trazos';
+import { burbujas } from './moviles';
 
 const RUEDAS = { naranja: ['#fff0c4', '#ff9d2e', '#fff0c4'], lulo: ['#e07a1c', '#a9cf4a', '#eaf5b8'] };
 // Rodaja de naranja o de lulo; el maracuyá es media fruta morada con pulpa amarilla y pepas.
@@ -22,6 +23,10 @@ function tanque(g, x, y, r, ancho) {
 }
 function linea(g, ancho, color, ...p) { g.strokeStyle = color; g.lineWidth = ancho; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); if (p.length === 6) g.quadraticCurveTo(...p.slice(2)); else g.lineTo(p[2], p[3]); g.stroke(); }
 const FRASCOS = [[27, '#c95a10', '#ff9d2e'], [53, '#b8860f', '#ffd83a'], [79, '#55801c', '#a9cf4a']];
+const paleta = (g) => {
+      linea(g, 9, '#4a3018', 72, 62, 96, 22); linea(g, 5.5, '#c79a58', 72, 62, 96, 22);
+      g.save(); g.translate(70, 65); g.rotate(.54); caja(g, -9, -8, 18, 24, 6, '#4a3018'); caja(g, -6.5, -5.5, 13, 19, 4, '#c79a58'); g.restore();
+};
 /** @type {import("./trazos").Diseno} */
 export const cofermentador = {
   lado: 2, estados: ['lleno'],
@@ -30,8 +35,6 @@ export const cofermentador = {
       for (const x of [9, 97]) { caja(g, x, 50, 18, 26, 7, '#0f3556'); caja(g, x + 4, 55, 10, 15, 4, '#2f7fb5'); }
       tanque(g, 62, 63, 46, 11);
       rodaja(g, 47, 52, 9, 'naranja'); rodaja(g, 78, 80, 8.5, 'naranja'); rodaja(g, 45, 77, 7, 'lulo');
-      linea(g, 9, '#4a3018', 72, 62, 96, 22); linea(g, 5.5, '#c79a58', 72, 62, 96, 22);
-      g.save(); g.translate(70, 65); g.rotate(.54); caja(g, -9, -8, 18, 24, 6, '#4a3018'); caja(g, -6.5, -5.5, 13, 19, 4, '#c79a58'); g.restore();
     } else if (nivel === 1) { // Tanque grande, tapa de acero de media luna y embudo de fruta.
       tanque(g, 61, 65, 52, 11);
       rodaja(g, 40, 82, 9, 'naranja'); rodaja(g, 61, 94, 8, 'maracuya'); rodaja(g, 75, 78, 7.5, 'lulo');
@@ -57,6 +60,11 @@ export const cofermentador = {
       circulo(g, 97.5, 92.5, 2.4, '#ffb02e'); circulo(g, 106, 92.5, 2.4, '#7be06a');
     }
   },
+  // A mano se revuelve con la paleta; todos burbujean.
+  mueve: (nivel) => [
+    ...burbujas([[[56, 62, 5], [84, 62, 6], [58, 88, 5]], [[52, 82, 5], [86, 88, 6], [74, 92, 4]], [[36, 90, 4], [70, 86, 5]]][nivel]),
+    ...(nivel ? [] : [{ x: 50, y: 12, ancho: 56, alto: 74, eje: [96, 22], dibuja: paleta, como: (t) => ({ x: Math.cos(t * 3) * 7 - 7, y: Math.sin(t * 3) * 6, gira: Math.sin(t * 3 + 1) * 0.12 }) }]),
+  ],
   gira: (nivel) => nivel < 2 ? null : { x: 53, y: 75, lado: 60, dibuja(g) {
     for (let k = 0; k < 3; k++) { g.save(); g.translate(30, 30); g.rotate(k * TAU / 3 + .5); caja(g, 0, -4, 26, 8, 4, '#3f525d'); caja(g, 0, -2.5, 24.5, 4.5, 2, '#e6eef0'); g.restore(); }
     circulo(g, 30, 30, 8, '#3f525d'); circulo(g, 30, 30, 5.5, '#ff9d2e');

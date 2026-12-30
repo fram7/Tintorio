@@ -46,11 +46,11 @@ describe('modo historia', () => {
   });
   it('compradores y mejoras de la casa llegan poco a poco', () => {
     const m = nueva(valle), d = m.construir('muelle', 38, 46) as Muelle; m.vendido.costalVerde = 99; expect(m.venderA(d, 'exportador')).toBe(false); expect(m.venderA(d, 'intermediario')).toBe(true);
-    m.monedas = 99999; for (const id of Object.keys(FINCA) as IdFinca[]) expect([m.mejorarFinca(id), m.topada(id)]).toEqual([false, true]);
-    const k = nueva(cauca); k.monedas = 99999; for (const id of Object.keys(FINCA) as IdFinca[]) expect([k.mejorarFinca(id), k.mejorarFinca(id), k.topada(id)], id).toEqual([cauca.adentro!.includes(id), false, true]);
+    m.monedas = 99999; m.casa.tamano = 4; for (const id of Object.keys(FINCA) as IdFinca[]) expect([m.mejorarFinca(id), m.topada(id)]).toEqual([false, true]);
+    const k = nueva(cauca); k.monedas = 99999; k.casa.tamano = 2; for (const id of Object.keys(FINCA) as IdFinca[]) expect([k.mejorarFinca(id), k.mejorarFinca(id), k.topada(id)], id).toEqual([cauca.adentro!.includes(id), false, true]);
     // Lo que ya se había comprado antes de repartirlas se conserva.
     const v = nueva(cauca); v.finca.almuerzo = 1; const w = new Mundo(Mapa.de('cauca'), cauca); cargar(w, guardar(v, Mapa.de('cauca'))); expect(w.finca.almuerzo).toBe(1);
-    const hu = nueva(huila); hu.monedas = 99999; for (const id of Object.keys(FINCA) as IdFinca[]) expect(hu.mejorarFinca(id), id).toBe(true);
+    const hu = nueva(huila); hu.monedas = 99999; hu.casa.tamano = 3; for (const id of Object.keys(FINCA) as IdFinca[]) expect(hu.mejorarFinca(id), id).toBe(true);
     const h = nueva(huila), e = h.construir('muelle', 40, 78) as Muelle; expect(h.venderA(e, 'tostadora')).toBe(true); expect(h.venderA(e, 'exportador')).toBe(false); expect(h.fama()).toBeGreaterThanOrEqual(COMPRADORES.tostadora.pide);
   });
   it('las piezas se mejoran según la finca: nada en el Valle, nivel 2 en el Cauca y 3 después', () => {

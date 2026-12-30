@@ -1,4 +1,5 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { humo } from './moviles';
 
 // Nivel 0: paila con paletas a manivela sobre fogón de leña. 1: tambor a gas con tolva y plato enfriador. 2: automática con ciclón, carga sola y pantalla.
 const SOMBRA = 'rgba(20,30,20,.32)', VERDE = ['#a9c08d', '#8fae6e', '#c3cf9c'], OSCURO = ['#5a2f16', '#74401f', '#432010'], CANELA = ['#a5672f', '#8a4f24', '#c08a45', '#6b3a1a', '#a9b06a'];
@@ -53,6 +54,7 @@ const aspas = (g, L, n, brazo, luz, eje, palas) => { const c = L / 2; for (let k
 export const tostador = {
   lado: 2, estados: ['lleno'],
   dibuja(g, nivel) { [fogon, tambor, automatica][nivel](g); },
+  mueve: (nivel) => humo(...[[88, 30], [97, 36], [27, 30]][nivel]),
   gira: (nivel) => [
     { x: 66, y: 64, lado: 72, dibuja(g) { linea(g, '#25211f', 8, [14, 48], [36, 36], [66, 19]); linea(g, '#a87442', 4.6, [14, 48], [36, 36]); linea(g, '#8d9699', 4.4, [36, 36], [66, 19]); linea(g, '#25211f', 8, [10, 41], [18, 55]); linea(g, '#c08a4c', 4.6, [10, 41], [18, 55]); circulo(g, 36, 36, 6.5, '#25211f'); circulo(g, 36, 35.5, 4, '#aeb8bb'); circulo(g, 63, 20.5, 8, '#3f1d12'); circulo(g, 63, 20, 6, '#d9543a'); circulo(g, 61.5, 18.3, 2, '#ffc0a4'); } },
     { x: 72, y: 84, lado: 48, dibuja: (g) => aspas(g, 48, 3, '#d7dfe1', '#d7dfe1', '#f2b632', [0.8]) },

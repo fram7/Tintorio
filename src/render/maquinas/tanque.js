@@ -1,4 +1,5 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { burbujas } from './moviles';
 
 // Tanque de fermentación, siempre abierto: tina enchapada → dos tinas con canal y compuertas → tina grande de acero con agitador y camisa de agua fría.
 const TINAS = [
@@ -62,6 +63,8 @@ export const tanque = {
     });
   },
   // Agitador de paletas sobre un eje central.
+  // La baba del café fermenta: burbujea.
+  mueve: (nivel) => burbujas([[[40, 44, 6], [76, 56, 7], [52, 78, 5], [84, 84, 5]], [[28, 34, 5], [42, 66, 6], [82, 30, 6], [96, 62, 5]], [[34, 34, 5], [92, 40, 6], [60, 82, 5]]][nivel]),
   gira: (nivel) => nivel < 2 ? null : { x: 62, y: 52, lado: 72, dibuja(g) {
     g.translate(36, 36);
     for (let n = 0; n < 3; n++) { g.save(); g.rotate(n * TAU / 3); caja(g, -4, -30, 8, 30, 2, '#2c363c'); caja(g, -2, -29, 4, 29, 1, '#dfe8eb'); caja(g, -11, -34, 22, 9, 3, '#2c363c'); caja(g, -9, -32, 18, 5, 2, '#eef4f6'); g.restore(); }

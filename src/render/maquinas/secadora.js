@@ -1,4 +1,5 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { humo } from './moviles';
 
 const SOMBRA = 'rgba(20,30,20,.32)', TONOS = ['#d8581f', '#f0a040', '#b8421a'];
 const granos = (g, x, y, w, h, n, s) => { for (let k = 0; k < n; k++) { g.save(); g.translate(x + 5 + azar(k, 1, s) * (w - 10), y + 4 + azar(k, 2, s) * (h - 8)); g.rotate(azar(k, 3, s) * 3); g.fillStyle = TONOS[k % 3]; g.beginPath(); g.ellipse(0, 0, 4.4, 3, 0, 0, TAU); g.fill(); g.restore(); } };
@@ -44,6 +45,7 @@ const curva = (g, c) => { g.strokeStyle = c; g.lineWidth = 3; g.lineCap = 'round
 export const secadora = {
   lado: 3, estados: ['lleno'],
   dibuja(g, nivel) { [deLena, tambor, doble][nivel](g); },
+  mueve: (nivel) => humo(...[[80, 122], [153, 142], [161, 30]][nivel], 2),
   gira: (nivel) => nivel ? { x: [0, 50, 48][nivel], y: [0, 146, 150][nivel], lado: 40, dibuja: (g) => helice(nivel === 1 ? 4 : 6, nivel === 1 ? '#9fd4ee' : '#dfe8ea')(g, 40) } : null,
   brilla: (g, nivel) => { if (nivel === 0) for (const [x, s] of [[38, 1.6], [55, 1.9], [72, 1.5]]) llama(g, x, 160, s); else if (nivel === 1) for (const x of [102, 113, 124]) llama(g, x, 156, 1.4); else { curva(g, '#8dffd0'); circulo(g, 157, 139, 5, '#a5ffb0'); } },
 };

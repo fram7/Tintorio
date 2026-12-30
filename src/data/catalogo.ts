@@ -10,7 +10,7 @@ type CostalCafe = 'costalCereza' | 'costalHumedo' | 'costalSeco' | 'costalVerde'
 /** Lo que cambia según la variedad. */
 export type Cafe = 'cereza' | 'baba' | 'fermentada' | 'humedo' | 'seco' | 'secoHoney' | 'secoNatural' | 'verde' | 'verdeHoney' | 'verdeNatural' | 'cerezaBio' | 'secoBio' | 'verdeBio' | 'cerezaCofer' | 'secoCofer' | 'verdeCofer' | 'excelso' | 'supremo' | 'tostado' | 'tostHoney' | 'tostNatural' | 'tostBio' | 'tostCofer' | 'selHoney' | 'selNatural' | 'selBio' | CostalCafe;
 /** Lo que se compra afuera, en la Tienda. */
-export type Insumo = 'abono' | 'fertilizante' | 'naranja' | 'maracuya' | 'lulo';
+export type Insumo = 'abono' | 'abonoPremium' | 'fertilizante' | 'naranja' | 'maracuya' | 'lulo';
 export type Abono = 'abono' | 'abonoPremium' | 'fertilizante';
 export type Resto = 'pulpa' | Abono | 'cisco' | 'naranja' | 'maracuya' | 'lulo' | 'pasilla' | 'corriente' | Bulto;
 export type TipoBase = Cafe | Resto;
@@ -26,7 +26,6 @@ export type TipoBanda = 'banda' | 'subterraneo' | 'divisor' | 'filtro' | 'puente
 export type TipoBrazo = 'brazo' | 'largo' | 'gancho' | 'ganchoLargo';
 export type TipoEdificio =
   | TipoBanda | TipoBrazo | 'bodega' | 'muelle' | 'tienda' | TipoLote | 'recibo' | 'casa' | TipoMaquina;
-export type Grupo = 'mover' | 'campo' | 'cafe' | 'vender';
 
 export interface FichaEdificio {
   nombre: string;
@@ -35,7 +34,6 @@ export interface FichaEdificio {
   descripcion: string;
   /** Lado del edificio en casillas. */
   lado: number;
-  grupo: Grupo;
   gira?: boolean;
   /** Se traza arrastrando. */
   traza?: boolean;
@@ -43,44 +41,42 @@ export interface FichaEdificio {
   region?: Region;
 }
 
-export const GRUPOS: Record<Grupo, string> = { mover: 'Mover', campo: 'Campo', cafe: 'Café', vender: 'Negocio' };
-
 export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
-  banda: { grupo: 'mover', nombre: 'Banda', descripcion: 'Mueve 30 por minuto, y hasta 120 al mejorarla. Para unir dos líneas, termina una contra el costado de la otra: se turnan.', lado: 1, gira: true, traza: true },
-  brazo: { grupo: 'mover', nombre: 'Brazo', descripcion: 'Toma de atrás y suelta adelante. Solo lleva lo que el destino necesita. Tócalo para que entregue derecho o a un lado.', lado: 1, gira: true },
-  largo: { grupo: 'mover', nombre: 'Brazo largo', corto: 'Largo', descripcion: 'Alcanza a dos casillas: pasa por encima de una banda.', lado: 1, gira: true },
-  bodega: { grupo: 'mover', nombre: 'Bodega', descripcion: 'Guarda hasta 1.000 kg de un solo producto: el primero que le llegue.', lado: 2 },
-  subterraneo: { grupo: 'mover', nombre: 'Banda subterránea', corto: 'Subterránea', descripcion: 'Pasa por debajo de lo que haya, hasta 5 casillas, y 9 al mejorarla. Al trazar una banda se pone sola.', lado: 1, gira: true, traza: true },
-  divisor: { grupo: 'mover', nombre: 'Divisor', descripcion: 'Reparte por igual entre las bandas que tenga al frente y a los lados, o llena primero la que escojas. Para unir no hace falta: basta con que una banda termine contra otra.', lado: 1, gira: true },
-  filtro: { grupo: 'mover', nombre: 'Filtro', descripcion: 'Escoges un producto y por cuál de las tres salidas va; lo demás sale por las otras.', lado: 1, gira: true },
-  puente: { grupo: 'mover', nombre: 'Puente', descripcion: 'Pasa la banda sobre el río o la quebrada. Por el camino no hace falta: la banda cruza a ras.', lado: 1, gira: true, traza: true },
-  garrucha: { grupo: 'mover', nombre: 'Garrucha', descripcion: 'Lleva el café por el aire, sobre barrancos, ríos y cultivos. Entre más largo el cable, más cuesta; cada 24 casillas pone otra torre. Mueve 30 por minuto, y hasta 120 al mejorarla.', lado: 1, gira: true, traza: true },
-  gancho: { grupo: 'mover', nombre: 'Gancho filtro', corto: 'Gancho', descripcion: 'Un brazo que lleva solo el producto que escojas. Ponlo sobre un brazo para cambiarlo.', lado: 1, gira: true },
-  ganchoLargo: { grupo: 'mover', nombre: 'Gancho filtro largo', corto: 'Gancho largo', descripcion: 'Un brazo largo que lleva solo el producto que escojas: pasa por encima de una banda.', lado: 1, gira: true },
-  lote: { grupo: 'campo', nombre: 'Lote de Castillo', corto: 'Lote', descripcion: 'Resiste la roya. Da 6 kg de cereza por minuto; 10 con abono y 14 con abono premium.', lado: 3 },
-  loteCaturra: { grupo: 'campo', nombre: 'Lote de Caturra', corto: 'Caturra', descripcion: 'Rinde casi igual y paga 30 % más, pero le da roya: mantenlo abonado.', lado: 3 },
-  loteSl28: { grupo: 'campo', nombre: 'Lote de SL28', corto: 'SL28', descripcion: 'Rinde dos tercios y paga más del doble. Le da roya: mantenlo abonado.', lado: 3 },
-  loteGeisha: { grupo: 'campo', nombre: 'Lote de Geisha', corto: 'Geisha', descripcion: 'Rinde menos de la mitad y paga 4 veces más. Le da roya: mantenlo abonado.', lado: 3 },
-  recibo: { grupo: 'campo', nombre: 'Recibo', descripcion: 'Aquí pesan la cereza que cogen a mano. Trabajan 2 personas, y hasta 6 al mejorarlo.', lado: 2 },
-  casa: { grupo: 'campo', nombre: 'Casa de trabajadores', corto: 'Casa', descripcion: 'Viven 2 recolectores. Trabajan en el Recibo más cercano que tenga puesto.', lado: 2 },
-  despulpadora: { grupo: 'cafe', nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. La pulpa que nadie recoja se bota.', lado: 2 },
-  tanque: { grupo: 'cafe', nombre: 'Tanque', descripcion: 'Fermenta la baba.', lado: 2 },
-  lavadora: { grupo: 'cafe', nombre: 'Lavadora', descripcion: 'Lava la baba fermentada.', lado: 2 },
-  marquesina: { grupo: 'cafe', nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },
-  biorreactor: { grupo: 'cafe', nombre: 'Biorreactor', corto: 'Biorreactor', descripcion: 'Fermenta la cereza entera sin oxígeno. Después va a las camas africanas.', lado: 2 },
-  camas: { grupo: 'cafe', nombre: 'Camas africanas', corto: 'Camas', descripcion: 'El aire pasa por debajo de la malla: secan honey y natural un 30 % más rápido, y reciben la cereza del biorreactor.', lado: 3 },
-  cofermentador: { grupo: 'cafe', nombre: 'Cofermentador', descripcion: 'Fermenta la cereza con fruta de la Tienda: naranja, maracuyá o lulo. La fruta tapa la variedad: aprovecha el Castillo y guarda el fino.', lado: 2 },
-  secadora: { grupo: 'cafe', nombre: 'Secadora mecánica', corto: 'Secadora', descripcion: 'Seca con aire tibio: el cofermentado, y también el lavado y el anaeróbico en la mitad del tiempo.', lado: 3 },
-  compostera: { grupo: 'campo', nombre: 'Compostera', descripcion: 'Convierte la pulpa en abono. Con cisco de la trilladora sale abono premium. Lo que sobre se empaca y se vende.', lado: 2 },
-  ensacadora: { grupo: 'vender', nombre: 'Ensacadora', descripcion: 'Empaca un producto a la vez: cereza, pergamino, café verde o el abono que sobre. Tócala para escogerlo.', lado: 2 },
-  muelle: { grupo: 'vender', nombre: 'Despacho', descripcion: 'Lleva los costales al pueblo y te paga. Tócalo para escoger a quién venderle.', lado: 3 },
-  tienda: { grupo: 'vender', nombre: 'Tienda', descripcion: 'Trae del pueblo fruta, abono o fertilizante para el Geisha, y los paga solo. Empieza comprando en D1; al mejorarla compra en Olímpica y luego en Carulla, y cada vez llega más rápido y cobra menos.', lado: 2 },
-  trilladora: { grupo: 'vender', nombre: 'Trilladora', descripcion: 'Le quita el cisco al café seco y deja café verde.', lado: 2 },
-  zaranda: { grupo: 'vender', nombre: 'Zaranda', descripcion: 'Escoge el café verde lavado por tamaño y aparta la pasilla. Con dos seguidas haces doble selección: sale supremo.', lado: 2 },
-  escogida: { grupo: 'vender', nombre: 'Mesa de escogida', corto: 'Escogida', descripcion: 'Escogen el café verde a mano, grano por grano. Deja selecto el honey, el natural y el anaeróbico, y pasa el excelso a supremo.', lado: 2 },
-  tostador: { grupo: 'vender', nombre: 'Tostador', descripcion: 'Tuesta el supremo, los selectos (honey, natural y anaeróbico) y el cofermentado. La pasilla sale como café corriente.', lado: 2 },
-  empacadora: { grupo: 'vender', nombre: 'Empacadora de kilo', corto: 'De kilo', descripcion: 'Empaca el café tostado en bolsa de un kilo, para cafeterías. Cada paca lleva 20 bolsas. Tócala para escoger cuál.', lado: 2 },
-  dosificadora: { grupo: 'vender', nombre: 'Empacadora de 250 g', corto: 'De 250 g', descripcion: 'Empaca el café tostado en bolsa de 250 g con tu marca: paga 30 % más por kilo, pero va más despacio. Cada paca lleva 40 bolsas. El corriente no va aquí.', lado: 2 },
+  banda: { nombre: 'Banda', descripcion: 'Mueve 30 por minuto, y hasta 120 al mejorarla. Para unir dos líneas, termina una contra el costado de la otra: se turnan.', lado: 1, gira: true, traza: true },
+  brazo: { nombre: 'Brazo', descripcion: 'Toma de atrás y suelta adelante. Solo lleva lo que el destino necesita. Tócalo para que entregue derecho o a un lado.', lado: 1, gira: true },
+  largo: { nombre: 'Brazo largo', corto: 'Largo', descripcion: 'Alcanza a dos casillas: pasa por encima de una banda.', lado: 1, gira: true },
+  bodega: { nombre: 'Bodega', descripcion: 'Guarda hasta 1.000 kg de un solo producto: el primero que le llegue.', lado: 2 },
+  subterraneo: { nombre: 'Banda subterránea', corto: 'Subterránea', descripcion: 'Pasa por debajo de lo que haya, hasta 5 casillas, y 9 al mejorarla. Al trazar una banda se pone sola.', lado: 1, gira: true, traza: true },
+  divisor: { nombre: 'Divisor', descripcion: 'Reparte por igual entre las bandas que tenga al frente y a los lados, o llena primero la que escojas. Para unir no hace falta: basta con que una banda termine contra otra.', lado: 1, gira: true },
+  filtro: { nombre: 'Filtro', descripcion: 'Escoges un producto y por cuál de las tres salidas va; lo demás sale por las otras.', lado: 1, gira: true },
+  puente: { nombre: 'Puente', descripcion: 'Pasa la banda sobre el río o la quebrada. Por el camino no hace falta: la banda cruza a ras.', lado: 1, gira: true, traza: true },
+  garrucha: { nombre: 'Garrucha', descripcion: 'Lleva el café por el aire, sobre barrancos, ríos y cultivos. Entre más largo el cable, más cuesta; cada 24 casillas pone otra torre. Mueve 30 por minuto, y hasta 120 al mejorarla.', lado: 1, gira: true, traza: true },
+  gancho: { nombre: 'Gancho filtro', corto: 'Gancho', descripcion: 'Un brazo que lleva solo el producto que escojas. Ponlo sobre un brazo para cambiarlo.', lado: 1, gira: true },
+  ganchoLargo: { nombre: 'Gancho filtro largo', corto: 'Gancho largo', descripcion: 'Un brazo largo que lleva solo el producto que escojas: pasa por encima de una banda.', lado: 1, gira: true },
+  lote: { nombre: 'Lote de Castillo', corto: 'Lote', descripcion: 'Resiste la roya. Da 6 kg de cereza por minuto; 10 con abono y 14 con abono premium.', lado: 3 },
+  loteCaturra: { nombre: 'Lote de Caturra', corto: 'Caturra', descripcion: 'Rinde casi igual y paga 30 % más, pero le da roya: mantenlo abonado.', lado: 3 },
+  loteSl28: { nombre: 'Lote de SL28', corto: 'SL28', descripcion: 'Rinde dos tercios y paga más del doble. Le da roya: mantenlo abonado.', lado: 3 },
+  loteGeisha: { nombre: 'Lote de Geisha', corto: 'Geisha', descripcion: 'Rinde menos de la mitad y paga 4 veces más. Le da roya: mantenlo abonado.', lado: 3 },
+  recibo: { nombre: 'Recibo', descripcion: 'Aquí pesan la cereza que cogen a mano. Trabajan 2 personas, y hasta 6 al mejorarlo.', lado: 2 },
+  casa: { nombre: 'Casa de trabajadores', corto: 'Casa', descripcion: 'Viven 2 recolectores. Trabajan en el Recibo más cercano que tenga puesto.', lado: 2 },
+  despulpadora: { nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. La pulpa que nadie recoja se bota.', lado: 2 },
+  tanque: { nombre: 'Tanque', descripcion: 'Fermenta la baba.', lado: 2 },
+  lavadora: { nombre: 'Lavadora', descripcion: 'Lava la baba fermentada.', lado: 2 },
+  marquesina: { nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },
+  biorreactor: { nombre: 'Biorreactor', corto: 'Biorreactor', descripcion: 'Fermenta la cereza entera sin oxígeno. Después va a las camas africanas.', lado: 2 },
+  camas: { nombre: 'Camas africanas', corto: 'Camas', descripcion: 'El aire pasa por debajo de la malla: secan honey y natural un 30 % más rápido, y reciben la cereza del biorreactor.', lado: 3 },
+  cofermentador: { nombre: 'Cofermentador', descripcion: 'Fermenta la cereza con fruta de la Tienda: naranja, maracuyá o lulo. La fruta tapa la variedad: aprovecha el Castillo y guarda el fino.', lado: 2 },
+  secadora: { nombre: 'Secadora mecánica', corto: 'Secadora', descripcion: 'Seca con aire tibio: el cofermentado, y también el lavado y el anaeróbico en la mitad del tiempo.', lado: 3 },
+  compostera: { nombre: 'Compostera', descripcion: 'Convierte la pulpa en abono. Con cisco de la trilladora sale abono premium. Lo que sobre se empaca y se vende.', lado: 2 },
+  ensacadora: { nombre: 'Ensacadora', descripcion: 'Empaca un producto a la vez: cereza, pergamino, café verde o el abono que sobre. Tócala para escogerlo.', lado: 2 },
+  muelle: { nombre: 'Despacho', descripcion: 'Lleva los costales al pueblo y te paga. Tócalo para escoger a quién venderle, y gíralo para que el transporte salga por otro lado.', lado: 3, gira: true },
+  tienda: { nombre: 'Tienda', descripcion: 'Trae del pueblo fruta y abonos, y los paga solo. Empieza comprando en D1; al mejorarla compra en Olímpica y luego en Carulla, que llegan más rápido y traen más productos.', lado: 2 },
+  trilladora: { nombre: 'Trilladora', descripcion: 'Le quita el cisco al café seco y deja café verde.', lado: 2 },
+  zaranda: { nombre: 'Zaranda', descripcion: 'Escoge el café verde lavado por tamaño y aparta la pasilla. Con dos seguidas haces doble selección: sale supremo.', lado: 2 },
+  escogida: { nombre: 'Mesa de escogida', corto: 'Escogida', descripcion: 'Escogen el café verde a mano, grano por grano. Deja selecto el honey, el natural y el anaeróbico, y pasa el excelso a supremo.', lado: 2 },
+  tostador: { nombre: 'Tostador', descripcion: 'Tuesta el supremo, los selectos (honey, natural y anaeróbico) y el cofermentado. La pasilla sale como café corriente.', lado: 2 },
+  empacadora: { nombre: 'Empacadora de kilo', corto: 'De kilo', descripcion: 'Empaca el café tostado en bolsa de un kilo, para cafeterías. Cada paca lleva 20 bolsas. Tócala para escoger cuál.', lado: 2 },
+  dosificadora: { nombre: 'Empacadora de 250 g', corto: 'De 250 g', descripcion: 'Empaca el café tostado en bolsa de 250 g con tu marca: paga 30 % más por kilo, pero va más despacio. Cada paca lleva 40 bolsas. El corriente no va aquí.', lado: 2 },
 };
 
 export interface FichaVariedad { nombre: string; /** Frente a Castillo. */ rinde: number; paga: number; roya: boolean; mejora?: IdMejora; /** Lo que recibe el cultivo. */ abonos: readonly Abono[]; /** Lo que tiene que tener a la vez para que sirva; si no hay, basta con cualquiera. */ juntos?: true }
@@ -338,21 +334,22 @@ export const ETAPAS: Partial<Record<TipoEdificio, readonly [string, string, stri
 };
 /** La Tienda pide sola: en cada viaje trae `trae` kilos si caben y hay con qué pagarlos. */
 export const TIENDA = { ticksViaje: 600, trae: 20, cupo: 60 };
-/** La Tienda compra en una cadena por nivel: cada una llega más rápido y cobra menos que la anterior. */
-export const CADENAS = [{ nombre: 'D1', rapidez: 1, rebaja: 0 }, { nombre: 'Olímpica', rapidez: 1.5, rebaja: 0.1 }, { nombre: 'Carulla', rapidez: 2.5, rebaja: 0.2 }] as const;
+/** La Tienda compra en una cadena por nivel: cada una llega más rápido y trae productos que la anterior no tiene. */
+export const CADENAS = [{ nombre: 'D1', rapidez: 1 }, { nombre: 'Olímpica', rapidez: 1.5 }, { nombre: 'Carulla', rapidez: 2.5 }] as const;
 interface EsTienda { nivel: Niveles }
 export const cadenaDe = (t: EsTienda) => CADENAS[t.nivel.ritmo ?? 0]!;
 export const ticksPedido = (t: EsTienda) => Math.round(TIENDA.ticksViaje / cadenaDe(t).rapidez);
-/** Monedas por kilo en la cadena de su nivel. */
-export const precioInsumo = (t: EsTienda, que: Insumo) => INSUMOS[que].precio * (1 - cadenaDe(t).rebaja);
-export const pagoPedido = (t: EsTienda, que: Insumo) => Math.round(precioInsumo(t, que) * TIENDA.trae);
-/** Monedas por kilo. */
-export const INSUMOS: Record<Insumo, { precio: number; dice: string }> = {
-  naranja: { precio: 2, dice: 'La más barata. Pide 6 kg por tanda y fermenta despacio.' },
-  maracuya: { precio: 4, dice: 'Pide 4 kg por tanda y fermenta más rápido.' },
-  lulo: { precio: 5, dice: 'La más cara: 4 kg por tanda y fermenta el doble de rápido que la naranja.' },
-  abono: { precio: 3, dice: 'Para abonar sin compostera, o cuando la pulpa no alcanza.' },
-  fertilizante: { precio: 5, dice: 'Para el Geisha: solo se abona con esto y abono premium a la vez.' },
+export const pagoPedido = (que: Insumo) => INSUMOS[que].precio * TIENDA.trae;
+/** Si la cadena de su nivel ya vende eso. */
+export const surte = (t: EsTienda, que: Insumo) => (t.nivel.ritmo ?? 0) >= INSUMOS[que].nivel;
+/** Monedas por kilo, y desde qué nivel de la Tienda se consigue. Van en orden: una fila de frutas y otra de abonos, de la cadena sencilla a la mejor surtida. */
+export const INSUMOS: Record<Insumo, { precio: number; nivel: 0 | 1 | 2; dice: string }> = {
+  naranja: { precio: 2, nivel: 0, dice: 'La más barata. Pide 6 kg por tanda y fermenta despacio.' },
+  maracuya: { precio: 4, nivel: 1, dice: 'Pide 4 kg por tanda y fermenta más rápido.' },
+  lulo: { precio: 5, nivel: 2, dice: 'La más cara: 4 kg por tanda y fermenta el doble de rápido que la naranja.' },
+  abono: { precio: 3, nivel: 0, dice: 'Para abonar sin compostera, o cuando la pulpa no alcanza.' },
+  abonoPremium: { precio: 8, nivel: 1, dice: 'Para no esperar a la compostera. Hacerlo en la finca, con pulpa y cisco, sale gratis.' },
+  fertilizante: { precio: 10, nivel: 2, dice: 'Para el Geisha: solo se abona con esto y abono premium a la vez.' },
 };
 
 /** Monedas que cuesta poner cada pieza. Al quitarla se devuelve todo. En una región con campos la semilla se cobra por mata. */
@@ -398,7 +395,7 @@ export const mueve = (tipo: TipoBanda | TipoBrazo, n: number) => (tipo in BRAZO 
 export const EMPACADO = { suma: [0, 0.05, 0.1], precios: [60, 400] } as const;
 export const empacadoDe = (e: { nivel: Niveles }) => EMPACADO.suma[e.nivel.ritmo ?? 0]!;
 /** Cómo se lee un nivel; el empaque dice también cuánto suma. */
-export const verNivel = (t: TipoEdificio, p: Pista, n: number) => t === 'tienda' ? (n ? `${String(CADENAS[n]!.rapidez).replace('.', ',')}× rápido, −${Math.round(CADENAS[n]!.rebaja * 100)} %` : 'Normal') : PISTAS[p].ver(PISTAS[p].valores[n]!) + (esEmpaque(t) && n ? `, paga +${porciento(EMPACADO.suma[n]!)}` : '');
+export const verNivel = (t: TipoEdificio, p: Pista, n: number) => t === 'tienda' ? `${TIENDA.ticksViaje / CADENAS[n]!.rapidez / 20} s` : PISTAS[p].ver(PISTAS[p].valores[n]!) + (esEmpaque(t) && n ? `, paga +${porciento(EMPACADO.suma[n]!)}` : '');
 /** Precio del nivel que sigue, o null si ya está al máximo. */
 export const precioNivel = (e: { tipo: TipoEdificio; nivel: Niveles }, p: Pista): number | null => {
   if (e.tipo === 'ensacadora') return EMPACADO.precios[e.nivel[p] ?? 0] ?? null;
@@ -411,6 +408,9 @@ export const precioHasta = (tipo: TipoEdificio, hasta: Niveles = {}, desde: Nive
   for (let n = desde[p] ?? 0; n < (hasta[p] ?? 0); n++) total += precioNivel({ tipo, nivel: { [p]: n } }, p) ?? 0;
   return total;
 }, 0);
+
+/** Una pieza con todo en ese nivel (0, 1 o 2). */
+export const todoEn = (tipo: TipoEdificio, n: number): Niveles => (n ? Object.fromEntries(pistasDe(tipo).map((p) => [p, Math.min(n, PISTAS[p].precios.length)])) : {});
 
 /** Producción del cafetal según la franja de altura. */
 export function franja(altura: number): { nombre: string; produccion: number } {

@@ -2,14 +2,15 @@ import { version } from '../../package.json';
 import { NOVEDADES } from '../data/novedades';
 import '@fontsource-variable/bricolage-grotesque';
 import './guia.css';
-import { esGancho, esLargo, esTipoBrazo, esEmpaque, envaseDe, COMPRADORES, COSTO, INSUMOS, deVariedad, EDIFICIOS, empacadoDe, ETAPAS as ETAPAS_PIEZA, GRUPOS, mueve, NOMBRE_OBJETO, pesoDe, PISTAS, pistasDe, precioCon, precioNivel, verNivel, RECETAS, SIEMBRA, VARIEDADES, type Grupo, type IdComprador, type Receta, type TipoBanda, type TipoBase, type TipoBrazo, type TipoCostal, type TipoEdificio, type TipoMaquina, type TipoObjeto, type Variedad } from '../data/catalogo';
+import { CADENAS, esGancho, esLargo, esTipoBrazo, esEmpaque, envaseDe, COMPRADORES, COSTO, INSUMOS, deVariedad, EDIFICIOS, empacadoDe, ETAPAS as ETAPAS_PIEZA, mueve, NOMBRE_OBJETO, pesoDe, PISTAS, pistasDe, precioCon, precioNivel, verNivel, RECETAS, SIEMBRA, VARIEDADES, type IdComprador, type Receta, type TipoBanda, type TipoBase, type TipoBrazo, type TipoCostal, type TipoEdificio, type TipoMaquina, type TipoObjeto, type Variedad } from '../data/catalogo';
 import { INICIALES, MEJORAS, type IdMejora } from '../data/mejoras';
 import { NIVELES, seAprende, topeFinca } from '../data/niveles';
-import { COSAS, cosasPara, CUARTOS, esMascota, hitosDe, MARCAS, MUESTRA_MEJORA, pinturasDe, PRECIO_PINTURA, TAMANOS, topeCasa, type IdCosa } from '../data/casa';
+import { TAMANO_DE, COSAS, cosasPara, CUARTOS, esMascota, hitosDe, MARCAS, MUESTRA_MEJORA, pinturasDe, PRECIO_PINTURA, TAMANOS, topeCasa, type IdCosa } from '../data/casa';
 import { FINCA, type IdFinca } from '../data/finca';
 import { fachada, miniatura } from '../render/casona';
 import { abierta } from '../save/fincas';
 import { Atlas } from '../render/atlas';
+import { GRUPOS, grupoDe, ORDEN } from '../data/menu';
 import { adornosDe, baseDe, carroDe, nivelCara } from '../render/caras';
 import { DISENOS, figura } from '../render/maquinas';
 
@@ -179,27 +180,27 @@ function rutas() {
     if (g.grupo === 'Cofermentado') {
       const menu = botones('Fermentar con', (['naranja', 'maracuya', 'lulo'] as const).map((f) => [f, NOMBRE_OBJETO[f]] as const), () => fruta, (f) => { fruta = f; });
       for (const [i, f] of (['naranja', 'maracuya', 'lulo'] as const).entries()) menu.querySelectorAll('button')[i]!.prepend(atlas.icono(f, 44));
-      t.append(menu, crear('p', 'fruta', INSUMOS[fruta].dice));
+      t.append(menu, crear('p', 'fruta', `${INSUMOS[fruta].dice} Se consigue en ${CADENAS[INSUMOS[fruta].nivel]!.nombre}, la Tienda en nivel ${INSUMOS[fruta].nivel + 1}.`));
       if (variedad !== 'castillo') t.append(crear('p', 'fruta', `Con ${VARIEDADES[variedad].nombre} casi no pagan más: la fruta tapa la variedad.`));
     } s.append(t, ...g.rutas.map((h) => filaRuta(h, tope, detalle))); }
   const v = VARIEDADES[variedad];
   s.append(crear('p', 'nota', `${v.rinde < 1 ? `Ojo: la mata de ${v.nombre} da ${Math.round(v.rinde * 100)} kg por cada 100 de una de Castillo, así que juntar la cereza demora más. ` : ''}${variedad === 'geisha' ? 'Solo se abona con abono premium y fertilizante de la Tienda a la vez. ' : variedad === 'sl28' ? 'Solo recibe abono premium. ' : ''}El tiempo es el de una tanda por cada máquina${nivelRuta ? `, todas en nivel ${nivelRuta + 1}` : sube ? ', sin mejorar' : ''}.${nivelRuta ? ` La máquina que empaca, en este nivel, sube el pago un ${Math.round(empacadoDe({ nivel: { ritmo: nivelRuta } }) * 100)} %.` : ''}${tiene('secadora') ? ' El lavado y el anaeróbico también se pueden secar en la secadora, en la mitad del tiempo.' : ''}${tiene('camas') ? ' El honey y el natural también se secan en la marquesina, más despacio.' : ''}`));
   const sobras = crear('header', 'proceso'); sobras.append(crear('h2', '', 'Lo que sobra también sirve'), crear('p', '', 'Si nadie recoge estos restos, la máquina los bota y sigue trabajando.'));
   const fila = crear('div', 'sobras');
-  for (const [de, m, a, dice] of [[['pulpa'], 'compostera', 'abono', 'Abono normal: el café da un 66 % más.'], [['pulpa', 'cisco'], 'compostera', 'abonoPremium', 'Las dos juntas en la misma compostera: 10 kg de pulpa con 2 de cisco. El café da más del doble.'], [['pasilla'], 'tostador', 'corriente', 'La pasilla son los granos partidos o con defecto. Tostada sale el café corriente, el del tinto de tienda: se vende barato, pero no se bota.']] as const) { if (!tiene(m) || (a === 'abonoPremium' && !tiene('trilladora'))) continue; const d = crear('div', 'sobra'), texto = crear('p'); texto.append(crear('strong', '', `${de.map((x) => NOMBRE_OBJETO[x]).join(' + ').replace('+ C', '+ c')} → ${NOMBRE_OBJETO[a].toLowerCase()}`), crear('span', '', dice)); const de2 = crear('div', 'junta'); de2.append(...de.map((x) => atlas.icono(x, 64))); d.append(de2, lienzo(m, { ritmo: nivelRuta }, 80), atlas.icono(a, 64), texto); fila.append(d); }
+  for (const [de, m, a, dice] of [[['pulpa'], 'compostera', 'abono', 'Abono normal: el café da un 66 % más.'], [['pulpa', 'cisco'], 'compostera', 'abonoPremium', 'Las dos juntas en la misma compostera: 10 kg de pulpa con 2 de cisco. El café da más del doble. La Tienda en nivel 2 también lo vende, pero hacerlo sale gratis.'], [['pasilla'], 'tostador', 'corriente', 'La pasilla son los granos partidos o con defecto. Tostada sale el café corriente, el del tinto de tienda: se vende barato, pero no se bota.']] as const) { if (!tiene(m) || (a === 'abonoPremium' && !tiene('trilladora'))) continue; const d = crear('div', 'sobra'), texto = crear('p'); texto.append(crear('strong', '', `${de.map((x) => NOMBRE_OBJETO[x]).join(' + ').replace('+ C', '+ c')} → ${NOMBRE_OBJETO[a].toLowerCase()}`), crear('span', '', dice)); const de2 = crear('div', 'junta'); de2.append(...de.map((x) => atlas.icono(x, 64))); d.append(de2, lienzo(m, { ritmo: nivelRuta }, 80), atlas.icono(a, 64), texto); fila.append(d); }
   s.append(sobras, fila, detalle);
   return s;
 }
 
 function edificios() {
   const s = crear('section', 'edificios'), sube = NIVELES[finca]!.piezas;
-  s.append(crear('p', 'nota', sube ? `Toca una pieza ya puesta para mejorarla${sube < 2 ? ', hasta el nivel 2 en esta finca' : ''}. Cada nivel se compra aparte, se nota en el dibujo y se devuelve completo si la quitas.` : 'Lo que puedes construir en esta finca. Todo lo que quites se devuelve completo.'));
+  s.append(crear('p', 'nota', sube ? `Toca una pieza ya puesta para mejorarla${sube < 2 ? ', hasta el nivel 2 en esta finca' : ''}. Cada nivel se compra aparte, se nota en el dibujo y se devuelve completo si la quitas. Para ponerla ya mejorada, clic derecho en el menú o deja el dedo encima.` : 'Lo que puedes construir en esta finca. Todo lo que quites se devuelve completo.'));
   const tipos = (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => !(t in SIEMBRA) && tiene(t));
-  for (const g of Object.keys(GRUPOS) as Grupo[]) {
-    if (!tipos.some((x) => EDIFICIOS[x].grupo === g)) continue;
-    s.append(crear('h2', '', GRUPOS[g]));
+  for (const g of ORDEN) {
+    if (!tipos.some((x) => grupoDe(x) === g)) continue;
+    s.append(crear('h2', '', GRUPOS[g].nombre));
     const suben = crear('div', 'suben'), fijas = crear('div', 'fijas');
-    for (const t of tipos.filter((x) => EDIFICIOS[x].grupo === g)) {
+    for (const t of tipos.filter((x) => grupoDe(x) === g)) {
       const f = EDIFICIOS[t], pistas = sube ? pistasDe(t) : [], donde = INICIALES.includes(t) ? 'Desde el comienzo' : `Se aprende ${seAprende(MEJORAS.find((x) => x.abre.includes(t))!.id).donde}`;
       const cab = crear('div', 'cab'); cab.append(crear('h3', '', f.nombre), crear('small', '', `${donde} · cuesta ${numero(COSTO[t])}`), crear('p', '', f.descripcion));
       const a = crear('article', pistas.length ? 'pieza' : 'pieza fija');
@@ -208,7 +209,7 @@ function edificios() {
       niveles.style.gridTemplateColumns = `repeat(${sube + 1}, minmax(0, 1fr))`;
       for (let n = 0; n <= sube; n++) {
         const d = crear('div', `paso p${n}`); d.append(crear('b', '', ETAPAS_PIEZA[t]?.[n] ?? `Nivel ${n + 1}`), lienzo(t, Object.fromEntries(pistas.map((p) => [p, n]))));
-        for (const p of pistas) d.append(crear('span', '', p === 'paso' ? `${mueve(t as TipoBanda | TipoBrazo, n)} por minuto` : p === 'gente' ? `${PISTAS[p].valores[n]} recolectores` : p === 'puestos' ? `${PISTAS[p].valores[n]} puestos` : p === 'trato' || p === 'cupo' ? PISTAS[p].ver(PISTAS[p].valores[n]!) : p === 'ritmo' ? `Velocidad ${verNivel(t, p, n)}` : `${PISTAS[p].nombre}: ${PISTAS[p].ver(PISTAS[p].valores[n]!)}`));
+        for (const p of pistas) d.append(crear('span', '', p === 'paso' ? `${mueve(t as TipoBanda | TipoBrazo, n)} por minuto` : p === 'gente' ? `${PISTAS[p].valores[n]} recolectores` : p === 'puestos' ? `${PISTAS[p].valores[n]} puestos` : p === 'trato' || p === 'cupo' ? PISTAS[p].ver(PISTAS[p].valores[n]!) : t === 'tienda' ? `Trae ${(Object.keys(INSUMOS) as Fruta[]).filter((q) => INSUMOS[q].nivel === n).map((q) => NOMBRE_OBJETO[q].toLowerCase()).join(' y ')}. Llega en ${verNivel(t, p, n)}` : p === 'ritmo' ? `Velocidad ${verNivel(t, p, n)}` : `${PISTAS[p].nombre}: ${PISTAS[p].ver(PISTAS[p].valores[n]!)}`));
         const precio = n ? pistas.reduce((x, p) => x + precioNivel({ tipo: t, nivel: { [p]: n - 1 } }, p)!, 0) : 0;
         d.append(crear('em', '', n ? `+${numero(precio)} moneda${precio === 1 ? '' : 's'}` : 'Recién puesta')); niveles.append(d);
       }
@@ -226,10 +227,11 @@ function laCasa() {
   const bloque = (titulo: string, dice: string) => { const t = crear('header', 'proceso'); t.append(crear('h2', '', titulo), crear('p', '', dice)); s.append(t); };
   const tarjeta = (dibujo: string, nombre: string, dice: string, vale: string, clase = '') => { const a = crear('article', `cosa ${clase}`), d = crear('span', 'dibujo'), t = crear('div'); d.innerHTML = dibujo; t.append(crear('h3', '', nombre), crear('p', '', dice), crear('em', '', vale)); a.append(d, t); return a; };
 
-  bloque('La casa crece', 'Cada finca tiene su propia casa, con la arquitectura de su región.');
+  bloque('La casa crece', 'Cada finca tiene su propia casa, con la arquitectura de su región. Al ampliarla se abren cuartos, y en cada cuarto hay mejoras para la finca.');
+  const abre = (k: number) => { const c = [...new Set((Object.keys(FINCA) as IdFinca[]).filter((x) => topeFinca(n, x) && TAMANO_DE[MUESTRA_MEJORA[x].cuarto] === k).map((x) => CUARTOS[MUESTRA_MEJORA[x].cuarto].toLowerCase()))]; return c.length ? ` Abre: ${c.join(' y ')}.` : ''; };
   const casa = crear('article', 'pieza'), pasos = crear('div', 'niveles');
   pasos.style.gridTemplateColumns = `repeat(auto-fit, minmax(${tope > 2 ? 130 : 110}px, 1fr))`;
-  for (const [k, t] of TAMANOS.slice(0, tope + 1).entries()) { const d = crear('div', `paso p${Math.min(k, 2)}`), dibujo = crear('span'); dibujo.innerHTML = `<svg viewBox="0 -20 400 280" width="100%" aria-hidden="true">${fachada(n.region, k, 0)}</svg>`; d.append(crear('b', '', t.nombre), dibujo, crear('span', '', t.dice), crear('em', '', k ? `${t.precio} de orgullo` : 'Al llegar')); pasos.append(d); }
+  for (const [k, t] of TAMANOS.slice(0, tope + 1).entries()) { const d = crear('div', `paso p${Math.min(k, 2)}`), dibujo = crear('span'); dibujo.innerHTML = `<svg viewBox="0 -20 400 280" width="100%" aria-hidden="true">${fachada(n.region, k, 0)}</svg>`; d.append(crear('b', '', t.nombre), dibujo, crear('span', '', t.dice + abre(k)), crear('em', '', k ? `${t.precio} de orgullo` : 'Al llegar')); pasos.append(d); }
   casa.append(pasos); s.append(casa);
 
   bloque('Colores', 'Cada pintura se paga una sola vez. Después la cambias gratis.');
@@ -242,7 +244,7 @@ function laCasa() {
   const nace = (id: IdCosa) => ('solo' in COSAS[id] ? ` · solo ${n.donde}` : COSAS[id].desde ? ` · desde ${NIVELES[COSAS[id].desde]!.donde.replace('en ', '')}` : '');
   cosas.append(...cosasPara(n).filter((id) => !esMascota(id)).map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`))); s.append(cosas);
   if (sueltas.length) {
-    bloque('Las mascotas', 'Son lo último y lo más caro del patio. Caminan solas por la casa y por la finca: tócalas en el patio para consentirlas.');
+    bloque('Las mascotas', 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato no sale de adentro. Tócalos: contestan.');
     const m = crear('div', 'cosas'); m.append(...sueltas.map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`, 'mascotas'))); s.append(m);
   }
 

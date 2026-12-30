@@ -14,7 +14,7 @@ export const familiaDe = (r: Region): Familia => (r === 'huila' || r === 'sierra
 export const TAMANOS: readonly { nombre: string; dice: string; precio: number }[] = [
   { nombre: 'Ranchito', dice: 'Pequeño, pero propio.', precio: 0 },
   { nombre: 'Casa de familia', dice: 'Corredor más largo y piso de cemento rojo.', precio: 20 },
-  { nombre: 'Casa grande', dice: 'Más cuartos afuera y piso de tabla.', precio: 40 },
+  { nombre: 'Casa grande', dice: 'Más cuartos y piso de tabla.', precio: 40 },
   { nombre: 'Casona', dice: 'Dos pisos y baldosa de flores.', precio: 70 },
   { nombre: 'Casona con mirador', dice: 'Se ve toda la finca, y hasta la del vecino.', precio: 120 },
 ];
@@ -50,8 +50,8 @@ export const COSAS = {
   banderaCauca: { desde: 1, solo: true, precio: 25, nombre: 'Bandera del Cauca', dice: 'Verde, amarillo y verde, como la loma sembrada.', x: 177, y: 396 },
   banderaHuila: { desde: 2, solo: true, precio: 40, nombre: 'Bandera del Huila', dice: 'Blanca, verde y amarilla. En junio la sacan a bailar.', x: 177, y: 396 },
   banderaMagdalena: { desde: 3, solo: true, precio: 45, nombre: 'Bandera del Magdalena', dice: 'Una estrella por cada municipio, y brisa le sobra.', x: 177, y: 396 },
-  perro: { desde: 3, precio: 50, nombre: 'Tocayo', dice: 'Perro criollo, fiel y buen celador hasta las ocho. Anda suelto.', x: 180, y: 372 },
-  gato: { desde: 3, precio: 70, nombre: 'Tinto', dice: 'Gato negro como el café, y dueño de la casa. Anda suelto.', x: 290, y: 350 },
+  perro: { desde: 3, precio: 50, nombre: 'Tocayo', dice: 'Perro criollo, fiel y buen celador hasta las ocho. Anda por toda la casa.', x: 180, y: 372 },
+  gato: { desde: 3, precio: 70, nombre: 'Tinto', dice: 'Gato negro como el café, y dueño de la casa. De ahí no sale.', x: 290, y: 350 },
 } satisfies Record<string, Cosa>;
 export type IdCosa = keyof typeof COSAS;
 /** Andan sueltas por el patio y por la finca: no ocupan sitio ni se guardan. */
@@ -99,6 +99,11 @@ export const topeCasa = (n: Nivel | null) => cual(n) + 1;
 /** Los adornos que se consiguen en esta finca. */
 export const cosasPara = (n: Nivel | null) => (Object.keys(COSAS) as IdCosa[]).filter((id) => { const { desde, solo } = COSAS[id] as Cosa; return solo ? !!n && desde === cual(n) : desde <= cual(n); });
 const partes = (id: IdPuesto) => { const [f, n] = id.split('-') as [IdFinca, string]; return { f, n: +n - 1 }; };
+/** Los cuartos se abren al ampliar la casa: el tamaño desde el que hay cada uno. */
+export const TAMANO_DE: Record<Cuarto, number> = { afuera: 0, cocina: 0, taller: 1, corredor: 1, sala: 2, alcoba: 2, patio: 3 };
+const conCosas = (finca: Partial<Record<IdFinca, number>>, c: Cuarto) => (Object.keys(MUESTRA_MEJORA) as IdFinca[]).some((id) => MUESTRA_MEJORA[id].cuarto === c && !!finca[id]);
+/** Quien ya tenía algo comprado en un cuarto lo conserva abierto. */
+export const abierto = (casa: CasaPrincipal, finca: Partial<Record<IdFinca, number>>, c: Cuarto) => casa.tamano >= TAMANO_DE[c] || conCosas(finca, c);
 export const cuartoDe = (id: IdPuesto): Cuarto => (id in COSAS ? 'afuera' : MUESTRA_MEJORA[partes(id).f].cuarto);
 export const esDePared = (id: IdPuesto): boolean => { if (id in COSAS) return false; const { f, n } = partes(id); return !!MUESTRA_MEJORA[f].sitios[n]![2]; };
 export const nombreDe = (id: IdPuesto): string => { if (id in COSAS) return COSAS[id as IdCosa].nombre; const { f, n } = partes(id); return FINCA[f].etapas[n]![0]; };

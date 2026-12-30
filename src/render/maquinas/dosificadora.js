@@ -8,7 +8,7 @@ function conSello(g) {
   caja(g, 13, 52, 66, 60, 3, '#54371f'); caja(g, 15, 53, 62, 57, 2, '#7d5530');
   for (const [k, c] of [KRAFT, KRAFT, KRAFT, KRAFT, KRAFT, KRAFT].entries()) bolsaCafe(g, 18 + k % 3 * 20, 56 + Math.floor(k / 3) * 27, 16, 23, c);
   circulo(g, 97, 33, 14, '#33241a'); circulo(g, 97, 32, 12, '#fff7de'); g.strokeStyle = '#c8352b'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(97, 33); g.lineTo(91, 25); g.stroke();
-  caja(g, 86, 86, 24, 22, 3, '#33241a'); caja(g, 88, 88, 20, 16, 2, '#a3281f'); caja(g, 90, 58, 16, 20, 3, '#33241a'); caja(g, 92, 60, 12, 14, 2, '#c08a45'); circulo(g, 98, 57, 7, '#33241a'); circulo(g, 98, 56, 5.2, '#dcab70');
+  caja(g, 86, 86, 24, 22, 3, '#33241a'); caja(g, 88, 88, 20, 16, 2, '#a3281f');
 }
 /** El plato que da vueltas con las bolsitas paradas. */
 const plato = (cuantas, radio, borde, cara, colores) => (g) => {
@@ -28,10 +28,13 @@ function multicabezal(g) {
   for (const [k, y] of [54, 72, 90].entries()) { caja(g, 10, y, 25, 15, 4, '#2b3338'); caja(g, 12, y + 1, 21, 11, 3, '#aebbc0'); circulo(g, 18, y + 6.5, 3.6, '#6b3a1c'); caja(g, 24, y + 4, 7, 5, 1, ['#57c26a', '#f2b632', '#57c26a'][k]); }
   caja(g, 86, 8, 28, 32, 5, '#2b3338'); g.save(); g.translate(6, -6); pantalla(g, '#2f8a6f'); g.restore();
 }
+const sello = (g) => { caja(g, 90, 58, 16, 20, 3, '#33241a'); caja(g, 92, 60, 12, 14, 2, '#c08a45'); circulo(g, 98, 57, 7, '#33241a'); circulo(g, 98, 56, 5.2, '#dcab70'); };
 /** @type {import("./trazos").Diseno} */
 export const dosificadora = {
   lado: 2, estados: ['lleno'],
   dibuja(g, nivel) { [conSello, carrusel, multicabezal][nivel](g); },
+  // Unta el sello en la almohadilla y marca una bolsita.
+  mueve: (nivel) => nivel ? [] : [{ x: 88, y: 48, ancho: 20, alto: 32, dibuja: sello, como: (t) => { const u = (t / 1.6) % 2, v = u % 1, z = Math.sin(v * Math.PI); return u < 1 ? { y: 22 * z } : { x: -45 * z, y: 14 * Math.sin(v * Math.PI) ** 6, escala: 1 }; } }],
   gira: (nivel) => (nivel ? { x: 77, y: 78, lado: 72, dibuja: nivel === 1 ? plato(6, 33, '#25211f', '#cfd6d8', [KRAFT, NEGRA]) : plato(8, 33, '#2b3338', '#dfe8ea', [ROJA, NEGRA, VERDE, AZUL]) } : null),
   brilla: (g, nivel) => { if (nivel === 2) { g.save(); g.translate(6, -6); pantalla(g, '#4fd6a4'); g.restore(); for (const y of [54, 72, 90]) caja(g, 24, y + 4, 7, 5, 1, '#a8ffb8'); } },
 };

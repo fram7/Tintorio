@@ -1,4 +1,5 @@
 import { TAU, azar, caja, circulo } from './trazos';
+import { burbujas, onda } from './moviles';
 
 // Canal de correteo: el mismo recorrido en S; lo que evoluciona es quién empuja el café.
 const CARRILES = [12, 46, 80];
@@ -46,7 +47,9 @@ const barredor = (g) => {
 /** @type {import("./trazos").Diseno} */
 export const lavadora = {
   lado: 2, estados: ['lleno'],
-  dibuja(g, nivel) { if (nivel === 2) { redondo(g); return; } canalS(g, nivel); [pala, rastrillo][nivel](g); },
+  dibuja(g, nivel) { if (nivel === 2) { redondo(g); return; } canalS(g, nivel); },
+  // Quien lava empuja el café por el canal.
+  mueve: (nivel) => nivel === 2 ? burbujas([[30, 40, 5], [88, 78, 6], [42, 92, 4]], '#eafcff') : [{ x: 6, y: 14, ancho: 110, alto: 92, eje: [28, 88], dibuja: [pala, rastrillo][nivel], como: (t) => ({ x: onda(t, 1.8) * 6, y: -onda(t, 1.8) * 4, gira: onda(t, 1.8, 0.25) * 0.14 }) }],
   gira: (nivel) => nivel === 2 ? { x: 61, y: 61, lado: 100, dibuja: barredor } : null,
   brilla: null,
 };

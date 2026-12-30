@@ -66,8 +66,8 @@ export class Planos {
     if (p.exceso && esBrazo(e)) m.soloExceso(e, true);
     if (esBrazo(e)) m.doblar(e, p.dobla ?? 0);
     if (p.comprador && e.tipo === 'muelle') m.venderA(e, p.comprador);
-    if (p.pide !== undefined && e.tipo === 'tienda') m.pedir(e, p.pide);
     for (const [pista, n] of Object.entries(p.nivel ?? {}) as [Pista, number][]) while ((e.nivel[pista] ?? 0) < n) if (!m.mejorar(e, pista)) break;
+    if (p.pide !== undefined && e.tipo === 'tienda') m.pedir(e, p.pide); // Después de subirla: según el nivel, vende más.
     return true;
   }
 

@@ -30,6 +30,7 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | Archivo | Contenido |
 |---|---|
 | **[07 · Cómo funciona hoy](docs/07-como-funciona-hoy.md)** | **Lo que ya se puede jugar, con cifras. Empieza por aquí** |
+| **[Tareas](TAREAS.md)** | **Qué sigue y qué está hecho, por prioridad** |
 | [01 · Visión e historia](docs/01-vision-e-historia.md) | Pilares, capítulos, personajes y tono |
 | [02 · Automatización](docs/02-automatizacion.md) | Transporte, máquinas, insumos y proporciones |
 | [03 · Café y calidad](docs/03-cafe-y-calidad.md) | Variedades, procesos, fermentación y puntaje de taza |
@@ -47,11 +48,12 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 
 | Carpeta | Qué tiene |
 |---|---|
-| `src/data/` | Cifras y textos: piezas, recetas y precios (`catalogo.ts`), árbol (`mejoras.ts`), metas (`niveles.ts`), historia, casa y novedades |
+| `src/data/` | Cifras y textos: piezas, recetas y precios (`catalogo.ts`), árbol (`mejoras.ts`), metas (`niveles.ts`), historia, casa, menú, controles y novedades |
 | `src/sim/` | La simulación, sin dibujo: 20 pasos por segundo. El centro es `mundo.ts` |
 | `src/render/` | El dibujo con PixiJS: `vista.ts`, `atlas.ts` (iconos) y `maquinas/` (cada pieza en sus tres versiones) |
 | `src/ui/` | Menús, fichas y paneles en HTML (`interfaz.ts`), la casa, el mapa de Colombia y la escuelita |
 | `src/controles.ts` | Ratón, teclado y dedos |
+| `src/sonido.ts` | La música y los sonidos, hechos por código |
 | `src/save/` | Guardar y abrir partidas, y convertir las de versiones viejas |
 | `src/guia/` | La página de la guía |
 | `tests/` | Pruebas: juegan las fincas completas, no solo piezas sueltas |

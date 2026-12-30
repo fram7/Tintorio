@@ -1,7 +1,7 @@
 import type { IdMejora } from '../data/mejoras';
 import { acomodar, COSAS, esMascota, MUESTRA_MEJORA, PRECIO_PINTURA, topeCasa, traerCasa, type CasaPrincipal, type IdPuesto } from '../data/casa';
 import { FINCA, type IdFinca } from '../data/finca';
-import { COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
+import { INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
 import type { Dir } from '../sim/direcciones';
 import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
@@ -44,6 +44,7 @@ interface Guardada {
   medios?: boolean;
   /** Productos fijados en la lista y los que ya se vieron. */
   fijados?: Mundo['fijados'];
+  nace?: Mundo['nace'];
   vistos?: TipoBase[];
   /** Lo vendido en los últimos minutos. */
   ventas?: Mundo['ventas'];
@@ -62,7 +63,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number): string {
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(m.fijados && { fijados: m.fijados }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);
@@ -115,6 +116,7 @@ export function cargar(m: Mundo, texto: string): boolean {
     for (const [t, n] of [contenido, entrada, salida].flatMap((i) => Object.entries(i ?? {})).concat((objetos ?? []).map((o) => [o.tipo, 1]), mano ? [[mano, 1]] : [])) if (viejo(t)) devuelve += PRECIO[t as TipoCostal] * n;
   Object.assign(m.producido, doble(d.producido)); Object.assign(m.vendido, doble(d.vendido)); Object.assign(m.empacados, d.empacados); m.ventas = d.ventas ?? [];
   const hay = (t: unknown): t is TipoBase => typeof t === 'string' && t in NOMBRE_OBJETO;
+  m.nace = Object.fromEntries(Object.entries(d.nace ?? {}).filter(([t, n]) => t in EDIFICIOS && (n === 1 || n === 2)));
   m.fijados = Array.isArray(d.fijados) ? d.fijados.filter(hay) : null;
   // En las partidas de antes, todo lo que ya se producía es conocido.
   m.vistos = new Set<TipoBase>(['cereza', ...(d.vistos ?? Object.keys(d.producido).map((t) => baseDe(t as TipoObjeto))).filter(hay)]);
@@ -150,6 +152,8 @@ export function cargar(m: Mundo, texto: string): boolean {
     // Lo que se puso cuando era gratis vale como pagado, para poder reacomodar la finca sin perder plata.
     if (!d.precios) e.pagado = tipo === 'muelle' ? 0 : COSTO[tipo];
   }
+  // Antes una sola tienda vendía de todo: la que pide algo de una cadena mejor queda en esa, de regalo.
+  for (const t of m.tiendas) if (t.pide && !surte(t, t.pide)) t.nivel.ritmo = INSUMOS[t.pide].nivel;
   m.reenlazar();
   if (!d.rumbos) for (const b of m.bandas) if (b.tipo === 'garrucha' && b.sigue !== null && !b.otra) m.ponerRumbo(b, null);
   // Si la finca ya no tiene ese campo, vuelve lo que costó sembrarlo.
@@ -166,6 +170,6 @@ export function cargar(m: Mundo, texto: string): boolean {
   m.contarRegaladas();
   m.monedas = d.monedas + devuelve;
   m.revisarLogros();
-  if (d.planos) { m.planos.cambiar(d.planos.lista.map((p) => ((p.tipo as string) === 'rapida' ? { ...p, tipo: 'banda' as const, nivel: { paso: 2 } } : p.tipo === 'ensacadora' && deTostado(p) ? { ...p, tipo: 'empacadora' as const } : p)).filter((p) => p.tipo in EDIFICIOS && mapa.dentro(p.x, p.y))); m.planos.activo = d.planos.activo; }
+  if (d.planos) { m.planos.cambiar(d.planos.lista.map((p) => ((p.tipo as string) === 'rapida' ? { ...p, tipo: 'banda' as const, nivel: { paso: 2 } } : p.tipo === 'ensacadora' && deTostado(p) ? { ...p, tipo: 'empacadora' as const } : p.tipo === 'tienda' && p.pide && !surte({ nivel: p.nivel ?? {} }, p.pide) ? { ...p, nivel: { ritmo: INSUMOS[p.pide].nivel } } : p)).filter((p) => p.tipo in EDIFICIOS && mapa.dentro(p.x, p.y))); m.planos.activo = d.planos.activo; }
   return true;
 }

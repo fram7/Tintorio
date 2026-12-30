@@ -31,6 +31,7 @@ export function figura(tipo: TipoEdificio, nivel = 0, lado = 96): HTMLCanvasElem
   capa(() => d.dibuja(g, nivel, d.estados[0]!));
   if (d.lleno) capa(() => d.lleno!(g, nivel));
   if (gira) capa(() => { g.translate(gira.x - gira.lado / 2, gira.y - gira.lado / 2); gira.dibuja(g); });
+  for (const m of d.mueve?.(nivel) ?? []) if (!m.oculto) capa(() => { g.translate(m.pose?.x ?? 0, m.pose?.y ?? 0); m.dibuja(g); });
   if (d.brilla) capa(() => d.brilla!(g, nivel));
   return c;
 }

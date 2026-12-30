@@ -1,6 +1,9 @@
+import { ponerVolumen, sonar, volumenDe } from '../sonido';
 import type { Giro } from '../sim/mundo';
 import { nivelCara } from '../render/caras';
-import { esGancho, esLargo, esTipoBrazo, type Abono, CABLE, alcanceDe, entradasDe, pesoDe, POZO, BRAZO, COMPRADORES, mueve, type TipoBanda, type TipoBrazo, type IdComprador, type Insumo, type Inventario, INSUMOS, ETAPAS, verNivel, empacadoDe, MUELLE, transporteDe, cadenaDe, esEmpaque, envaseDe, pagoPedido, precioInsumo, ticksPedido, TIENDA, type TipoLote, COSTO, FINAS, ROYA, MATA, RECOLECTOR, PISTAS, pistasDe, valorDe, type Pista, SIEMBRA, VARIEDADES, VARIEDAD_DE, deTodo, nombreFiltro, suma, type Filtro, type TipoBase, type Variedad, EDIFICIOS, GRUPOS, LOTE, NOMBRE_OBJETO, PRECIO, RECETAS, TANDAS, esCostal, franja, topesDe, type Grupo, type TipoCostal, deVariedad, type TipoEdificio, type TipoObjeto } from '../data/catalogo';
+import { FAMILIAS, familiaDe, GRUPOS, grupoDe, ORDEN, type Familia, type Grupo } from '../data/menu';
+import { CON_DEDOS, conTeclado } from '../data/controles';
+import { CADENAS, surte, esTramo, todoEn, esGancho, esLargo, esTipoBrazo, type Abono, CABLE, alcanceDe, entradasDe, pesoDe, POZO, BRAZO, COMPRADORES, mueve, type TipoBanda, type TipoBrazo, type IdComprador, type Insumo, type Inventario, INSUMOS, ETAPAS, verNivel, empacadoDe, MUELLE, transporteDe, cadenaDe, esEmpaque, envaseDe, pagoPedido, ticksPedido, TIENDA, type TipoLote, COSTO, FINAS, ROYA, MATA, RECOLECTOR, PISTAS, pistasDe, valorDe, type Pista, SIEMBRA, VARIEDADES, VARIEDAD_DE, deTodo, nombreFiltro, suma, type Filtro, type TipoBase, type Variedad, EDIFICIOS, LOTE, NOMBRE_OBJETO, PRECIO, RECETAS, TANDAS, esCostal, franja, topesDe, type TipoCostal, deVariedad, type TipoEdificio, type TipoObjeto } from '../data/catalogo';
 import type { Dirigible, Gesto } from '../controles';
 import { CasaAbierta, ORGULLO } from './casa';
 import { NIVELES, siguienteNivel, type IdNivel, type MetaNivel, type Nivel } from '../data/niveles';
@@ -31,7 +34,10 @@ import { TPS, empaca, esBanda, esBrazo, esLote, esMaquina, vaEnPar, vigor, type 
 export type Herramienta = TipoEdificio | 'demoler' | null;
 /** Pestañas del menú: las piezas por grupos y las herramientas para copiar, mover y comprar borradores. */
 type Pestana = Grupo | 'planos';
-const PESTANAS: Record<Pestana, string> = { ...GRUPOS, planos: 'Planos' };
+const PESTANAS: readonly Pestana[] = [...ORDEN, 'planos'];
+/** Lo que se abre en la ventana grande, cada cosa por su lado. */
+type Panel = 'arbol' | 'viajes' | 'ajustes' | 'controles';
+const TITULOS: Record<Panel, string> = { arbol: 'Mejoras', viajes: 'Mapa de Colombia', ajustes: 'Ajustes', controles: 'Controles' };
 type Util = Gesto | 'todo' | 'dibujar' | 'solo' | 'borrar';
 const UTILES: readonly { id: Util; nombre: string; dice: string; dibujo: string }[] = [
   { id: 'todo', nombre: 'Comprar todo', dice: 'Compra de una vez los borradores que alcancen (Enter)', dibujo: 'M3 5h3l2.4 10.5h9.8L20.5 8H7M9.5 20h.01M17 20h.01' },
@@ -158,7 +164,7 @@ const abonosDe = (c: Record<Abono, number>, v: Variedad, tope: number, premium: 
 const cura = (v: Variedad) => v === 'geisha' ? 'llévale abono premium y fertilizante, o fumígalo' : v === 'sl28' ? 'llévale abono premium o fumígalo' : 'llévale abono o fumígalo';
 const sinFruta = (e: { entrada: Inventario }) => !(['naranja', 'maracuya', 'lulo'] as const).some((t) => (e.entrada[t] ?? 0) >= (t === 'naranja' ? 6 : 4));
 /** Nombres que caben en el árbol. */
-const CORTO: Partial<Record<IdMejora, string>> = { reparto: 'Divisor', gancho: 'Gancho', tienda: 'Tienda', cofer: 'Cofermentado', caturra: 'Caturra', sl28: 'SL28', geisha: 'Geisha', garrucha: 'Garrucha', seleccion: 'Selección', tostado: 'Tostado', marca: 'Marca propia', trilla: 'Exportar', honey: 'Honey', natural: 'Natural', camas: 'Camas', bio: 'Reactor' };
+const CORTO: Partial<Record<IdMejora, string>> = { reparto: 'Divisor', gancho: 'Gancho', tienda: 'Tienda', cofer: 'Cofermentado', caturra: 'Caturra', sl28: 'SL28', geisha: 'Geisha', garrucha: 'Garrucha', seleccion: 'Selección', tostado: 'Tostado', marca: 'Marca', trilla: 'Exportar', honey: 'Honey', natural: 'Natural', camas: 'Camas', bio: 'Reactor' };
 const CUANTOS: Record<number, string> = { 2: 'Dos', 6: 'Seis', 12: 'Doce', 14: 'Catorce' };
 const HACIA = ['la derecha', 'abajo', 'la izquierda', 'arriba'] as const;
 const AGUA: Record<Region, string> = { escuela: 'Agua', valle: 'Río Cauca', vallecito: 'Agua del río Cauca', cauca: 'Río encañonado', huila: 'Río Magdalena', sierra: 'Agua de la Sierra' };
@@ -240,16 +246,17 @@ export class Interfaz {
   /** Lo que acaba de entrar, junto al saldo: así no tapa los avisos. */
   private readonly entra = crear('b', 'entra');
   private readonly lugar = crear('p');
-  private readonly pestanasTienda = crear('div', 'pestanas-tienda');
-  private readonly verArbol = crear('button', '', 'Árbol');
-  private readonly verViajes = crear('button', '', 'Mapa');
-  private readonly verGuia = crear('button', '', 'Guía');
+  private readonly tituloTienda = crear('h2');
+  private panel: Panel = 'arbol';
+  /** Mapa, guía, controles y ajustes: lo del juego, aparte de las mejoras. */
+  private readonly juego = crear('nav', 'juego panel');
+  private readonly deJuego = new Map<string, HTMLButtonElement>();
   /** La guía del café, encima del juego. */
   private readonly marcoGuia = crear('div', 'marco-guia');
   private readonly casa: CasaAbierta;
-  private readonly verAjustes = crear('button', '', 'Ajustes');
   private readonly panelViajes = crear('div', 'viajes');
-  private readonly panelAjustes = crear('div', 'viajes');
+  private readonly panelAjustes = crear('div', 'viajes ajustes');
+  private readonly panelControles = crear('div', 'controles');
   /** Lo que frena la finca, con un toque para ir hasta allá. */
   private readonly avisos: Avisos;
   private readonly mayordomo = crear('section', 'mayordomo panel');
@@ -288,6 +295,11 @@ export class Interfaz {
   private readonly opciones = new Map<Filtro | null, HTMLButtonElement>();
   private readonly variedades = new Map<Variedad, HTMLButtonElement>();
   private readonly filaVariedades = crear('div', 'variedades');
+  private readonly familias = new Map<Familia, HTMLButtonElement>();
+  private readonly filaFamilias = crear('div', 'familias');
+  private familia: Familia = 'lavado';
+  /** El nombre de lo escogido: el dibujo solo no siempre se reconoce. */
+  private readonly elegido = crear('p', 'elegido');
   /** Variedad cuyos productos se ven en el selector. */
   private variedad: Variedad = 'castillo';
   private giro!: HTMLButtonElement;
@@ -345,21 +357,15 @@ export class Interfaz {
     this.botonMonedas.append(atlas.icono('moneda', 56), this.saldo, crear('span', '', 'Mejoras'), this.entra);
     this.entra.setAttribute('aria-hidden', 'true');
     this.botonMonedas.setAttribute('aria-expanded', 'false');
-    this.botonMonedas.onclick = () => { this.abrirTienda(!!this.tienda.hidden); this.botonMonedas.blur(); };
+    this.botonMonedas.onclick = () => { this.alternarPanel('arbol'); this.botonMonedas.blur(); };
     const cerrar = crear('button', 'cerrar', '×');
     cerrar.setAttribute('aria-label', 'Cerrar');
     cerrar.onclick = () => this.abrirTienda(false);
     const cabeza = crear('div', 'cabeza');
-    this.verArbol.onclick = () => { this.enArbol(); this.irAMejora(); this.verArbol.blur(); };
-    this.verViajes.onclick = () => { this.enViajes(); this.verViajes.blur(); };
-    this.verAjustes.onclick = () => { this.enAjustes(); this.verAjustes.blur(); };
-    this.verGuia.onclick = () => { this.verGuia.blur(); this.abrirGuia(); };
-    this.pestanasTienda.append(this.verArbol, this.verViajes, this.verGuia, this.verAjustes);
-    cabeza.append(this.pestanasTienda, cerrar);
+    cabeza.append(this.tituloTienda, cerrar);
     // El toque que la abrió desde la casa no debe comprar nada.
     this.tienda.addEventListener('click', (e) => { if (performance.now() - this.infoDesde < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
-    this.panelViajes.hidden = this.panelAjustes.hidden = true;
-    this.tienda.append(cabeza, this.panelViajes, this.panelAjustes, this.arbol, this.detalle);
+    this.tienda.append(cabeza, this.panelViajes, this.panelAjustes, this.panelControles, this.arbol, this.detalle);
     this.tienda.hidden = true;
     this.comprar = (id) => { if (acciones.comprar(id)) this.actualizar(); };
     this.dibujo = (t) => {
@@ -377,7 +383,7 @@ export class Interfaz {
     this.panelMetas = metas;
     metas.append(this.paso, lista, this.fin, this.seguir);
     this.seguir.hidden = true;
-    this.seguir.onclick = (e) => { e.stopPropagation(); const n = NIVELES.find(enVenta); if (n) this.mirada = n.id; this.abrirTienda(true); this.enViajes(); this.seguir.blur(); };
+    this.seguir.onclick = (e) => { e.stopPropagation(); const n = NIVELES.find(enVenta); if (n) this.mirada = n.id; this.abrirPanel('viajes'); this.seguir.blur(); };
     this.cartel.hidden = true; raiz.append(this.cartel);
     // En el celular se tocan para plegar los pasos o ver todos los productos.
     metas.onclick = () => metas.classList.toggle('plegada');
@@ -399,11 +405,29 @@ export class Interfaz {
       };
       this.velocidades.set(v, b); tiempo.append(b);
     }
-    const verMapa = crear('button', 'ver-mapa', trazos('M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13', 2.2));
-    verMapa.setAttribute('aria-label', 'Mapa');
-    verMapa.setAttribute('aria-pressed', 'false');
-    verMapa.onclick = () => { verMapa.setAttribute('aria-pressed', String(this.marcoMini.classList.toggle('abierto'))); verMapa.blur(); };
-    tiempo.append(verMapa);
+    const verJuego = crear('button', 'ver-juego', trazos('M4 7h16M4 12h16M4 17h16', 2.6));
+    verJuego.setAttribute('aria-label', 'Mapa, guía, controles y ajustes'); verJuego.setAttribute('aria-expanded', 'false');
+    const plegarJuego = (si: boolean) => { this.juego.classList.toggle('abierto', si); verJuego.setAttribute('aria-expanded', String(si)); };
+    verJuego.onclick = () => { plegarJuego(!this.juego.classList.contains('abierto')); verJuego.blur(); };
+    tiempo.append(verJuego);
+    document.getElementById('mundo')?.addEventListener('pointerdown', () => plegarJuego(false));
+    this.juego.setAttribute('aria-label', 'El juego');
+    for (const [id, nombre, dibujo, dice] of [
+      ['mini', 'Minimapa', 'M4 4h16v16H4zM8.5 9.5h6v5h-6z', 'La finca completa, para saltar de un lado a otro'],
+      ['viajes', 'Mapa', 'M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13', 'El mapa de Colombia, con tus fincas'],
+      ['guia', 'Guía', 'M12 6.5C10 5 7 4.5 3.5 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20', 'Las rutas del café y cada pieza'],
+      ['controles', 'Controles', 'M9.200 9a2.900 2.900 0 115 2.100c-1.200 1-2.200 1.500-2.200 3M12 17.500v.3M12 2.800a9.200 9.200 0 100 18.400 9.200 9.200 0 000-18.400z', 'Cómo se juega (H)'],
+      ['ajustes', 'Ajustes', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', 'Sonido, copias y tu partida'],
+    ] as const) {
+      const b = crear('button', `j-${id}`, `${trazos(dibujo, 2)}<span>${nombre}</span>`); b.title = dice;
+      b.onclick = () => {
+        b.blur();
+        if (id === 'mini') { b.setAttribute('aria-pressed', String(this.marcoMini.classList.toggle('abierto'))); return; }
+        plegarJuego(false);
+        if (id === 'guia') this.abrirGuia(); else this.alternarPanel(id);
+      };
+      this.deJuego.set(id, b); this.juego.append(b);
+    }
     const { ancho, alto } = mundo.mapa;
     this.mini.width = this.fondoMini.width = ancho; this.mini.height = this.fondoMini.height = alto;
     this.mini.style.aspectRatio = `${ancho} / ${alto}`;
@@ -420,24 +444,45 @@ export class Interfaz {
     this.botonAvisos.onclick = () => { this.abrirAvisos(!this.mayordomo.classList.contains('abierto')); this.botonAvisos.blur(); };
     this.mayordomo.setAttribute('aria-label', 'Lo que frena la finca');
     this.mayordomo.hidden = true; this.mayordomo.append(this.botonAvisos, this.listaAvisos);
-    derecha.append(tiempo, this.marcoMini, this.mayordomo, this.rendimiento);
+    derecha.append(tiempo, this.juego, this.marcoMini, this.mayordomo, this.rendimiento);
 
     const { barra, piezas } = this;
     barra.setAttribute('aria-label', 'Construir');
     const arriba = crear('div', 'pestanas');
-    for (const g of Object.keys(PESTANAS) as Pestana[]) {
-      const b = crear('button', g === 'planos' ? 'planos' : '', PESTANAS[g]);
-      b.onclick = () => { this.verGrupo(g); acciones.escoger(null); b.blur(); };
+    const tecla = (t: string, da: number) => { const b = crear('button', 'tecla', `<kbd>${t}</kbd>`); b.title = da < 0 ? 'Pestaña anterior' : 'Pestaña siguiente'; b.setAttribute('aria-label', b.title); b.onclick = () => { this.otroGrupo(da); b.blur(); }; return b; };
+    arriba.append(tecla('Q', -1));
+    for (const g of PESTANAS) {
+      if (g !== 'planos' && !this.usa(g)) continue;
+      const f = g === 'planos' ? null : GRUPOS[g], b = crear('button', g);
+      b.append(f ? (g === 'mover' ? this.dibujoBanda(atlas) : atlas.icono(f.icono, 40)) : crear('i', 'lapiz', trazos('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', 2.200)), crear('span', '', f?.nombre ?? 'Planos'));
+      b.onclick = () => { b.blur(); if (g !== 'planos' && this.porAprender(g)) return this.abrirTienda(true, MEJORAS.find((x) => GRUPOS[g].mejoras!.includes(x.id) && mundo.permite(x.id))); this.verGrupo(g); acciones.escoger(null); };
       this.pestanas.set(g, b); arriba.append(b);
     }
+    arriba.append(tecla('E', 1));
     this.botonDeshacer.title = 'Deshacer (Cmd+Z)'; this.botonDeshacer.setAttribute('aria-label', 'Deshacer');
     this.botonRehacer.title = 'Rehacer (Cmd+Shift+Z)'; this.botonRehacer.setAttribute('aria-label', 'Rehacer');
     this.botonDeshacer.onclick = () => { acciones.deshacer(); this.botonDeshacer.blur(); };
     this.botonRehacer.onclick = () => { acciones.rehacer(); this.botonRehacer.blur(); };
     this.pestanas.get('planos')!.append(this.cuentaPlanos);
     this.botonDeshacer.classList.add('primero');
-    arriba.append(this.botonDeshacer, this.botonRehacer);
+    // En el celular van sueltos sobre el mapa: así las pestañas caben todas.
+    const historial = crear('div', 'historial'); historial.append(this.botonDeshacer, this.botonRehacer); arriba.append(historial);
 
+    this.nace.hidden = true;
+    this.escogerPieza = (t) => acciones.escoger(t);
+    this.iconoNivel = (t, n) => {
+      const s = n ? `-${n}` : '';
+      if (t in DISENOS) return figura(t, n);
+      if (t === 'casa' || t === 'bodega') return atlas.icono(t + s);
+      if (t === 'muelle') return atlas.icono(['burro', 'willys', 'camion'][n]!);
+      if (t === 'banda') return atlas.icono(`banda${s}-recta-6`);
+      const c = crear('canvas'), g = c.getContext('2d')!; c.width = c.height = 96;
+      if (esTipoBrazo(t)) { g.drawImage(atlas.icono(`${t}-base${s}`, 64), 28, 16); g.translate(60, 48); g.rotate(Math.PI); g.drawImage(atlas.icono(`${t}-brazo${s}`, 58), -8, -28); }
+      else g.drawImage(this.rumbos.get(t as Dirigible)!.icono, 0, 0);
+      return c;
+    };
+    // Tocar por fuera la cierra.
+    document.addEventListener('pointerdown', (e) => { if (this.naceDe && !this.nace.contains(e.target as Node)) this.cerrarNace(); }, { capture: true });
     const fila = crear('div', 'fila');
     const iconos: Partial<Record<TipoEdificio, string>> = { lote: 'lote-3' };
     const boton = (h: Exclude<Herramienta, null>, nombre: string, tecla: string) => {
@@ -447,18 +492,16 @@ export class Interfaz {
       b.append(crear('span', '', nombre));
       return b;
     };
-    const cuenta: Record<Grupo, number> = { mover: 0, campo: 0, cafe: 0, vender: 0 };
     for (const h of (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => mundo.existe(t) && this.enMenu(t))) {
-      const f = EDIFICIOS[h], b = boton(h, f.corto ?? f.nombre, String(++cuenta[f.grupo]));
+      const f = EDIFICIOS[h], b = boton(h, f.corto ?? f.nombre, '');
       const icono = f.gira ? this.iconoConRumbo(atlas, h as Dirigible) : h in DISENOS ? figura(h) : atlas.icono(iconos[h] ?? h);
       this.nombres.set(h, b.lastElementChild as HTMLElement);
       const costo = crear('span', 'costo', '<b></b>');
       costo.prepend(CANDADO(), atlas.icono('moneda', 32));
-      b.append(costo); this.costos.set(h, costo);
+      b.append(costo, crear('i', 'nv')); this.costos.set(h, costo); this.conSosten(b, h);
       if (f.gira) b.append(crear('span', 'giro', trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5', 3.2)));
       b.querySelector('kbd')!.after(icono);
-      b.title = `${f.nombre}, ${f.lado}×${f.lado}. ${f.descripcion}`;
-      b.dataset.grupo = f.grupo;
+      b.title = `${f.nombre}, ${f.lado}×${f.lado}. ${f.descripcion}${mundo.topePiezas && pistasDe(h).length ? ' Clic derecho: escoger su nivel.' : ''}`;
       piezas.append(b);
     }
     UTILES.forEach(({ id, nombre, dice, dibujo }, i) => {
@@ -494,31 +537,6 @@ export class Interfaz {
     };
     addEventListener('resize', medirBarra);
 
-    const ayuda = crear('details', 'ayuda panel', `<summary>Controles</summary><dl>
-      <dt><kbd>W A S D</kbd></dt><dd>Mover la cámara, o las flechas</dd>
-      ${MAC ? `<dt><kbd>Dos dedos</kbd></dt><dd>Mover el mapa</dd>
-      <dt><kbd>Pellizcar</kbd></dt><dd>Acercar y alejar, o <kbd>+</kbd> <kbd>-</kbd></dd>
-      <dt><kbd>Clic 2 dedos</kbd></dt><dd>Quitar una pieza o soltar la que llevas</dd>` : `<dt><kbd>Rueda</kbd></dt><dd>Acercar y alejar, o <kbd>+</kbd> <kbd>-</kbd></dd>
-      <dt><kbd>Clic der.</kbd></dt><dd>Arrastrar el mapa; sobre una pieza, la quita</dd>`}
-      <dt><kbd>0</kbd></dt><dd>Volver a la casa</dd>
-      <dt><kbd>1</kbd> a <kbd>9</kbd></dt><dd>Escoger una pieza</dd>
-      <dt><kbd>E</kbd></dt><dd>Cambiar de pestaña</dd>
-      <dt><kbd>R</kbd></dt><dd>Girar antes de poner</dd>
-      <dt><kbd>Doble clic</kbd></dt><dd>Girar una banda o un brazo</dd>
-      <dt><kbd>V</kbd></dt><dd>Mover lo que señalas a otro sitio</dd>
-      <dt><kbd>C</kbd></dt><dd>Copiar un pedazo; <kbd>${MAC ? 'Cmd' : 'Ctrl'} X</kbd> lo corta</dd>
-      <dt><kbd>B</kbd></dt><dd>Comprar solo los borradores que toques</dd>
-      <dt><kbd>Enter</kbd></dt><dd>Comprar todos los borradores</dd>
-      <dt><kbd>${MAC ? 'Cmd C' : 'Q'}</kbd></dt><dd>Copiar lo que señalas</dd>
-      <dt><kbd>${MAC ? 'Borrar' : 'Supr'}</kbd></dt><dd>Quitar lo que señalas</dd>
-      <dt><kbd>X</kbd></dt><dd>Quitar varias</dd>
-      <dt><kbd>${MAC ? 'Cmd' : 'Ctrl'} Z</kbd></dt><dd>Deshacer; con <kbd>Shift</kbd>, rehacer</dd>
-      <dt><kbd>Shift</kbd></dt><dd>Hundido al poner: queda en borrador, sin gastar</dd>
-      <dt><kbd>P</kbd></dt><dd>Dibujar siempre en borrador</dd>
-      <dt><kbd>M</kbd></dt><dd>Mejoras</dd>
-      <dt><kbd>F</kbd></dt><dd>Pantalla completa</dd>
-      <dt><kbd>Espacio</kbd></dt><dd>Pausar</dd>
-      <dt><kbd>Esc</kbd></dt><dd>Cerrar o soltar</dd></dl>`);
     this.aviso.setAttribute('role', 'status');
     this.aviso.hidden = true;
     const soltar = crear('button', 'panel', `${trazos('M4 13l5 5L20 6', 3.4)}<span>Listo</span>`);
@@ -532,7 +550,7 @@ export class Interfaz {
     addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'cerrar-guia') this.cerrarGuia(); });
     this.casa = new CasaAbierta(mundo, { cerrar: () => this.salirDeCasa(), bautizar: (n) => { acciones.bautizar(n); this.actualizar(); }, guardar: () => acciones.guardar(), moneda: () => atlas.icono('moneda', 40) });
     this.gano.hidden = true; this.gano.onclick = () => { this.gano.hidden = true; this.casa.irAfuera(); this.abrirFinca(); };
-    raiz.append(this.gano, this.casa.marco, this.marcoGuia, this.acciones, izquierda, this.tienda, derecha, barra, ayuda, this.info, this.aviso);
+    raiz.append(this.gano, this.casa.marco, this.marcoGuia, this.acciones, izquierda, this.tienda, derecha, barra, this.info, this.aviso, this.nace);
     this.info.hidden = true;
     this.info.onclick = () => acciones.cerrarInfo();
     // La ficha puede salir justo bajo el dedo: ese mismo toque no la cierra ni oprime sus botones.
@@ -546,6 +564,11 @@ export class Interfaz {
       const b = crear('button', '', VARIEDADES[v].nombre);
       b.onclick = () => { this.verVariedad(v); b.blur(); };
       this.variedades.set(v, b); this.filaVariedades.append(b);
+    }
+    for (const f of Object.keys(FAMILIAS) as Familia[]) {
+      const b = crear('button'); b.append(atlas.icono(FAMILIAS[f].icono, 40), crear('span', '', FAMILIAS[f].nombre));
+      b.onclick = () => { this.familia = f; this.verVariedad(this.variedad); b.blur(); };
+      this.familias.set(f, b); this.filaFamilias.append(b);
     }
     this.botonFumigar.onclick = (e) => { e.stopPropagation(); acciones.fumigar(); this.botonFumigar.blur(); };
     this.botonFumigar.hidden = true;
@@ -581,20 +604,77 @@ export class Interfaz {
       this.opciones.set(t, b); productos.append(b);
     }
     this.verResto.onclick = (e) => { e.stopPropagation(); this.selector.classList.remove('corto'); this.verResto.blur(); };
-    this.selector.append(this.rapidos, this.verResto, this.filaVariedades, productos, giro);
+    this.selector.append(this.rapidos, this.verResto, this.elegido, this.filaVariedades, this.filaFamilias, productos, giro);
     raiz.addEventListener('contextmenu', (e) => e.preventDefault());
     this.verGrupo('campo');
     this.pintarFondoMini();
   }
 
+  /** El dibujo de una pieza en un nivel, para el menú. */
+  private iconoNivel: (t: TipoEdificio, n: number) => HTMLCanvasElement = () => crear('canvas');
+  private readonly nace = crear('section', 'nace panel');
+  private naceDe: TipoEdificio | null = null;
+  private sostuvo = false;
+  /** Clic derecho, o dejar el dedo encima: con qué nivel sale esa pieza del menú. */
+  private conSosten(b: HTMLButtonElement, t: TipoEdificio) {
+    let reloj = 0, x = 0, y = 0;
+    const soltar = () => { clearTimeout(reloj); reloj = 0; };
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); soltar(); if (this.naceDe !== t && this.abrirNace(t) && (e as PointerEvent).pointerType !== 'mouse') this.sostuvo = true; });
+    b.addEventListener('pointerdown', (e) => { this.sostuvo = false; soltar(); if (e.button) return; x = e.clientX; y = e.clientY; reloj = window.setTimeout(() => { reloj = 0; if (this.abrirNace(t)) { this.sostuvo = true; navigator.vibrate?.(12); } }, 420); });
+    b.addEventListener('pointermove', (e) => { if (reloj && Math.hypot(e.clientX - x, e.clientY - y) > 8) soltar(); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave'] as const) b.addEventListener(k, soltar);
+    b.addEventListener('click', (e) => { if (this.sostuvo) { this.sostuvo = false; e.stopImmediatePropagation(); b.blur(); } }, { capture: true });
+  }
+  private cerrarNace() { this.nace.hidden = true; if (this.naceDe) this.botones.get(this.naceDe)!.removeAttribute('aria-expanded'); this.naceDe = null; }
+  private abrirNace(t: TipoEdificio): boolean {
+    const m = this.mundo, b = this.botones.get(t)!;
+    // Donde nada se mejora, o si falta aprenderla, ni se menciona.
+    if (!m.topePiezas || (!this.enPlano && !m.disponible(t))) return false;
+    if (!pistasDe(t).length) { this.destello(`${EDIFICIOS[t].nombre} no tiene niveles`); return true; }
+    this.cerrarNace(); this.naceDe = t; b.setAttribute('aria-expanded', 'true');
+    const lista = crear('div', 'niveles'), va = Math.min(m.nace[t] ?? 0, m.topePiezas);
+    for (let n = 0; n <= m.topePiezas; n++) {
+      const o = crear('button'), precio = m.precioMenu(t, todoEn(t, n)), cuesta = crear('small', 'precio', precio ? numero(precio) : 'Gratis');
+      if (precio) cuesta.prepend(this.grano('moneda' as TipoObjeto));
+      o.append(this.iconoNivel(t, n), crear('strong', '', `Nivel ${n + 1}`), crear('span', '', ETAPAS[t]?.[n] ?? (t === 'recibo' ? `${PISTAS.puestos.valores[n]} puestos` : esTramo(t) ? `${mueve(t as TipoBanda, n)}/min` : verNivel(t, pistasDe(t)[0]!, n))), cuesta);
+      o.setAttribute('aria-pressed', String(n === va));
+      o.onclick = () => { if (n) m.nace[t] = n; else delete m.nace[t]; this.cerrarNace(); this.revisarCostos(); this.abrirTienda(false); this.escogerPieza(t); };
+      lista.append(o);
+    }
+    this.nace.setAttribute('aria-label', `Nivel de ${EDIFICIOS[t].nombre}`);
+    this.nace.replaceChildren(crear('h3', '', `${EDIFICIOS[t].nombre}: poner en`), lista);
+    this.nace.hidden = false;
+    const r = b.getBoundingClientRect(), w = this.nace.offsetWidth, barra = this.barra.getBoundingClientRect();
+    this.nace.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+    this.nace.style.bottom = `${innerHeight - barra.top + 8}px`;
+    return true;
+  }
+  private escogerPieza: (t: TipoEdificio) => void = () => {};
+
   /** Las variedades no son piezas del menú: se escogen al tocar el cultivo. */
   private enMenu(t: TipoEdificio) { return !(t in SIEMBRA) || (t === 'lote' && !this.mundo.campos.length); }
+
+  /** Solo salen las pestañas de lo que se aprende en esta finca. */
+  private usa(g: Grupo) { const { mejoras } = GRUPOS[g]; return !mejoras || mejoras.some((x) => this.mundo.permite(x)); }
+  /** Todavía sin desbloquear: queda en gris y lleva al árbol. */
+  private porAprender(g: Pestana) { return g !== 'planos' && !this.enPlano && !!GRUPOS[g].mejoras && !GRUPOS[g].mejoras!.some((x) => this.mundo.mejoras.has(x)); }
+  private piezasDe(g: Pestana) { return g === 'planos' ? [] : GRUPOS[g].piezas.filter((t) => this.botones.has(t)); }
+  /** Dónde mostrar una pieza: aquí mismo si está; si no, en la primera pestaña abierta que la tenga. */
+  private pestanaDe(t: TipoEdificio): Pestana { return this.piezasDe(this.grupo).includes(t) ? this.grupo : ORDEN.find((g) => this.pestanas.has(g) && !this.porAprender(g) && GRUPOS[g].piezas.includes(t)) ?? grupoDe(t); }
+  private dibujoBanda(atlas: Atlas) { return atlas.icono('banda-recta-6', 40); }
 
   private verGrupo(g: Pestana) {
     this.grupo = g;
     for (const [k, b] of this.pestanas) b.setAttribute('aria-pressed', String(k === g));
-    for (const b of this.botones.values()) if (b.dataset.grupo) b.hidden = b.dataset.grupo !== g;
+    const lista = this.piezasDe(g), siguen = g === 'planos' ? [] : GRUPOS[g].siguen ?? [];
+    for (const [t, b] of this.botones) if (t && t !== 'demoler') b.hidden = !lista.includes(t);
+    lista.forEach((t, i) => {
+      const b = this.botones.get(t)!, k = b.querySelector('kbd')!;
+      k.textContent = i < 9 ? String(i + 1) : ''; k.hidden = i > 8;
+      b.classList.toggle('sigue', siguen.includes(t) && !!lista[i + 1]); this.piezas.append(b);
+    });
     for (const b of this.utiles.values()) b.hidden = g !== 'planos';
+    this.piezas.append(...this.huecos);
     this.piezas.dataset.grupo = g;
     this.llenarHuecos();
     this.piezas.scrollLeft = 0;
@@ -632,20 +712,47 @@ export class Interfaz {
     return undefined;
   }
 
-  /** Con `solo`, el árbol se abre en esa mejora. */
+  /** Abre el árbol o cierra lo que haya abierto. Con `solo`, el árbol se abre en esa mejora. */
   private abrirTienda(si: boolean, solo?: Mejora) {
-    if (!si && this.tienda.hidden) return;
-    this.tienda.hidden = !si;
-    this.botonMonedas.setAttribute('aria-expanded', String(si));
-    if (!si) return;
+    if (si) return this.abrirPanel('arbol', solo);
+    if (this.tienda.hidden) return;
+    this.tienda.hidden = true; this.marcarPanel();
+  }
+  private alternarPanel(cual: Panel) { if (!this.tienda.hidden && this.panel === cual) this.abrirTienda(false); else this.abrirPanel(cual); }
+  private marcarPanel() {
+    const abierto = this.tienda.hidden ? null : this.panel;
+    this.botonMonedas.setAttribute('aria-expanded', String(abierto === 'arbol'));
+    for (const [id, b] of this.deJuego) if (id !== 'mini') b.setAttribute('aria-pressed', String(id === abierto));
+  }
+  private abrirPanel(cual: Panel, solo?: Mejora) {
+    this.panel = cual; this.tienda.hidden = false; this.tienda.dataset.panel = cual; this.tituloTienda.textContent = TITULOS[cual];
+    this.arbol.hidden = this.detalle.hidden = cual !== 'arbol'; this.panelViajes.hidden = cual !== 'viajes'; this.panelAjustes.hidden = cual !== 'ajustes'; this.panelControles.hidden = cual !== 'controles';
+    this.marcarPanel();
     if (CELULAR.matches) { this.accionesFinca.cerrarInfo(); this.abrirAvisos(false); } // No caben las dos.
-    this.enArbol();
-    if (!this.nodos.size) this.crearArbol();
+    if (cual === 'viajes') this.enViajes(); else if (cual === 'ajustes') this.enAjustes(); else if (cual === 'controles') this.enControles();
+    this.tienda.scrollTop = 0;
+    if (cual !== 'arbol') return;
+    if (this.arbol.dataset.lado !== String(CELULAR.matches)) this.crearArbol();
     // Si no se pide una, la que piden las metas; si no, la primera que ya alcanza o la próxima por comprar.
     const libres = this.mundo.ofertas();
     this.verMejora(solo ?? this.paraLaMeta() ?? libres.find((o) => o.precio <= this.mundo.monedas) ?? libres[0]);
     this.irAMejora();
     if (solo) this.senalar(solo);
+  }
+  /** Solo lo del aparato que se está usando: teclas y ratón, o dedos. */
+  private enControles() {
+    const p = this.panelControles, grupos = this.tactil || (CELULAR.matches && matchMedia('(pointer: coarse)').matches) ? CON_DEDOS : conTeclado(MAC);
+    p.classList.toggle('dedos', grupos === CON_DEDOS);
+    p.replaceChildren(...grupos.map(({ titulo, filas }, i) => {
+      const s = crear('section', i ? '' : 'primero'), l = crear('dl'); s.append(crear('h3', '', titulo), l);
+      for (const [teclas, hace] of filas) {
+        if (/su nivel/.test(hace) && !this.mundo.topePiezas) continue;
+        const t = crear('dt');
+        for (const x of teclas.split(' ')) { const suelta = /^“(.+)”$/.exec(x); t.append(suelta ? crear('small', '', suelta[1]!) : crear('kbd', '', x.replace('-', ' '))); }
+        l.append(t, crear('dd', '', hace));
+      }
+      return s;
+    }));
   }
   private irAMejora() { if (this.ofrecida) this.nodos.get(this.ofrecida.id)!.scrollIntoView({ block: 'center' }); }
 
@@ -660,11 +767,6 @@ export class Interfaz {
   }
   /** Adentro de la casa la finca sigue trabajando, pero las teclas no construyen. */
   get enCasa() { return this.casa.abierta; }
-
-  private enArbol() {
-    this.arbol.hidden = this.detalle.hidden = false; this.panelViajes.hidden = this.panelAjustes.hidden = true;
-    this.verViajes.setAttribute('aria-pressed', 'false'); this.verAjustes.setAttribute('aria-pressed', 'false'); this.verArbol.setAttribute('aria-pressed', 'true');
-  }
 
   /** La guía muestra solo lo que ya se puede usar en esta finca. */
   private abrirGuia() {
@@ -685,8 +787,6 @@ export class Interfaz {
 
   /** El mapa de Colombia con las fincas de la historia. */
   private enViajes() {
-    this.enArbol(); this.arbol.hidden = this.detalle.hidden = true; this.panelViajes.hidden = false;
-    this.verArbol.setAttribute('aria-pressed', 'false'); this.verViajes.setAttribute('aria-pressed', 'true');
     this.accionesFinca.guardar();
     const listas = pasados(), aqui = this.partida, orden = NIVELES.map((n) => n.id), abiertas = new Set(NIVELES.filter(abierta).map((n) => n.id)), reloj = leerReloj();
     const actual = PARTIDAS.find((p) => p.id === aqui)!.nivel?.id ?? null;
@@ -731,23 +831,28 @@ export class Interfaz {
 
   /** Copias de la partida y lo que no se usa todos los días. */
   private enAjustes() {
-    this.enArbol(); this.arbol.hidden = this.detalle.hidden = true; this.panelAjustes.hidden = false;
-    this.verArbol.setAttribute('aria-pressed', 'false'); this.verAjustes.setAttribute('aria-pressed', 'true');
-    const p = this.panelAjustes, boton = (nombre: string, dice: string, hacer: () => void, clase = '') => {
+    let en: HTMLElement;
+    const grupo = (titulo: string) => { en = crear('section'); en.append(crear('h3', '', titulo)); this.panelAjustes.append(en); };
+    const boton = (nombre: string, dice: string, hacer: () => void, clase = '') => {
       const b = crear('button', clase), t = crear('span');
       t.append(crear('strong', '', nombre), crear('small', '', dice)); b.append(t);
       b.onclick = () => { b.blur(); hacer(); };
-      p.append(b);
+      en.append(b);
     };
-    p.replaceChildren();
-    if (!PUBLICO) p.append(crear('h3', '', 'Pruebas'));
-    if (PUBLICO) { /* Sin atajos para probar. */ } else if (!PRUEBAS) boton('Entrar al modo de pruebas', 'Plata sin fin y todas las fincas abiertas. Se guarda aparte: tu historia no cambia', () => this.accionesFinca.probar(true));
-    else {
-      if (this.mundo.nivel) boton('Ver esta finca ya armada', 'La cambia por una de muestra que hace todo lo que aquí se aprende', () => this.mostrarCartel('¿Cambiar por la finca de muestra?', 'Se quita lo que tengas construido en esta finca de pruebas. Las demás no cambian.', [], [['No, dejar la mía', () => {}], ['Ver la de muestra', () => this.accionesFinca.armar()]], 0));
-      boton('Salir del modo de pruebas', 'Vuelves a tu historia, tal como la dejaste', () => this.accionesFinca.probar(false));
+    this.panelAjustes.replaceChildren();
+    grupo('Aprender');
+    boton('La escuelita', 'Lo básico en tres minutos. Tu finca te espera', () => this.accionesFinca.escuela());
+    if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
+    if (this.mundo.nivel) boton('Ver la presentación', 'Lo que se aprende en esta finca', () => this.presentar('Seguir'));
+    grupo('Sonido');
+    for (const [que, nombre] of [['musica', 'Música'], ['efectos', 'Sonidos']] as const) {
+      const l = crear('label', 'volumen'), b = crear('input'), n = crear('output'); b.type = 'range'; b.min = '0'; b.max = '100'; b.step = '5'; b.value = String(Math.round(volumenDe(que) * 100));
+      const dice = () => { n.textContent = +b.value ? `${b.value} %` : 'Apagado'; }; dice();
+      b.oninput = () => { ponerVolumen(que, +b.value / 100); dice(); }; if (que === 'efectos') b.onchange = () => sonar('venta');
+      l.append(crear('strong', '', nombre), b, n); en!.append(l);
     }
-    p.append(crear('h3', '', 'Copia de la partida'));
-    boton('Guardar las escrituras', 'Descarga un archivo con todas tus fincas', () => {
+    grupo('Copia de tus fincas'); en!.classList.add('pares');
+    boton('Guardar una copia', 'Descarga un archivo con todas', () => {
       this.accionesFinca.guardar();
       const a = crear('a'), hoy = new Date(), dia = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
       a.href = URL.createObjectURL(new Blob([crearRespaldo(localStorage, hoy)], { type: 'application/json' }));
@@ -756,20 +861,25 @@ export class Interfaz {
     });
     const archivo = crear('input'); archivo.type = 'file'; archivo.accept = '.json,application/json'; archivo.hidden = true;
     archivo.onchange = async () => { const f = archivo.files?.[0]; archivo.value = ''; if (f) this.confirmarCopia(await f.text().catch(() => '')); };
-    p.append(archivo);
-    boton('Traer las escrituras', 'Abre un archivo guardado en este u otro aparato', () => archivo.click());
+    en!.append(archivo);
+    boton('Traer una copia', 'Abre un archivo de este u otro aparato', () => archivo.click());
     const antes = loDeAntes(localStorage);
-    if (antes) boton('Volver a lo de antes', 'Lo que tenías antes de traer la última copia', () => this.confirmarCopia(antes));
-    p.append(crear('p', '', 'Tus fincas viven solo en este navegador. Guarda una copia de vez en cuando, o para pasarlas a otro aparato.'), crear('h3', '', 'Esta finca'));
-    boton('Aprender paso a paso', 'La escuelita: lo básico en tres minutos. Tu finca te espera tal como está', () => this.accionesFinca.escuela());
-    if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Todo lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
-    if (this.mundo.nivel) boton('Ver la presentación', 'La historia de esta finca y lo que se aprende en ella', () => this.presentar('Seguir'));
-    boton('Empezar de nuevo', 'Borra esta finca; las demás no cambian', () => this.mostrarCartel(`¿Borrar ${this.mundo.nombre}?`, 'Se pierde todo lo construido y las monedas de esta finca. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar y empezar', () => this.accionesFinca.reiniciar()]], 0), 'borrar');
-    boton('Borrar todas las fincas', PRUEBAS ? 'Empieza de cero en el modo de pruebas; tu historia no cambia' : 'Empieza la historia de cero, desde el Valle', () => this.mostrarCartel('¿Borrar todas las fincas?', 'Se pierde todo lo construido, las monedas y el avance. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar todo', () => this.accionesFinca.borrarTodo()]], 0), 'borrar');
-    p.append(crear('h3', '', 'El juego'));
-    if (PUBLICO) boton('Términos', 'Qué datos recogemos y para qué', () => this.verTerminos());
-    p.append(crear('p', '', `Tintorio, versión ${version}`));
-    this.tienda.scrollTop = 0;
+    if (antes) boton('Volver a lo de antes', 'Lo que tenías antes de la última copia', () => this.confirmarCopia(antes));
+    en!.append(crear('p', '', 'Tus fincas viven solo en este navegador: guarda una copia de vez en cuando.'));
+    grupo('Empezar de cero'); en!.classList.add('pares');
+    boton('Borrar esta finca', 'Las demás no cambian', () => this.mostrarCartel(`¿Borrar ${this.mundo.nombre}?`, 'Se pierde todo lo construido y las monedas de esta finca. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar y empezar', () => this.accionesFinca.reiniciar()]], 0), 'borrar');
+    boton('Borrar todas las fincas', PRUEBAS ? 'Solo las del modo de pruebas' : 'La historia empieza otra vez en el Valle', () => this.mostrarCartel('¿Borrar todas las fincas?', 'Se pierde todo lo construido, las monedas y el avance. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar todo', () => this.accionesFinca.borrarTodo()]], 0), 'borrar');
+    if (!PUBLICO) {
+      grupo('Pruebas');
+      if (!PRUEBAS) boton('Entrar al modo de pruebas', 'Plata sin fin y todo abierto. Tu historia no cambia', () => this.accionesFinca.probar(true));
+      else {
+        if (this.mundo.nivel) boton('Ver esta finca ya armada', 'La cambia por una de muestra', () => this.mostrarCartel('¿Cambiar por la finca de muestra?', 'Se quita lo que tengas construido en esta finca de pruebas. Las demás no cambian.', [], [['No, dejar la mía', () => {}], ['Ver la de muestra', () => this.accionesFinca.armar()]], 0));
+        boton('Salir del modo de pruebas', 'Vuelves a tu historia, tal como estaba', () => this.accionesFinca.probar(false));
+      }
+    }
+    const pie = crear('footer'); pie.append(crear('span', '', `Tintorio, versión ${version}`));
+    if (PUBLICO) { const t = crear('button', 'texto', 'Términos y datos'); t.onclick = () => { t.blur(); this.verTerminos(); }; pie.append(t); }
+    this.panelAjustes.append(pie);
   }
 
   /** Dice qué trae la copia antes de reemplazar lo que hay. */
@@ -791,9 +901,11 @@ export class Interfaz {
   get enCartel() { return !this.cartel.hidden || !this.marcoGuia.hidden; }
   private alSalir = 0;
   /** `Esc`: cierra el cartel o el panel abierto. Devuelve false si no había ninguno. */
-  alternarMejoras() { this.abrirTienda(!!this.tienda.hidden); }
+  alternarMejoras() { this.alternarPanel('arbol'); }
+  alternarControles() { this.alternarPanel('controles'); }
 
   cerrarPanel(): boolean {
+    if (this.naceDe) { this.cerrarNace(); return true; }
     if (!this.marcoGuia.hidden) { this.cerrarGuia(); return true; }
     if (this.casa.abierta && !this.enCartel) { this.salirDeCasa(); return true; }
     if (this.enCartel) { this.cartel.querySelectorAll<HTMLButtonElement>('.pie button')[this.alSalir]?.click(); return true; }
@@ -908,27 +1020,29 @@ export class Interfaz {
     const falta = otra.vale - this.mundo.monedas, lista = [...cuentas, `La finca ${deDonde(otra)} vale ${numero(otra.vale)} monedas${falta > 0 ? `. Te faltan ${numero(falta)}: cuando las juntes, cómprala desde las metas o el mapa` : ''}`, 'Esta queda tuya y sigue trabajando'];
     this.mostrarCartel(titulo, texto, lista, falta > 0 ? [['Seguir aquí', () => {}]] : [[`Comprarla por ${numero(otra.vale)}`, () => this.comprarFinca(otra)], ['Quedarme un rato', () => {}]], undefined, abuelo);
   }
-  private comprarFinca(n: Nivel) { if (this.accionesFinca.comprarFinca(n)) this.accionesFinca.viajar(`historia-${n.id}`); else this.enViajes(); }
+  private comprarFinca(n: Nivel) { if (this.accionesFinca.comprarFinca(n)) this.accionesFinca.viajar(`historia-${n.id}`); else this.abrirPanel('viajes'); }
 
   private crearArbol() {
-    // Lo que se aprende en otra finca no se muestra.
-    const visibles = MEJORAS.filter((x) => this.mundo.permite(x.id));
-    const COLUMNAS = 5, FILAS = Math.max(...visibles.map((x) => ARBOL[x.id][1])) + 1, ALTO = 92, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', `0 0 ${COLUMNAS * 100} ${FILAS * ALTO}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-    const raiz = crear('div', 'raiz');
+    // Lo que se aprende en otra finca no se muestra. En el computador va acostado, para que quepa sin deslizar.
+    const parado = CELULAR.matches, visibles = MEJORAS.filter((x) => this.mundo.permite(x.id));
+    this.arbol.dataset.lado = String(parado); this.arbol.replaceChildren(); this.nodos.clear(); this.ramas.clear();
+    const ramas = 5, pasos = Math.max(...visibles.map((x) => ARBOL[x.id][1])) + 1, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', parado ? `0 0 ${ramas * 100} ${pasos * 100}` : `0 0 ${pasos * 100} ${ramas * 100}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    const raiz = crear('div', 'raiz'), sitio = (rama: number, paso: number) => (parado ? `${paso + 1} / ${rama + 1}` : `${rama + 1} / ${paso + 1}`);
     raiz.append(this.dibujo('casa'), crear('span', '', 'Tu finca'));
-    raiz.style.gridArea = '1 / 3';
+    raiz.style.gridArea = sitio(2, 0);
     this.arbol.append(svg, raiz);
-    this.arbol.style.setProperty('--filas', String(FILAS));
+    this.arbol.style.setProperty('--pasos', String(pasos)); this.tienda.style.setProperty('--pasos', String(pasos));
     for (const x of visibles) {
       const [c, f] = ARBOL[x.id], [pc, pf] = x.pide ? ARBOL[x.pide] : [2, 0];
       const linea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const x0 = pc * 100 + 50, y0 = pf * ALTO + 60, x1 = c * 100 + 50, y1 = f * ALTO + 20, medio = f * ALTO - 3;
-      linea.setAttribute('d', `M${x0} ${y0}V${medio}H${x1}V${y1}`);
+      // De la mitad de una casilla a la mitad de la otra, con el quiebre en el borde: los botones tapan las puntas.
+      const [r0, p0, r1, p1] = [pc * 100 + 50, pf * 100 + 50, c * 100 + 50, f * 100 + 50], medio = f * 100;
+      linea.setAttribute('d', parado ? `M${r0} ${p0}V${medio}H${r1}V${p1}` : `M${p0} ${r0}H${medio}V${r1}H${p1}`);
       svg.append(linea); this.ramas.set(x.id, linea);
       const b = crear('button', 'nodo'), t = x.abre[0];
       b.append(t && !(t in SIEMBRA) ? this.dibujo(t) : this.grano(x.id === 'caturra' || x.id === 'sl28' || x.id === 'geisha' ? `mata-${x.id}-maduro` as TipoObjeto : x.id === 'honey' ? 'secoHoney' : 'secoNatural'), crear('span', '', CORTO[x.id] ?? x.nombre), crear('small'));
-      b.style.gridArea = `${f + 1} / ${c + 1}`;
+      b.style.gridArea = sitio(c, f); b.classList.toggle('largo', (CORTO[x.id] ?? x.nombre).length > 10);
       b.dataset.id = x.id;
       b.onclick = () => { this.verMejora(x); b.blur(); };
       this.nodos.set(x.id, b); this.arbol.append(b);
@@ -958,7 +1072,8 @@ export class Interfaz {
     if (this.compradas !== m.mejoras.size) {
       const ultima = this.compradas >= 0 ? MEJORAS.find((x) => x.id === [...m.mejoras].at(-1)) : undefined;
       this.compradas = m.mejoras.size;
-      this.verGrupo(ultima ? (ultima.abre[0] ? EDIFICIOS[ultima.abre[0]].grupo : 'cafe') : this.grupo);
+      for (const [g, b] of this.pestanas) b.classList.toggle('cerrada', this.porAprender(g));
+      this.verGrupo(ultima ? (ORDEN.find((g) => this.usa(g) && GRUPOS[g].mejoras?.includes(ultima.id)) ?? (ultima.abre[0] ? this.pestanaDe(ultima.abre[0]) : this.grupo)) : this.grupo);
       if (ultima) { this.destello(`Ya tienes: ${ultima.abre.filter((t) => m.existe(t) && !(t in SIEMBRA)).map((t) => EDIFICIOS[t].nombre).join(', ') || ultima.nombre}`, true); if (!this.tienda.hidden) this.nodos.get(ultima.id)?.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 320); }
       for (const t of this.costos.keys()) this.botones.get(t)!.classList.toggle('cerrada', !m.disponible(t));
       const productos = new Set<TipoObjeto>(['cereza', 'cereza_caturra', 'cereza_sl28', 'cereza_geisha']);
@@ -980,7 +1095,12 @@ export class Interfaz {
     const m = this.mundo;
     for (const [t, c] of this.costos) {
       // Bloqueada, solo un candado: con el precio de construir o el de desbloquear encima se confundían. En el plano sí cuenta el de construir.
-      const cerrada = !this.enPlano && !m.disponible(t), n = m.precioDe(t), texto = cerrada ? '' : n ? numero(n) : Number.isFinite(m.porRegalar(t)) ? `${m.porRegalar(t)}× gratis` : 'Gratis';
+      const cerrada = !this.enPlano && !m.disponible(t), n = m.precioMenu(t), nv = cerrada ? 0 : Math.min(m.nace[t] ?? 0, m.topePiezas), b = this.botones.get(t)!, texto = cerrada ? '' : n ? numero(n) : Number.isFinite(m.porRegalar(t)) ? `${m.porRegalar(t)}× gratis` : 'Gratis';
+      if (b.dataset.nv !== String(nv)) {
+        // El menú muestra la pieza como va a quedar.
+        const antes = b.dataset.nv; b.dataset.nv = String(nv); b.querySelector('.nv')!.textContent = nv ? `Nv ${nv + 1}` : '';
+        if ((nv || antes) && !EDIFICIOS[t].gira) b.querySelector('canvas')!.replaceWith(this.iconoNivel(t, nv));
+      }
       c.classList.toggle('bloqueado', cerrada);
       if (c.lastElementChild!.textContent !== texto) c.lastElementChild!.textContent = texto;
       c.classList.toggle('regalo', !n && !cerrada); c.classList.toggle('caro', n > m.monedas && m.disponible(t));
@@ -1051,13 +1171,14 @@ export class Interfaz {
         b.onclick = () => { hacer(); b.blur(); };
         return b;
       };
-      if (cofer && tienda) this.opcionesPieza.replaceChildren(crear('h3', '', 'Fermentar con'), ...(['naranja', 'maracuya', 'lulo'] as const).map((t) => fila(this.grano(t), NOMBRE_OBJETO[t], INSUMOS[t].dice, tienda.pide === t ? '✓' : `${decimal(precioInsumo(tienda, t))}/kg`, tienda.pide === t, -Infinity, () => this.pedir(t))), crear('p', 'pie', 'Cambia lo que pide la Tienda más cercana. La fruta que ya llegó se gasta primero.'));
+      const falta = (t: Insumo) => this.destello(`${NOMBRE_OBJETO[t]}: sube la Tienda a ${CADENAS[INSUMOS[t].nivel]!.nombre}, nivel ${INSUMOS[t].nivel + 1}`);
+      if (cofer && tienda) this.opcionesPieza.replaceChildren(crear('h3', '', 'Fermentar con'), ...(['naranja', 'maracuya', 'lulo'] as const).map((t) => fila(this.grano(t), NOMBRE_OBJETO[t], INSUMOS[t].dice, tienda.pide === t ? '✓' : surte(tienda, t) ? `${INSUMOS[t].precio}/kg` : CADENAS[INSUMOS[t].nivel]!.nombre, tienda.pide === t, -Infinity, () => (surte(tienda, t) ? this.pedir(t) : falta(t)))), crear('p', 'pie', 'Cambia lo que pide la Tienda más cercana. La fruta que ya llegó se gasta primero.'));
       else if (tienda) {
         const que = crear('div', 'pedidos');
         for (const t of [...(Object.keys(INSUMOS) as Insumo[]).filter((x) => x !== 'fertilizante' || m.permite('geisha')), null]) {
           const b = crear('button');
-          if (t) b.append(this.grano(t), crear('strong', '', NOMBRE_OBJETO[t]), crear('small', '', `${decimal(precioInsumo(tienda, t))}/kg`)); else b.append(crear('strong', '', 'Cerrar'), crear('small', '', 'No pide nada'));
-          b.setAttribute('aria-pressed', String(tienda.pide === t)); b.onclick = () => { this.pedir(t); b.blur(); }; que.append(b);
+          if (t) b.append(this.grano(t), crear('strong', '', NOMBRE_OBJETO[t]), crear('small', '', surte(tienda, t) ? `${INSUMOS[t].precio}/kg` : CADENAS[INSUMOS[t].nivel]!.nombre)); else b.append(crear('strong', '', 'Cerrar'), crear('small', '', 'No pide nada'));
+          b.setAttribute('aria-pressed', String(tienda.pide === t)); b.classList.toggle('falta', !!t && !surte(tienda, t)); if (!t) b.classList.add('cierra'); b.onclick = () => { if (!t || surte(tienda, t)) this.pedir(t); else falta(t); b.blur(); }; que.append(b);
         }
         this.opcionesPieza.replaceChildren(crear('h3', '', `Qué traer de ${cadenaDe(tienda).nombre}`), que, crear('p', 'pie', tienda.pide ? INSUMOS[tienda.pide].dice : 'Está cerrada. Lo que ya trajo se queda.'));
       }
@@ -1156,10 +1277,13 @@ export class Interfaz {
   private verVariedad(v: Variedad) {
     this.variedad = v;
     for (const [k, b] of this.variedades) b.setAttribute('aria-pressed', String(k === v));
+    const sale = (t: TipoObjeto) => this.productos.has(t) && [null, v].includes(VARIEDAD_DE[t]), hay = new Set([...this.productos].filter(sale).map(familiaDe));
+    if (!hay.has(this.familia)) this.familia = 'lavado';
+    for (const [f, b] of this.familias) { b.hidden = !hay.has(f); b.setAttribute('aria-pressed', String(f === this.familia)); }
+    this.filaFamilias.hidden = hay.size < 2;
     for (const [f, b] of this.opciones) {
       const todo = f && deTodo(f);
-      // Pulpa, abono y cisco no tienen variedad: se ven siempre.
-      b.hidden = !!f && (todo ? this.filaVariedades.hidden || todo !== v : !this.productos.has(f as TipoObjeto) || ![null, v].includes(VARIEDAD_DE[f as TipoObjeto]));
+      b.hidden = !!f && (todo ? this.filaVariedades.hidden || todo !== v : !sale(f as TipoObjeto) || familiaDe(f as TipoObjeto) !== this.familia);
     }
   }
 
@@ -1217,7 +1341,7 @@ export class Interfaz {
     if (sigue?.sitio && !this.enCartel && performance.now() - this.brillo > 1400) { this.brillo = performance.now(); this.accionesFinca.senalar({ ...sigue.sitio, alto: sigue.sitio.lado }); }
     const falta = sigue?.tipo ?? paso?.piezas?.find((t, i, l) => (!paso.meta && i === l.length - 1) || ![...this.mundo.entidades.values()].some((e) => e.tipo === t));
     for (const [h, b] of this.botones) b.classList.toggle('sugerida', h === falta);
-    for (const [g, b] of this.pestanas) b.classList.toggle('sugerida', !!falta && EDIFICIOS[falta].grupo === g && g !== this.grupo);
+    for (const [g, b] of this.pestanas) b.classList.toggle('sugerida', !!falta && g !== this.grupo && this.pestanaDe(falta) === g);
     const ahora = performance.now(), c = this.primero;
     if (paso?.campos && c && !c.variedad && !this.enCartel && ahora - this.brillo > 1400) { this.brillo = ahora; this.accionesFinca.senalar({ x: c.x, y: c.y, lado: c.w, alto: c.h }); }
     const casa = paso?.meta?.casa && this.mundo.mapa.adornos.find((a) => a.tipo === 'casa');
@@ -1270,6 +1394,8 @@ export class Interfaz {
     } else if (tipo === 'banda') {
       g.drawImage(atlas.icono(`${tipo}-recta-6`), 0, 0);
       g.drawImage(flecha, 16, 16);
+    } else if (tipo === 'muelle') {
+      const l = icono.width; g.drawImage(atlas.icono('muelle', l), 0, 0); g.drawImage(atlas.icono('burro', l * 0.66), l * 0.35, l * 0.14);
     } else {
       // Como en la finca: la pinza está donde toma y la flecha, donde suelta.
       g.drawImage(atlas.icono(`${tipo}-base`, esLargo(tipo) ? 50 : 64), esLargo(tipo) ? 28 : 14, esLargo(tipo) ? 19 : 12);
@@ -1326,6 +1452,7 @@ export class Interfaz {
   marcarPlano(si: boolean) {
     this.enPlano = si;
     this.utiles.get('dibujar')!.setAttribute('aria-pressed', String(si));
+    for (const [g, b] of this.pestanas) b.classList.toggle('cerrada', this.porAprender(g));
     document.body.classList.toggle('en-plano', si);
     this.revisarPlano();
   }
@@ -1354,14 +1481,14 @@ export class Interfaz {
   private readonly botonVaciarLinea = crear('button', 'copiar', 'Vaciar toda la línea');
   private readonly botonCopiar = crear('button', 'copiar', `${trazos('M9 9h11v11H9zM5 15H4V4h11v1')}<span>Copiar</span>`);
 
-  siguienteGrupo() {
-    const g = Object.keys(PESTANAS) as Pestana[];
-    this.verGrupo(g[(g.indexOf(this.grupo) + 1) % g.length]!);
+  /** `Q` y `E`: la pestaña anterior o la siguiente, sin parar en las cerradas. */
+  otroGrupo(da: number) {
+    const g = PESTANAS.filter((x) => this.pestanas.has(x) && !this.porAprender(x));
+    this.accionesFinca.escoger(null); this.verGrupo(g[(g.indexOf(this.grupo) + da + g.length) % g.length]!);
   }
 
   porTecla(tecla: string): TipoEdificio | null {
-    const lista = (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => EDIFICIOS[t].grupo === this.grupo && this.mundo.existe(t) && this.enMenu(t));
-    return /^[1-9]$/.test(tecla) ? lista[Number(tecla) - 1] ?? null : null;
+    return /^[1-9]$/.test(tecla) ? this.piezasDe(this.grupo)[Number(tecla) - 1] ?? null : null;
   }
 
   usarTacto(si: boolean) {
@@ -1376,7 +1503,7 @@ export class Interfaz {
     this.escogio = false;
     this.urgente = null;
     document.body.classList.toggle('construyendo', !!h);
-    if (h && h !== 'demoler' && EDIFICIOS[h].grupo !== this.grupo) this.verGrupo(EDIFICIOS[h].grupo);
+    if (h && h !== 'demoler' && !this.piezasDe(this.grupo).includes(h)) this.verGrupo(this.pestanaDe(h));
     for (const [k, b] of this.botones) b.setAttribute('aria-pressed', String(k === h));
     if (h) this.botones.get(h)!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -1503,6 +1630,8 @@ export class Interfaz {
   private ayudaDe(h: Herramienta) {
     if (!h) return '';
     if (this.copiado) return this.copiado;
+    const nv = h === 'demoler' ? 0 : Math.min(this.mundo.nace[h] ?? 0, this.mundo.topePiezas);
+    if (nv && h !== 'demoler') { const n = this.mundo.precioMenu(h); return `${EDIFICIOS[h].nombre}, nivel ${nv + 1}: ${n ? `${n} ${n === 1 ? 'moneda' : 'monedas'}` : 'gratis'}${EDIFICIOS[h].traza ? ' por casilla' : ''}`; }
     if (h === 'demoler') return 'Toca o arrastra para quitar: te devuelve todo lo que costó';
     if (h === 'subterraneo') return 'Arrastra de la entrada a la salida: cruza hasta 5 casillas';
     if (h === 'garrucha') return `Arrastra de torre a torre: en diagonal arma la L, y si es largo pone torres. Torre ${COSTO.garrucha}, cable ${CABLE} por casilla`;
@@ -1510,6 +1639,7 @@ export class Interfaz {
     if (this.tactil && esTipoBrazo(h)) {
       return this.adivina ? `Se acomoda solo. Toca ${EDIFICIOS[h].corto ?? EDIFICIOS[h].nombre} otra vez para girarlo.` : `Suelta hacia ${HACIA[this.rumbos.get(h)!.dir]}`;
     }
+    if (h === 'muelle' && this.escogio) return `El transporte sale hacia ${HACIA[this.rumbos.get(h)!.dir]}`;
     if (this.tactil && h === 'banda') return this.escogio ? `Va hacia ${HACIA[this.rumbos.get(h)!.dir]}` : 'Arrastra para trazar. Tócala otra vez en el menú para girarla.';
     return EDIFICIOS[h].traza ? `Arrastra para trazar. ${this.mundo.porRegalar(h) ? `Te quedan ${this.mundo.porRegalar(h)} gratis; después, ` : ''}${COSTO[h] === 1 ? '1 moneda' : `${COSTO[h]} monedas`} por casilla.` : EDIFICIOS[h].descripcion + (this.mundo.precioDe(h) ? ` Cuesta ${this.mundo.precioDe(h)}; al quitarla se devuelve.` : ' Esta es gratis.');
   }
@@ -1637,6 +1767,7 @@ export class Interfaz {
     if (conFiltro !== this.piezaAbierta) {
       this.piezaAbierta = conFiltro;
       const f = empaca(conFiltro) ? this.mundo.empacaDe(conFiltro) : conFiltro?.filtro;
+      if (f && !deTodo(f)) this.familia = familiaDe(f as TipoObjeto);
       if (f) this.verVariedad(deTodo(f) ?? VARIEDAD_DE[f as TipoObjeto] ?? this.variedad);
       // Se arma al abrir la ficha, para que no se mueva bajo el dedo.
       this.rapidos.replaceChildren(...(conFiltro ? this.pasan(conFiltro) : []).map((t) => {
@@ -1660,10 +1791,11 @@ export class Interfaz {
     this.botonVaciar.hidden = !lleva && !bodega; this.botonVaciar.disabled = bodega ? !bodega.total && !bodega.filtro : !lleva || !this.mundo.lleva(lleva).length;
     this.botonVaciarLinea.hidden = !lleva || !esBanda(lleva) || this.mundo.linea(lleva).length < 2;
     // El filtro ya tiene su botón de girar en el selector.
-    this.botonGirar.hidden = this.botonCopiar.hidden || !(esBanda(e) || esBrazo(e)) || e.tipo === 'filtro';
+    this.botonGirar.hidden = this.botonCopiar.hidden || !(esBanda(e) || esBrazo(e) || e?.tipo === 'muelle') || e.tipo === 'filtro';
     const voltea = !!e && esBanda(e) && vaEnPar(e.tipo) && !!(e.par || e.otra) && !this.mundo.entregaPorLado(e), girarDice = voltea ? 'Invertir' : 'Girar', letrero = this.botonGirar.lastElementChild!;
     if (letrero.textContent !== girarDice) { letrero.textContent = girarDice; this.botonGirar.title = voltea ? 'El café va en el otro sentido' : ''; }
     this.botonFumigar.disabled = this.mundo.monedas < costo;
+    if (conFiltro) { const f = conFiltro.filtro, dice = f ? `Escogido: ${nombreFiltro(f).replace(/^./, (l) => l.toLowerCase())}` : 'Todavía no escoges nada'; if (this.elegido.textContent !== dice) this.elegido.textContent = dice; }
     if (conFiltro) for (const [t, b] of this.opciones) {
       b.setAttribute('aria-pressed', String(t === (conFiltro.filtro ?? null)));
       if (!t) { const uno = bodega || empaca(conFiltro), dice = uno ? 'Lo que llegue' : 'Todo'; if (b.textContent !== dice) { b.textContent = dice; b.title = uno ? 'Lo primero que llegue' : 'Cualquier producto'; b.setAttribute('aria-label', b.title); } }
@@ -1706,8 +1838,8 @@ export class Interfaz {
         }
         else if (e.tipo === 'bodega') html = `<h2>${nombre}</h2><p>${(() => { const hay = this.mundo.guarda(e), f = e.filtro; return hay && f && hay !== f ? `Todavía tiene ${NOMBRE_OBJETO[hay].toLowerCase()}: cuando salga, o al vaciarla, guarda ${nombreFiltro(f)}.` : hay ? `Guarda solo ${NOMBRE_OBJETO[hay].toLowerCase()}.` : f ? `Vacía. Apartada para ${nombreFiltro(f)}.` : 'Vacía. Se queda con lo primero que llegue.'; })()}${fijo ? '' : ' Toca para escoger qué guarda.'}</p><dl class="siempre">${medidor('Ocupado', e.total, valorDe(e, 'cupo'), true, ' kg')}${inventario(e.contenido)}${fila('Entró en el último minuto', `${e.historial.reduce((a, b) => a + b, 0)} kg`)}</dl>`;
         else if (e.tipo === 'tienda') {
-          const cuesta = e.pide ? pagoPedido(e, e.pide) : 0;
-          html = `<h2>${nombre}</h2><p>${e.viaje && e.trae ? `Vienen ${TIENDA.trae} kg de ${NOMBRE_OBJETO[e.trae].toLowerCase()} en ${Math.ceil(e.viaje / TPS)} s` : !e.pide ? 'Está cerrada' : (e.salida[e.pide] ?? 0) + TIENDA.trae > TIENDA.cupo ? 'Está surtida: pide más cuando se gaste' : 'No alcanza la plata para el pedido'}.${fijo ? '' : ' Toca para escoger qué traer.'}</p><dl class="siempre">${e.pide ? fila('Cada pedido', `${TIENDA.trae} kg por ${cuesta}, en ${Math.round(ticksPedido(e) / TPS)} s`) : ''}${inventario(e.salida)}</dl>`;
+          const cuesta = e.pide ? pagoPedido(e.pide) : 0;
+          html = `<h2>${nombre}</h2><p>${e.viaje && e.trae ? `Vienen ${TIENDA.trae} kg de ${NOMBRE_OBJETO[e.trae].toLowerCase()} en ${Math.ceil(e.viaje / TPS)} s` : !e.pide ? 'Está cerrada' : (e.salida[e.pide] ?? 0) + TIENDA.trae > TIENDA.cupo ? 'Está surtida: pide más cuando se gaste' : this.mundo.monedas >= cuesta ? 'Pide apenas siga el juego' : 'No alcanza la plata para el pedido'}.${fijo ? '' : ' Toca para escoger qué traer.'}</p><dl class="siempre">${e.pide ? fila('Cada pedido', `${TIENDA.trae} kg por ${cuesta}, en ${Math.round(ticksPedido(e) / TPS)} s`) : ''}${inventario(e.salida)}</dl>`;
         }
         else if (esBrazo(e)) html = `<h2>${nombre}</h2><p>${e.fase === 'tomar' ? (esLote(this.mundo.en(e.x - DX[e.dir] * BRAZO[e.tipo].alcance, e.y - DY[e.dir] * BRAZO[e.tipo].alcance)) ? 'El café se coge a mano: pon un Recibo y saca la cereza de ahí' : sinPuntas(this.mundo, e) || (e.exceso ? 'Espera a que se llene de donde toma, y lleva lo que sobre' : 'Espera algo que sirva')) : e.fase === 'soltar' ? 'Espera espacio' : 'Trabajando'}. ${e.filtro ? `Lleva solo: ${nombreFiltro(e.filtro)}.` : esGancho(e.tipo) ? 'Lleva lo que sirva.' : ''}${!esGancho(e.tipo) ? ` ${this.paraGirar} para girarlo.` : fijo ? '' : ' Toca para escoger qué lleva.'}</p>`;
         else if (e.tipo === 'filtro') {

@@ -1,16 +1,17 @@
 import { CanvasSource, Texture, ColorMatrixFilter, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
-import { esGancho, esLargo, esTipoBrazo, POZO, BRAZO, giroDe, EDIFICIOS, LOTE, MATA, MUELLE, ticksPedido, valorDe, type Niveles, ROYA, SIEMBRA, VARIEDADES, VELOCIDAD, esTramo, suma, type TipoEdificio } from '../data/catalogo';
+import { esEmpaque, esGancho, esLargo, esTipoBrazo, POZO, BRAZO, giroDe, EDIFICIOS, LOTE, MATA, MUELLE, ticksPedido, valorDe, type Niveles, ROYA, SIEMBRA, VARIEDADES, VELOCIDAD, esTramo, suma, type TipoEdificio } from '../data/catalogo';
 import { DX, DY, girar, type Dir } from '../sim/direcciones';
 import { azar, Suelo, type Adorno } from '../sim/mapa';
-import { camposCerca, lotesCerca, type Campo } from '../sim/campos';
+import { cupoRecibo, camposCerca, lotesCerca, type Campo } from '../sim/campos';
 import { llenadoDe, type Nivel } from '../sim/llenado';
-import { entregaDe, type Giro, empaca, LARGO, SEPARACION, type Banda, type Boca, type Brazo, esBanda, esBrazo, esLote, esMaquina, type Entidad, type Estado, type Lote, type Mundo } from '../sim/mundo';
+import { entregaDe, type Giro, empaca, LARGO, SEPARACION, type Banda, type Boca, type Brazo, esBanda, esBrazo, esLote, esMaquina, type Entidad, type Estado, type Lote, type Muelle, type Mundo } from '../sim/mundo';
 import { Atlas, CASILLA, CUADROS_BANDA, RES, type FormaBanda } from './atlas';
 import type { Camara } from './camara';
 import { camino } from './camino';
 import { alturaCasa, casaEnMapa, chimenea } from './casona';
 import { MASCOTAS, type Mascota } from '../data/casa';
 import { DISENOS, caraDe } from './maquinas';
+import type { Movil, Pose } from './maquinas/trazos';
 import { Paseo, type Punto } from './paseo';
 import { adornosDe, baseDe, carroDe, nivelCara, sitioDe } from './caras';
 import { crearTerreno } from './terreno';
@@ -19,12 +20,12 @@ const ESCALA = CASILLA / RES;
 const ESCALA_OBJETO = ESCALA * 0.86;
 const VERDE = 0x7fc35a, AMBAR = 0xf2b632, ROJO = 0xe5402f, AZUL = 0x69c0e4;
 
-export interface Fantasma { tipo: TipoEdificio; x: number; y: number; dir: Dir; valido: boolean; boca?: Boca; sigue?: Dir | null; dobla?: Giro; /** Se dibuja, no se construye. */ plano?: boolean }
+export interface Fantasma { tipo: TipoEdificio; x: number; y: number; dir: Dir; valido: boolean; boca?: Boca; sigue?: Dir | null; dobla?: Giro; nivel?: Niveles; /** Se dibuja, no se construye. */ plano?: boolean }
 /** Piezas de un edificio: base, parte que gira, contenido y aviso de problema. */
 /** La banda común cambia de cara con cada mejora. */
 type Aspecto = 'banda' | 'banda-1' | 'banda-2' | 'rapida';
 const ASPECTOS: readonly Aspecto[] = ['banda', 'banda-1', 'banda-2'];
-interface VistaEdificio { marca?: Sprite; base: Sprite; gira?: Sprite; brilla?: Sprite; lleno?: Sprite; aviso?: Sprite; luz?: Sprite; barra?: Sprite; carro?: Sprite; /** Lo que se le agrega al mejorarla. */ extras: Sprite[]; nivel: number; entrada?: Medidor; salida?: Medidor }
+interface VistaEdificio { /** Piezas que van y vienen, con los segundos que lleva trabajando. */ mueve?: { s: Sprite; m: Movil; x: number; y: number }[]; /** Kilos en la pesa digital. */ letras?: Text; t: number; quieta?: boolean; marca?: Sprite; base: Sprite; gira?: Sprite; brilla?: Sprite; lleno?: Sprite; aviso?: Sprite; luz?: Sprite; barra?: Sprite; carro?: Sprite; /** Lo que se le agrega al mejorarla. */ extras: Sprite[]; nivel: number; entrada?: Medidor; salida?: Medidor }
 /** Barra vertical que muestra qué tan lleno está algo. */
 interface Medidor { fondo: Sprite; nivel: Sprite; alto: number }
 /** `entra` y `sale` son las flechas que muestran de dónde toma y dónde suelta. */
@@ -35,6 +36,10 @@ const TIEMPO_GIRO = 170, TIEMPO_SENTIDO = 1600, TIEMPO_PULSO = 380;
 /** Casillas que alcanza un brazo de más. */
 const lejosDe = (b: Pick<Brazo, 'tipo'>) => BRAZO[b.tipo].alcance - 1;
 
+/** Pone una pieza como va en ese momento. */
+function posar({ s, x, y }: { s: Sprite; x: number; y: number }, p: Pose) {
+  s.position.set(x + (p.x ?? 0) * ESCALA, y + (p.y ?? 0) * ESCALA); s.rotation = p.gira ?? 0; s.scale.set(ESCALA * (p.escala ?? 1)); s.alpha = p.alfa ?? 1;
+}
 /** Color entre `a` y `b`. */
 function mezclar(a: number, b: number, t: number) {
   const c = (k: number) => Math.round((a >> k & 255) + ((b >> k & 255) - (a >> k & 255)) * t) << k;
@@ -157,12 +162,29 @@ export class Vista {
   /** El perro y el gato, si ya los hay: andan sueltos alrededor de la casa. */
   private readonly mascotas = new Map<Mascota, { s: Sprite; va: Paseo }>();
   private antesMascotas = 0;
+  alVender: () => void = () => {};
+  /** El perro, si está en ese punto. */
+  mascotaEn(x: number, y: number): boolean { const v = this.mascotas.get('perro'); return !!v && Math.hypot(v.va.x - x, v.va.y - y) < 0.7; }
+  private globo?: { caja: Container; hasta: number };
+  /** Contesta con un globo sobre la cabeza y se queda quieto un momento. */
+  ladrar() {
+    const v = this.mascotas.get('perro'); if (!v) return;
+    v.va.quieto(2);
+    if (!this.globo) {
+      const caja = new Container(), t = new Text({ text: '¡Guau!', style: { fontFamily: 'sans-serif', fontWeight: '800', fontSize: 26, fill: 0x33241a } });
+      t.anchor.set(0.5); t.scale.set(0.5);
+      caja.addChild(new Graphics().roundRect(-28, -11, 56, 22, 8).fill(0xfff7de).stroke({ width: 2, color: 0x33241a }).poly([-5, 10, 5, 10, 0, 18]).fill(0xfff7de), t);
+      this.capaAvisos.addChild(caja); this.globo = { caja, hasta: 0 };
+    }
+    this.globo.hasta = performance.now() + 1500;
+  }
   private moverMascotas(t: number) {
     const da = Math.min(0.1, Math.max(0, t - this.antesMascotas)); this.antesMascotas = t;
     const { mapa, casa } = this.mundo, a = mapa.adornos.find((z) => z.tipo === 'casa');
     if (!a) return;
     const libre = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y); if (!mapa.dentro(i, j)) return false; const k = mapa.indice(i, j), e = this.mundo.en(i, j); return mapa.suelo[k] !== Suelo.Agua && mapa.suelo[k] !== Suelo.Barranco && !mapa.zona[k] && (!e || esBanda(e)); };
     for (const id of MASCOTAS) {
+      if (id === 'gato') continue; // El gato no sale de la casa.
       let v = this.mascotas.get(id);
       if (!casa.cosas[id]) { if (v) { v.s.destroy(); this.mascotas.delete(id); } continue; }
       if (!v) {
@@ -181,7 +203,8 @@ export class Vista {
         v = { s, va: new Paseo(cx + (id === 'perro' ? -1.2 : 1.2), cy + 0.5, id === 'perro' ? 1.5 : 0.9, id === 'perro' ? [1, 5] : [3, 11], elegir) }; this.mascotas.set(id, v);
       }
       const { s, va } = v; va.avanzar(da);
-      s.position.set(va.x * CASILLA, va.y * CASILLA); s.rotation = va.rumbo; s.texture = this.atlas.obtener(`${id}-${va.anda || id === 'perro' ? Math.floor(t * (va.anda ? 7 : 4)) % 2 : Math.floor(t) % 2}`);
+      s.position.set(va.x * CASILLA, va.y * CASILLA); s.rotation = va.rumbo; if (this.globo) { this.globo.caja.visible = performance.now() < this.globo.hasta; this.globo.caja.position.set(va.x * CASILLA, va.y * CASILLA - 32); }
+      s.texture = this.atlas.obtener(`${id}-${va.anda || id === 'perro' ? Math.floor(t * (va.anda ? 7 : 4)) % 2 : Math.floor(t) % 2}`);
     }
   }
 
@@ -249,6 +272,17 @@ export class Vista {
       else if (p.fase === 'corta') s.rotation = -Math.PI / 2 + Math.sin(this.mundo.tick * 0.35 + i) * 0.3; // Escoge grano a grano.
       s.texture = this.texturaDe(`recolector-${(r.id + i) % 4}-${anda ? Math.floor(this.mundo.tick / 5) % 2 : 0}-${p.carga > 4 ? 1 : 0}`);
     });
+    // Quien no tiene puesto espera frente a su casa.
+    for (const [c, cuantos] of this.mundo.enCasa) for (let i = 0; i < Math.min(4, cuantos); i++) {
+      let s = this.gente[n];
+      if (!s) { s = new Sprite(this.atlas.obtener('recolector-0-0-0')); s.anchor.set(0.5); s.scale.set(ESCALA * 1.15); this.capaGente.addChild(s); this.gente.push(s); }
+      n++;
+      s.visible = visible(c.x, c.y);
+      if (!s.visible) continue;
+      s.position.set((c.x + 0.32 + i * 0.46) * CASILLA, (c.y + 1.86) * CASILLA);
+      s.rotation = Math.PI / 2 + Math.sin(this.mundo.tick * 0.03 + i * 2 + c.id) * 0.5;
+      s.texture = this.texturaDe(`recolector-${(c.id + i) % 4}-0-0`);
+    }
     for (let i = n; i < this.gente.length; i++) this.gente[i]!.visible = false;
   }
 
@@ -344,16 +378,18 @@ export class Vista {
       this.brazos.set(e, { base, brazo, carga, entra, sale, filtro, aro, sobra, paso: 0 });
     } else {
       const nombre = esLote(e) ? `${e.tipo}-0` : e.tipo;
-      const v: VistaEdificio = { base: crear(nombre, this.capaEdificios), extras: [], nivel: 0 };
+      const v: VistaEdificio = { base: crear(nombre, this.capaEdificios), extras: [], nivel: 0, t: azar(e.id, 1, 131) * 20 };
       const parte = (n: string, dx = 0, dy = 0) => { const s = crear(n, this.capaEdificios); s.position.set(cx + dx, cy + dy); return s; };
       if (e.tipo === 'muelle') v.carro = parte('burro', 10, -4);
       if (e.tipo === 'bodega') { v.lleno = parte('letrero', 0, -8); v.marca = parte('cereza', 0, -8); v.marca.scale.set(ESCALA * 1.15); v.marca.visible = false; }
       if (empaca(e)) { v.lleno = parte('letrero', -9, -17); v.lleno.scale.set(ESCALA * 0.8); v.marca = parte('cereza', -9, -17); v.marca.visible = false; }
+      if (e.tipo === 'tienda') { v.lleno = parte('letrero', 17, 16); v.lleno.scale.set(ESCALA * 0.92); v.marca = parte('cereza', 17, 16); v.marca.scale.set(ESCALA * 1.02); v.marca.visible = false; }
       const d = DISENOS[e.tipo];
       if (d?.lleno) v.lleno = parte(`dentro-${e.tipo}`);
       if (d?.gira) v.gira = parte('blanco');
       if (d?.brilla) { v.brilla = parte(`brilla-${e.tipo}`); v.brilla.visible = false; }
       if (d) this.armar(e, v);
+      if (e.tipo === 'muelle') this.mirarMuelle(e, v);
       if (esLote(e) && VARIEDADES[SIEMBRA[e.tipo]].roya) { v.lleno = parte('roya'); v.aviso = crear('aviso-roya', this.capaAvisos); }
       if ('uso' in e) { v.luz = crear('luz', this.capaAvisos); v.luz.position.set((e.x + lado - 0.24) * CASILLA, (e.y + 0.24) * CASILLA); }
       if (esMaquina(e) || e.tipo === 'tienda') {
@@ -391,7 +427,7 @@ export class Vista {
       this.brazos.delete(e);
     } else {
       const v = this.edificios.get(e.id);
-      for (const s of [...v?.extras ?? [], v?.base, v?.gira, v?.marca, v?.lleno, v?.aviso, v?.luz, v?.barra, v?.carro, v?.entrada?.fondo, v?.entrada?.nivel, v?.salida?.fondo, v?.salida?.nivel]) s?.destroy();
+      for (const s of [...v?.extras ?? [], ...(v?.mueve ?? []).map((p) => p.s), v?.letras, v?.base, v?.gira, v?.marca, v?.lleno, v?.aviso, v?.luz, v?.barra, v?.carro, v?.entrada?.fondo, v?.entrada?.nivel, v?.salida?.fondo, v?.salida?.nivel]) s?.destroy();
       this.edificios.delete(e.id);
     }
   }
@@ -433,6 +469,35 @@ export class Vista {
       v.gira.visible = !!gira; v.gira.rotation = 0;
       if (gira) { v.gira.texture = this.atlas.obtener(`gira-${e.tipo}${s}`); v.gira.position.set((e.x + medio) * CASILLA + (gira.x - medio * RES) * ESCALA, (e.y + medio) * CASILLA + (gira.y - medio * RES) * ESCALA); }
     }
+    this.poneMoviles(e, v, n);
+  }
+
+  /** Las piezas que van y vienen de su nivel. Van justo encima de lo que gira. */
+  private poneMoviles(e: Entidad, v: VistaEdificio, n: number) {
+    for (const p of v.mueve ?? []) p.s.destroy();
+    v.letras?.destroy(); v.letras = undefined;
+    const d = DISENOS[e.tipo]!; let encima: Sprite = v.gira ?? v.lleno ?? v.base;
+    if (v.lleno && (e.tipo === 'ensacadora' || esEmpaque(e.tipo))) encima = v.gira ?? v.base; // El letrero queda por encima.
+    v.mueve = [];
+    for (const [k, m] of (d.mueve?.(n) ?? []).entries()) {
+      if (m.muestra) continue;
+      const s = new Sprite(this.atlas.obtener(`mueve-${e.tipo}-${n}-${k}`)), [ex, ey] = m.eje ?? [m.x + m.ancho / 2, m.y + m.alto / 2];
+      s.anchor.set((ex - m.x) / m.ancho, (ey - m.y) / m.alto); s.scale.set(ESCALA);
+      this.capaEdificios.addChildAt(s, this.capaEdificios.getChildIndex(encima) + 1); encima = s;
+      const p = { s, m, x: e.x * CASILLA + ex * ESCALA, y: e.y * CASILLA + ey * ESCALA };
+      posar(p, m.pose ?? {}); if (m.oculto) s.alpha = 0;
+      v.mueve.push(p);
+    }
+    if (e.tipo === 'recibo' && n === 2) {
+      const t = v.letras = new Text({ text: '0 kg', style: { fontFamily: 'sans-serif', fontWeight: '800', fontSize: 44, fill: 0x123f3a } });
+      t.anchor.set(0.5); t.scale.set(0.22); t.position.set(e.x * CASILLA + 61 * ESCALA, e.y * CASILLA + 24 * ESCALA);
+      this.capaEdificios.addChildAt(t, this.capaEdificios.getChildIndex(v.base) + 1);
+    }
+  }
+  /** El puesto de cargue mira hacia donde sale el transporte. */
+  private mirarMuelle(e: Muelle, v: VistaEdificio) {
+    const a = e.dir * Math.PI / 2;
+    v.base.rotation = a; v.carro!.rotation = a; for (const s of v.extras) s.rotation = a;
   }
 
   private casaPintada = false;
@@ -460,7 +525,7 @@ export class Vista {
     for (const h of this.humoCasa) { h.x = a.x + c.x; h.y = a.y + c.y; }
   }
 
-  private dibujarEdificio(e: Entidad, v: VistaEdificio, segundos: number, parpadeo: boolean) {
+  private dibujarEdificio(e: Entidad, v: VistaEdificio, segundos: number, parpadeo: boolean, seVe: boolean) {
     this.evolucionar(e, v);
     const lleno = llenadoDe(e);
     this.dibujarMedidor(v.entrada, lleno.entrada, true);
@@ -478,20 +543,37 @@ export class Vista {
       v.lleno!.texture = this.atlas.obtener(de ? 'letrero' : 'letrero-vacio');
     }
     if (e.tipo === 'tienda') {
+      // El letrero dice qué está comprando; cerrada, queda en blanco.
+      v.marca!.visible = !!e.pide;
+      if (e.pide) v.marca!.texture = this.texturaDe(e.pide);
+      v.lleno!.texture = this.atlas.obtener(e.pide ? 'letrero' : 'letrero-vacio');
       // La barra avanza mientras llega el pedido.
       v.barra!.visible = e.viaje > 0;
       v.barra!.setSize(Math.max(0.5, 1.7 * CASILLA * (1 - Math.min(1, e.viaje / ticksPedido(e)))), 3);
       if (e.viaje === 1) this.pulso(e.x, e.y, 2, VERDE);
     }
     if (e.tipo === 'muelle') {
-      if (e.viaje === MUELLE.ticksViaje && this.ultimaVenta.get(e.id) !== this.mundo.tick) { this.ultimaVenta.set(e.id, this.mundo.tick); this.pulso(e.x, e.y, 3, AMBAR); }
-      // Sale por la derecha, desaparece y vuelve por el mismo lado.
+      if (e.viaje === MUELLE.ticksViaje && this.ultimaVenta.get(e.id) !== this.mundo.tick) { this.ultimaVenta.set(e.id, this.mundo.tick); this.pulso(e.x, e.y, 3, AMBAR); if (seVe) this.alVender(); }
+      // Sale hacia donde mira, desaparece y vuelve por el mismo lado.
       const t = e.viaje / MUELLE.ticksViaje, fuera = e.viaje ? Math.min(1, (1 - t) / 0.06, t / 0.06) : 0;
-      v.carro!.position.x = (e.x + 1.5) * CASILLA + sitioDe(e.nivel) + fuera * fuera * 45;
+      const lejos = sitioDe(e.nivel) + fuera * fuera * 45, [ux, uy] = [DX[e.dir], DY[e.dir]];
+      v.carro!.position.set((e.x + 1.5) * CASILLA + ux * lejos + uy * 4, (e.y + 1.5) * CASILLA + uy * lejos - ux * 4);
+      this.mirarMuelle(e, v);
       v.carro!.alpha = 1 - fuera;
     }
     const estado: Estado | null = e.tipo === 'bodega' ? (lleno.salida!.cantidad >= lleno.salida!.maximo * 0.95 ? 'salida-llena' : 'trabajando') : 'estado' in e ? e.estado : null;
-    if (v.gira && estado === 'trabajando') v.gira.rotation += 4 * segundos;
+    const trabaja = estado === 'trabajando' && (!('avance' in e) || esLote(e) || e.avance >= 0);
+    if (v.gira && trabaja) v.gira.rotation += 4 * segundos;
+    if (e.tipo === 'recibo') {
+      // La pesa muestra el café que hay de verdad, sin saltos.
+      const kilos = suma(e.salida), meta = Math.min(1, kilos / cupoRecibo(e)); v.t += (meta - v.t) * Math.min(1, segundos * 6);
+      for (const p of v.mueve ?? []) posar(p, p.m.como(v.t));
+      if (v.letras) { const dice = `${kilos} kg`; if (v.letras.text !== dice) v.letras.text = dice; }
+    } else if (seVe && v.mueve?.length && (trabaja || v.quieta !== true)) {
+      if (trabaja) v.t += segundos;
+      for (const p of v.mueve) if (trabaja || !p.m.oculto) posar(p, p.m.como(v.t)); else p.s.alpha = 0;
+      v.quieta = !trabaja;
+    }
     if (v.brilla) { v.brilla.visible = estado === 'trabajando'; v.brilla.alpha = 0.65 + 0.35 * Math.sin(performance.now() / 260 + e.id); }
     if (esMaquina(e)) {
       const parte = Math.max(0, e.avance) / e.receta.ticks;
@@ -577,7 +659,7 @@ export class Vista {
     this.dibujarPulsos(ahora);
     const parpadeo = performance.now() % 1200 < 850;
     this.dibujarCampos(visible, parpadeo);
-    for (const [id, v] of this.edificios) this.dibujarEdificio(mundo.entidades.get(id)!, v, segundos, parpadeo);
+    for (const [id, v] of this.edificios) { const e = mundo.entidades.get(id)!; this.dibujarEdificio(e, v, segundos, parpadeo, visible(e.x, e.y, EDIFICIOS[e.tipo].lado)); }
 
     const anchoMapa = mundo.mapa.ancho * CASILLA;
     for (const nube of this.nubes) {
@@ -765,7 +847,7 @@ export class Vista {
         return s;
       };
       const rot = f.dir * Math.PI / 2;
-      if (f.tipo === 'banda') { poner('banda-recta-0', 0, 0, ESCALA, rot); poner('flecha', 0, 0, ESCALA * 0.55, rot); }
+      if (f.tipo === 'banda') { poner(`${ASPECTOS[f.nivel?.paso ?? 0]}-recta-0`, 0, 0, ESCALA, rot); poner('flecha', 0, 0, ESCALA * 0.55, rot); }
       else if (f.tipo === 'subterraneo' || f.tipo === 'divisor' || f.tipo === 'filtro' || f.tipo === 'puente' || f.tipo === 'garrucha') {
         if (f.sigue != null) { poner('tapa-garrucha-paso', 0, 0, ESCALA, 0); poner('flecha', DX[f.sigue] * 0.74, DY[f.sigue] * 0.74, ESCALA * 0.6, f.sigue * Math.PI / 2); continue; }
         poner(esTramo(f.tipo) ? 'banda-recta-0' : 'rapida-recta-0', 0, 0, ESCALA, rot);
@@ -774,12 +856,12 @@ export class Vista {
       }
       else if (esTipoBrazo(f.tipo)) {
         const mas = lejosDe({ tipo: f.tipo }), por = entregaDe(f), gira = por * Math.PI / 2;
-        poner(`${f.tipo}-base`, 0, 0, ESCALA, gira);
+        poner(`${f.tipo}-base${f.nivel?.paso ? `-${f.nivel.paso}` : ''}`, 0, 0, ESCALA, gira);
         const sale = poner('flecha', DX[por] * (0.74 + mas), DY[por] * (0.74 + mas), ESCALA * 0.8, gira);
         if (f.valido) sale.tint = 0xffc83d;
         sale.alpha = 1;
         poner('flecha', -DX[f.dir] * (0.72 + mas), -DY[f.dir] * (0.72 + mas), ESCALA * 0.42, rot).alpha = 0.9;
-      } else { poner(f.tipo in SIEMBRA ? `${f.tipo}-2` : f.tipo); if (f.tipo === 'muelle') poner('burro', 0.31, -0.12); }
+      } else { const sale = f.tipo === 'muelle', [ux, uy] = [DX[f.dir], DY[f.dir]]; poner(f.tipo in SIEMBRA ? `${f.tipo}-2` : baseDe(f.tipo, f.nivel ?? {}), 0, 0, ESCALA, sale ? rot : 0); if (sale) { poner(carroDe(f.nivel ?? {}), ux * 0.31 + uy * 0.12, uy * 0.31 - ux * 0.12, ESCALA, rot); poner('flecha', ux * 1.72, uy * 1.72, ESCALA * 0.7, rot).tint = f.valido ? 0xffc83d : tinte; } }
     }
   }
 

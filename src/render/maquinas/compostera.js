@@ -1,4 +1,5 @@
 import { azar, caja, circulo } from './trazos';
+import { onda } from './moviles';
 
 const PULPA = ['#9c3238', '#6d2a2a', '#8c2f35', '#7d8a3a', '#54351f'], MADURO = ['#3a2416', '#452b1a', '#2f1c11'];
 // Relleno de material dentro de un rectángulo, recortado.
@@ -26,7 +27,6 @@ const amarre = (g, x, y) => { caja(g, x, y, 12, 12, 2, '#8a6a3b'); caja(g, x + 1
 function unCajon(g) {
   caja(g, 14, 18, 100, 98, 7, 'rgba(20,30,20,.32)');
   relleno(g, 16, 16, 90, 88, '#4a3018', ['#3a2416', '#54351f', '#6d2a2a', '#6f7a34'], 70, 6, 65);
-  for (const [x, y] of [[30, 40], [64, 34], [46, 64], [72, 76], [28, 88]]) lombriz(g, x, y);
   for (const x of [11, 98]) guadua(g, x, 9, 12, 101); for (const y of [11, 97]) guadua(g, 10, y, 101, 12);
   for (const x of [11, 98]) for (const y of [11, 97]) amarre(g, x, y);
 }
@@ -34,7 +34,6 @@ function unCajon(g) {
 function dosCajones(g) {
   caja(g, 8, 12, 113, 111, 7, 'rgba(20,30,20,.32)');
   relleno(g, 12, 12, 44, 96, '#54351f', PULPA, 60, 5, 21); relleno(g, 66, 12, 44, 96, '#2f1c11', MADURO, 46, 4, 22);
-  lombriz(g, 76, 34); lombriz(g, 84, 60); lombriz(g, 75, 88);
   for (const x of [3, 47, 60, 104]) guadua(g, x, 3, 13, 114);
   for (const y of [4, 103]) { guadua(g, 3, y, 57, 13); guadua(g, 61, y, 57, 13); }
   for (const x of [4, 47, 62, 105]) for (const y of [4, 103]) amarre(g, x, y);
@@ -42,7 +41,6 @@ function dosCajones(g) {
 function cajonesLadrillo(g) {
   caja(g, 9, 13, 113, 110, 4, 'rgba(20,30,20,.32)');
   relleno(g, 12, 30, 46, 80, '#54351f', PULPA, 60, 5, 21); relleno(g, 64, 30, 46, 80, '#3a2416', MADURO, 40, 4, 22);
-  lombriz(g, 73, 62); lombriz(g, 85, 79); lombriz(g, 71, 95);
   muro(g, 4, 30, 13, 88); muro(g, 105, 30, 13, 88); muro(g, 55, 30, 12, 80); muro(g, 4, 106, 114, 13);
   // Techo de zinc sobre madera: tapa la mitad de atrás y da sombra al material.
   caja(g, 17, 46, 88, 8, 0, 'rgba(20,14,8,.4)'); caja(g, 2, 3, 118, 46, 3, '#4c5f66'); caja(g, 4, 4, 114, 42, 2, '#93abb1');
@@ -54,5 +52,7 @@ export const compostera = {
   lado: 2, estados: ['lleno'],
   dibuja(g, nivel) { [unCajon, dosCajones, cajonesLadrillo][nivel](g); },
   gira: null,
+  // Las lombrices se retuercen mientras hacen el abono.
+  mueve: (nivel) => [[[30, 40], [64, 34], [46, 64], [72, 76], [28, 88]], [[76, 34], [84, 60], [75, 88]], [[73, 62], [85, 79], [71, 95]]][nivel].map(([x, y], k) => ({ x: x - 3, y: y - 7, ancho: 23, alto: 14, dibuja: (g) => lombriz(g, x, y), como: (t) => ({ x: onda(t, 3.1 + k * 0.4, k * 0.3) * 4, y: onda(t, 2.3 + k * 0.3, k * 0.5) * 2, gira: onda(t, 1.7 + k * 0.2, k * 0.2) * 0.5 }) })),
   brilla: null,
 };

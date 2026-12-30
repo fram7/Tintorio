@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cajaDe, chocan, COSAS, cosasPara, CUARTOS, encanto, esMascota, fijosDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto } from '../src/data/casa';
+import { TAMANO_DE, cajaDe, chocan, COSAS, cosasPara, CUARTOS, encanto, esMascota, fijosDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto } from '../src/data/casa';
 import { FINCA, type IdFinca } from '../src/data/finca';
 import { topeFinca, NIVELES } from '../src/data/niveles';
 import { casaEnMapa, fachada, fondo, mueble } from '../src/render/casona';
@@ -26,7 +26,7 @@ describe('la casa principal', () => {
   it('tampoco al mover las cosas a la loca, ni al comprar con todo ya movido', () => {
     let s = 7; const azar = (n: number) => (s = (s * 16807) % 2147483647) % n;
     for (const n of NIVELES) {
-      const m = nueva(n), compras = [...cosasPara(n).map((id) => () => m.comprarCosa(id)), ...FINCAS.flatMap((id) => FINCA[id].precios.map(() => () => m.mejorarFinca(id)))].sort(() => azar(3) - 1);
+      const m = nueva(n); while (m.ampliarCasa()); const compras = [...cosasPara(n).map((id) => () => m.comprarCosa(id)), ...FINCAS.flatMap((id) => FINCA[id].precios.map(() => () => m.mejorarFinca(id)))].sort(() => azar(3) - 1);
       for (const c of compras) { c(); for (let k = 0; k < 3; k++) { const hay = TODOS.flatMap((q) => puestasEn(m.casa, m.finca, q)); if (hay.length) m.correrCosa(hay[azar(hay.length)]!.id, azar(480), azar(400)); } expect(choques(m), n.id).toEqual([]); }
       expect(TODOS.flatMap((q) => puestasEn(m.casa, m.finca, q))).toHaveLength(cosasPara(n).filter((id) => !esMascota(id)).length + FINCAS.reduce((a, id) => a + topeFinca(n, id), 0));
     }
@@ -40,12 +40,17 @@ describe('la casa principal', () => {
   it('por fuera solo se gasta orgullo, y por dentro solo monedas', () => {
     const m = nueva(huila, 50_000, 500); m.ampliarCasa(); m.comprarCosa('farol'); m.pintar(1); expect([m.monedas, m.orgullo]).toEqual([50_000, 500 - 20 - 12 - 5]);
     m.pintar(0); m.pintar(1); expect(m.orgullo).toBe(463); m.mejorarFinca('almuerzo'); expect([m.monedas, m.orgullo]).toEqual([49_700, 463]);
-    const pobre = nueva(huila, 50_000, 4); expect([pobre.ampliarCasa(), pobre.comprarCosa('materas'), pobre.pintar(1), pobre.mejorarFinca('luna')]).toEqual([false, false, false, true]);
+    const pobre = nueva(huila, 50_000, 4); expect([pobre.ampliarCasa(), pobre.comprarCosa('materas'), pobre.pintar(1), pobre.mejorarFinca('luna'), pobre.mejorarFinca('almuerzo')]).toEqual([false, false, false, false, true]);
   });
-  it('adentro solo hay mejoras que cambian la finca, y se consiguen sin ampliar la casa', () => {
+  it('adentro solo hay mejoras que cambian la finca, y los cuartos se abren al ampliar la casa', () => {
     for (const c of TODOS.filter((q) => q !== 'afuera')) expect(FINCAS.some((f) => MUESTRA_MEJORA[f].cuarto === c), c).toBe(true);
     for (const id of FINCAS) { expect(MUESTRA_MEJORA[id].cuarto).not.toBe('afuera'); expect(MUESTRA_MEJORA[id].sitios, id).toHaveLength(FINCA[id].precios.length); }
-    const m = nueva(sierra); for (const id of FINCAS) while (m.mejorarFinca(id)); expect(m.casa.tamano).toBe(0); expect(puestasEn(m.casa, m.finca, 'sala')).toHaveLength(5);
+    const m = nueva(sierra), hay = () => FINCAS.filter((id) => m.cuartoAbierto(id)); expect(hay()).toEqual(['almuerzo']); expect(m.mejorarFinca('fama')).toBe(false);
+    const van = [1]; while (m.ampliarCasa()) van.push(hay().length); expect(van).toEqual([1, 4, 7, 8, 8]);
+    for (const id of FINCAS) while (m.mejorarFinca(id)); expect(puestasEn(m.casa, m.finca, 'sala')).toHaveLength(5);
+    // Cada finca alcanza a abrir todo lo que vende, y lo ya comprado no se cierra.
+    for (const n of NIVELES) for (const id of FINCAS) if (topeFinca(n, id)) expect(TAMANO_DE[MUESTRA_MEJORA[id].cuarto], `${n.id} ${id}`).toBeLessThanOrEqual(topeCasa(n));
+    const v = nueva(sierra); v.finca.fama = 1; expect(v.mejorarFinca('fama')).toBe(true);
   });
   it('el orgullo de cada finca alcanza para todo lo de afuera, sin que sobre desde el comienzo', () => {
     for (const n of NIVELES) {

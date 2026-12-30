@@ -6,7 +6,7 @@
 - **Página propia** (Cloudflare Pages, Netlify o GitHub Pages): la partida se guarda mejor, porque el juego no va metido en otra página. Recomendada como casa del juego.
 - **itch.io:** sirve para que lo descubran. Se sube un ZIP con `index.html` en la raíz ([requisitos](https://itch.io/docs/creators/html5)). En iPhone y iPad hay reportes de partidas que se borran al cerrar ([ejemplo](https://itch.io/t/2636350/localstorage-doesnt-work-for-html5-games-on-ipad-by-default)), así que conviene poner ahí el enlace a la página propia.
 
-Cambiar de dirección no lleva las partidas: cada quien usa Ajustes → Guardar las escrituras.
+Cambiar de dirección no lleva las partidas: cada quien usa Ajustes → Guardar una copia.
 
 ## Datos de juego
 Se mandan a PostHog al jugar, según los términos: se aceptan en «Empezar» (o en un aviso, si ya venía jugando), se leen en Ajustes → Términos y no hay interruptor para apagarlo. Antes de aceptar no sale nada. Ya está configurado en `.env.publico` (nube de Estados Unidos, proyecto 855841). Si se vacían `VITE_DATOS_URL` y `VITE_DATOS_CLAVE` y se vuelve a armar, no se pregunta ni se manda nada. La clave es la del proyecto (`phc_`), que es pública; nunca una personal (`phx_`). En PostHog hay que activar que descarte la dirección IP.

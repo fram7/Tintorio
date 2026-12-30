@@ -16,6 +16,7 @@ import { abrirEscuela } from './ui/escuela';
 import { version } from '../package.json';
 import { Datos, Observador } from './datos';
 import './ui/estilos.css';
+import { despertar, sonar } from './sonido';
 
 const opciones = new URLSearchParams(PUBLICO ? '' : location.search);
 const carga = opciones.has('carga');
@@ -90,7 +91,7 @@ async function iniciar() {
     cerrarInfo: () => controles.cerrarInfo(),
     deshacer: () => controles.deshacer(),
     rehacer: () => controles.rehacer(),
-    comprar: (id) => mundo.comprar(id),
+    comprar: (id) => { const si = mundo.comprar(id); if (si) sonar('logro'); return si; },
     reiniciar: () => { guardando = false; localStorage.removeItem(CLAVE); location.reload(); },
     filtrar: (t) => controles.filtrar(t),
     copiar: () => controles.copiar(),
@@ -151,12 +152,17 @@ async function iniciar() {
     controles.alFallar = (motivo) => mira.noPudo(motivo);
     controles.alDeshacer = () => mira.uso('deshacer');
     // Solo botones con nombre fijo: aquí nunca entra algo escrito por quien juega.
-    const BOTONES: Record<string, string> = { 'Árbol': 'arbol', Mapa: 'mapa', 'Guía': 'guia', Ajustes: 'ajustes', Planos: 'planos', Copiar: 'copiar', Reubicar: 'mover', Girar: 'girar', 'Leer los términos': 'terminos', 'Guardar las escrituras': 'respaldo', Cocina: 'casa', Corredor: 'casa', Sala: 'casa', Alcoba: 'casa', Patio: 'casa', Taller: 'casa' };
+    const BOTONES: Record<string, string> = { 'Árbol': 'arbol', Mapa: 'mapa', 'Guía': 'guia', Ajustes: 'ajustes', Planos: 'planos', Copiar: 'copiar', Reubicar: 'mover', Girar: 'girar', 'Leer los términos': 'terminos', 'Guardar una copia': 'respaldo', Mejoras: 'arbol', Controles: 'controles', Cocina: 'casa', Corredor: 'casa', Sala: 'casa', Alcoba: 'casa', Patio: 'casa', Taller: 'casa' };
     addEventListener('click', (e) => { const b = (e.target as Element | null)?.closest?.('button'), t = b?.querySelector('strong')?.textContent ?? b?.textContent?.trim() ?? ''; if (Object.hasOwn(BOTONES, t)) mira.uso(BOTONES[t]!); }, { capture: true });
     const cuadro = () => { mira.cuadro(); requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro);
     let errores = 0;
     addEventListener('error', (e) => { if (!/^ResizeObserver/.test(e.message) && errores++ < 5) mira.anotar('error', { que: String(e.message).slice(0, 160) }); });
   }
+  // Lo que suena: los toques del menú, lo que se pone, se quita o gira, y las ventas a la vista.
+  for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, despertar, { capture: true, passive: true });
+  addEventListener('click', (e) => { if ((e.target as Element | null)?.closest?.('button')) sonar('boton'); }, { capture: true });
+  const pinta = mundo.alCambiar; mundo.alCambiar = (e, c) => { pinta(e, c); sonar(c === 'alta' ? 'poner' : c === 'baja' ? 'quitar' : 'girar'); };
+  vista.alVender = () => sonar('venta');
   interfaz.alCambiarBarra = (abajo, arriba, izquierda, derecha) => { camara.margenAbajo = abajo; camara.margenArriba = arriba; camara.margenIzquierda = izquierda; camara.margenDerecha = derecha; camara.limitar(); };
   if (Math.min(innerWidth, innerHeight) < 500) { camara.zoom = 1.1; camara.limitar(); }
   controles.usarTacto(matchMedia('(pointer: coarse)').matches);

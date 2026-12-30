@@ -39,8 +39,8 @@ Cuatro fincas, en orden (`src/data/niveles.ts`). Cada una empieza sin nada const
 - El Valle se completa en unos 65 minutos a 1×; lo comprueba `tests/historia.test.ts`, que lo juega desde cero. Las otras duraciones salen de un jugador automático: una persona puede tardar más o menos.
 
 ## Mapa, pruebas y empezar de cero
-- **Mapa de Colombia** (Mejoras → Mapa): las cuatro fincas en su sitio. Al tocar una se ve cuánto gana y cuánto lleva trabajando sola, y desde ahí se viaja (`src/ui/colombia.ts`).
-- **Modo de pruebas** (Mejoras → Ajustes): plata sin fin y todas las fincas abiertas. Guarda aparte, así que la historia no cambia. Los topes de mejora de cada finca siguen iguales.
+- **Mapa de Colombia** (botón Mapa): las cuatro fincas en su sitio. Al tocar una se ve cuánto gana y cuánto lleva trabajando sola, y desde ahí se viaja (`src/ui/colombia.ts`).
+- **Modo de pruebas** (botón Ajustes): plata sin fin y todas las fincas abiertas. Guarda aparte, así que la historia no cambia. Los topes de mejora de cada finca siguen iguales.
 - **Finca ya armada:** en el modo de pruebas, Ajustes puede cambiar la finca por una de muestra que cumple todas sus metas (`src/data/muestras.ts`; lo comprueba `tests/muestra.test.ts`).
 - **Borrar todas las fincas**, también en Ajustes. Al rehacer los mapas el 29 de diciembre de 2026 se borraron una vez las partidas de antes (`EDICION` en `src/save/fincas.ts`).
 
@@ -94,14 +94,14 @@ El abuelo te entrega la finca del Valle y te pide seguir con el legado. Pregunta
 - Los textos están en `src/data/historia.ts` y en `dice`, dentro de cada meta de `src/data/niveles.ts`; el dibujo, en `src/ui/abuelo.ts`. Ningún texto supone el género de quien juega.
 
 ## Guía del café
-Junto al título sale la versión, y la pestaña **Novedades** (`guia.html#novedades`) cuenta lo que trajo cada una (`src/data/novedades.ts`). Se abre dentro del juego, en Mejoras → Guía, o directo en `guia.html`. **Crece con la historia:** en el Valle solo muestra lo del Valle, y los botones de arriba dejan volver a mirar las fincas anteriores. **Rutas** compara cada proceso con 100 kg de cereza: por dónde pasa, cuánto queda, cuánto demora y cuánto paga según variedad, comprador y nivel de las máquinas (los botones «Máquinas»); la ensacadora es la última parada. **Piezas y niveles** muestra cada pieza en sus tres niveles. **La casa** muestra tamaños, colores, adornos, mascotas, mejoras de adentro y cómo se gana el orgullo. Lee las mismas recetas, precios y dibujos del juego (`src/guia/guia.ts`), así que no hay que actualizarla a mano.
+Junto al título sale la versión, y la pestaña **Novedades** (`guia.html#novedades`) cuenta lo que trajo cada una (`src/data/novedades.ts`). Se abre dentro del juego, con el botón Guía, o directo en `guia.html`. **Crece con la historia:** en el Valle solo muestra lo del Valle, y los botones de arriba dejan volver a mirar las fincas anteriores. **Rutas** compara cada proceso con 100 kg de cereza: por dónde pasa, cuánto queda, cuánto demora y cuánto paga según variedad, comprador y nivel de las máquinas (los botones «Máquinas»); la ensacadora es la última parada. **Piezas y niveles** muestra cada pieza en sus tres niveles. **La casa** muestra tamaños, colores, adornos, mascotas, mejoras de adentro y cómo se gana el orgullo. Lee las mismas recetas, precios y dibujos del juego (`src/guia/guia.ts`), así que no hay que actualizarla a mano.
 
 ## Unir líneas
 No hay pieza de unión: una banda que termina contra el costado de otra se une y se turnan. El divisor solo reparte: parejo, o llenando primero la salida que se escoja en su ficha (`primero`, contada desde el frente; en el mapa, una flecha amarilla). Lo que no quepa ahí va por las otras. En el filtro la prioridad es entre los dos lados, para lo que no sigue derecho.
 
 ## Planos y copiar
 - **Plano** (el lápiz del menú, o `P`): se dibuja la fábrica sin gastar, incluso con piezas por desbloquear. *Construir* pone lo que alcance, en el orden en que se dibujó, y sigue solo a medida que entra la plata o se desbloquea lo que falta. Se puede pausar, borrar y deshacer, y se guarda con la partida (`src/sim/planos.ts`).
-- **Copiar** (en la ficha de una pieza, o `Q`): deja otra igual en la mano, con su giro, su filtro, su comprador y su nivel.
+- **Copiar** (en la ficha de una pieza, o `Cmd C`): deja otra igual en la mano, con su giro, su filtro, su comprador y su nivel.
 - **Velocidad:** 1×, 3× y 10×. La de 10× es para pruebas.
 
 ## Borradores, mover y copiar en grupo
@@ -155,7 +155,15 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 ## Controles en computador
 - **Trackpad:** dos dedos mueven el mapa y pellizcar acerca o aleja. La rueda de un ratón sigue acercando; `esTrackpad` (`src/controles.ts`) los distingue por `wheelDelta`. En Safari no siempre se pueden distinguir: ahí la rueda podría mover el mapa, y `Cmd` + rueda siempre acerca.
 - **Mac:** `Cmd C` copia lo señalado, `Borrar` lo quita, y Control + clic (o clic con dos dedos) es clic derecho.
-- **Teclas:** `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el panel «Controles».
+- **Teclas:** `Q` y `E` cambian de pestaña del menú, `H` abre los controles, `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el botón «Controles» (`src/data/controles.ts`): con ratón muestra teclas; con los dedos, gestos.
+
+## Menú y ventanas
+- **Pestañas:** Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café y la bodega; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
+- **Ventanas:** Mejoras (al tocar la plata), Mapa, Guía, Controles y Ajustes tienen cada una su botón. En el celular están en ☰.
+- **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
+
+## Sonido
+Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y un pasillo en guitarra. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
 - La historia usa tres mapas propios (abajo). El **juego libre** conserva las fincas de antes: Huila (160 × 160, 12 campos de 24 a 98 matas, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`, solo aparece si ya se jugó). Se viaja desde Mejoras → Viajar.
@@ -168,6 +176,8 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - Cogen solo lo maduro. Cargan 12 kg, sin mezclar variedades, y vuelven a pesar.
 - Una persona coge unos 20 kg por minuto con el café cerca: más o menos **1 por cada 30 matas** sin abono. Con abono o si el campo queda lejos se necesitan más.
 - La ficha del campo dice cuántas tiene cerca y cuántas pide.
+- Quien no tiene puesto en ningún Recibo espera frente a su casa (`mundo.enCasa`), hasta cuatro a la vista.
+- La pesa del Recibo muestra los kilos que hay: corre por el brazo, da la vuelta al reloj o sale en la pantalla, según el nivel.
 
 ## El cultivo
 Al tocar un campo, o un lote en el Valle, se escoge qué sembrar. Los cafés bloqueados o que no alcanzan salen en gris; los bloqueados llevan al árbol. **Las variedades no son piezas del menú.**
@@ -193,7 +203,7 @@ Cada grano lleva su variedad (`cereza_geisha`); las recetas se generan una por v
 | SL28 | Solo abono premium |
 | Geisha | Abono premium **y** fertilizante, los dos a la vez: con uno solo no hace nada |
 
-El fertilizante se compra en la Tienda (5 por kilo) y llega con un brazo, como el abono. Sin abonar, SL28 y Geisha siguen dando café, pero les da roya. La regla está en `VARIEDADES` (`abonos`, `juntos`) y `abonar`.
+El fertilizante se compra en la Tienda en nivel 3 (10 por kilo) y llega con un brazo, como el abono. Sin abonar, SL28 y Geisha siguen dando café, pero les da roya. La regla está en `VARIEDADES` (`abonos`, `juntos`) y `abonar`.
 
 ### La roya
 - Le da a Caturra, SL28 y Geisha, nunca a Castillo ni a matas recién sembradas.
@@ -293,13 +303,15 @@ Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una
 | Marca propia | 3.000 | Tostado | Empacadora de 250 g |
 
 ## La Tienda
-Compra sola, 20 kg por pedido. Es una sola tienda con tres niveles, y cada nivel es una cadena (`CADENAS` en `src/data/catalogo.ts`). Los nombres y logos se usan por convenio con las tres empresas.
+Compra sola, 20 kg por pedido. Es una sola tienda con tres niveles, y cada nivel es una cadena (`CADENAS` en `src/data/catalogo.ts`): llega más rápido y suma productos (`nivel` en `INSUMOS`). No hay descuentos. Los nombres y logos se usan por convenio con las tres empresas.
 
-| Nivel | Precio | Demora | Cuesta subir |
-|---|---:|---:|---:|
-| D1 | Normal | 30 s | |
-| Olímpica | −10 % | 20 s | 80 |
-| Carulla | −20 % | 12 s | 240 |
+| Nivel | Suma (monedas por kilo) | Demora | Cuesta subir |
+|---|---|---:|---:|
+| D1 | Naranja (2) y abono (3) | 30 s | |
+| Olímpica | Maracuyá (4) y abono premium (8) | 20 s | 80 |
+| Carulla | Lulo (5) y fertilizante (10) | 12 s | 240 |
+
+El premium también sale gratis en la compostera, con pulpa y cisco. El letrero de la Tienda muestra lo que está comprando. Al abrir una partida anterior, la tienda que pedía algo de una cadena mejor queda en ese nivel sin costo.
 
 ## La casa y la finca
 El nombre de la finca se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
@@ -325,16 +337,18 @@ El nombre de la finca se cambia con el lápiz que tiene al lado, arriba a la izq
 
 Se abre tocándola en el mapa. Cada finca tiene la suya. Los datos están en `src/data/casa.ts`, los dibujos en `src/render/casona.ts` y la pantalla en `src/ui/casa.ts`. Mientras se está adentro la finca sigue produciendo.
 
-**Por dentro, con monedas.** Solo hay mejoras que cambian la finca, y solo se compran ahí. En el Cauca solo se abren la Sala y el Taller; desde el Huila, todos los cuartos (`topeFinca`). Lo que ya se había comprado se conserva. Ampliar la casa no hace falta para comprarlas.
+**Por dentro, con monedas.** Solo hay mejoras que cambian la finca, y solo se compran ahí. Los cuartos se abren al ampliar la casa (`TAMANO_DE`), y en la fila salen con candado los que todavía faltan. Cada finca muestra solo los que puede tener (`topeFinca`): en el Cauca, el Taller y la Sala; desde el Huila, todos. Un cuarto donde ya se había comprado algo queda abierto.
 
-| Cuarto | Mejoras que aparecen ahí |
-|---|---|
-| Cocina | Almuerzo |
-| Corredor | Descanso y canastos |
-| Sala | Fama |
-| Alcoba | Camarotes y luna |
-| Patio | Sombra |
-| Taller | Mecánico |
+| Cuarto | Se abre con | Mejoras que aparecen ahí |
+|---|---|---|
+| Cocina | Ranchito, al llegar | Almuerzo |
+| Corredor | Casa de familia | Descanso y canastos |
+| Taller | Casa de familia | Mecánico |
+| Sala | Casa grande | Fama |
+| Alcoba | Casa grande | Camarotes y luna |
+| Patio | Casona | Sombra |
+
+**Las mascotas.** El perro pasa por todos los cuartos abiertos, sale al patio y a la finca, y llega a donde uno esté. El gato cambia de cuarto, pero nunca sale. Al tocarlos contestan «¡Guau!» y «Miau».
 
 **Por fuera, con orgullo.** No cambia la producción: es para lucirla. Se amplía, se pinta y se decora.
 
@@ -386,7 +400,7 @@ Cada proceso le saca más plata a la misma cereza que el anterior; el cofermenta
 La partida se guarda sola en el navegador cada 10 segundos y al salir (`src/save/partida.ts`). `?linea` y `?carga` no la tocan. Al abrir una partida de cuando había agua y energía, esas piezas se quitan y se devuelven las 60 monedas de la mejora. Una recolectora vieja se vuelve recibo, cada recibo recibe una casa y lo ya construido queda valiendo su costo. Al empezar de nuevo se borra solo la finca de esa región.
 
 ### Copia de la partida
-En Mejoras → «Ajustes», «Guardar las escrituras» descarga un archivo con todas las fincas y el avance de la historia. «Traer las escrituras» lo revisa completo, dice qué trae y pide confirmar antes de reemplazar. Lo que había queda aparte y se puede recuperar con «Volver a lo de antes» (`src/save/respaldo.ts`). Si una partida no abre, el juego lo dice y no la borra.
+En Ajustes, «Guardar una copia» descarga un archivo con todas las fincas y el avance de la historia. «Traer una copia» lo revisa completo, dice qué trae y pide confirmar antes de reemplazar. Lo que había queda aparte y se puede recuperar con «Volver a lo de antes» (`src/save/respaldo.ts`). Si una partida no abre, el juego lo dice y no la borra.
 
 ## Lo que frena la finca
 Bajo los botones de velocidad aparece un aviso cuando algo lleva rato mal: una máquina llena, un Recibo sin gente, un cafetal que nadie cosecha, roya o un brazo suelto. Muestra máximo tres, espera 45 segundos antes de avisar de lo recién construido y señala la última pieza trancada, no las que esperan detrás. Al tocar una frase el mapa va hasta allá (`src/sim/avisos.ts`).
@@ -409,7 +423,7 @@ No volver a proponerlo sin que cambie la razón.
 Otros personajes, nombre de la mascota, marca y etiqueta, bolsas, precio variable, contratos, reputación, laboratorio, lluvia, broca, puntaje de taza, otras regiones y sonido. La platanera, las gallinas, las colmenas y la tilapia solo ambientan.
 
 ## Máquinas que evolucionan
-Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (un archivo por máquina, con lo que gira y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.
+Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (un archivo por máquina, con lo que gira, lo que va y viene —`mueve`, con movimientos comunes en `moviles.js`— y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.
 
 | Máquina | Nivel 1 | Nivel 2 | Nivel 3 |
 |---|---|---|---|

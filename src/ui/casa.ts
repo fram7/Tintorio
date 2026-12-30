@@ -1,8 +1,9 @@
-import { acomodar, cajaDe, COSAS, cosasPara, CUARTOS, encanto, esMascota, MASCOTAS, FAMA_CASA, MUESTRA_MEJORA, nombreDe, pinturasDe, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto, type Mascota } from '../data/casa';
+import { abierto, TAMANO_DE, acomodar, cajaDe, COSAS, cosasPara, CUARTOS, encanto, esMascota, MASCOTAS, FAMA_CASA, MUESTRA_MEJORA, nombreDe, pinturasDe, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto, type Mascota } from '../data/casa';
 import { conLapiz } from './lapiz';
 import { valorDe } from '../data/catalogo';
 import { FINCA, type IdFinca } from '../data/finca';
 import { NIVELES, topeFinca } from '../data/niveles';
+import { sonar } from '../sonido';
 import { fondo, frente, miniatura, mueble, vistaDe } from '../render/casona';
 import { Paseo } from '../render/paseo';
 import type { Mundo } from '../sim/mundo';
@@ -12,9 +13,13 @@ const nuevo = <K extends keyof HTMLElementTagNameMap>(t: K, clase = '', html = '
 /** La escarapela del orgullo. */
 export const ORGULLO = '<svg class="orgullo" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l-3 9 4-2 2 3 2-8zM16 13l3 9-4-2-2 3-2-8z" fill="#1d5f8a"/><circle cx="12" cy="9" r="8.4" fill="#c8352b"/><circle cx="12" cy="9" r="6" fill="#f2b632"/><path d="M12 4.6l1.3 2.8 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff7de"/></svg>';
 const MOVIO = 'pachorio-movio';
-const MIMOS: Record<Mascota, readonly string[]> = { perro: ['¡Guau!', 'Tocayo mueve la cola.', 'Se echa panza arriba y pide más.', 'Ya te trajo un palo.'], gato: ['Miau.', 'Tinto ronronea, pero poquito.', 'Te deja una caricia. Una.', 'Tinto te mira. Y ya.'] };
+const MIMOS: Record<Mascota, readonly string[]> = { perro: ['Tocayo mueve la cola.', 'Se echa panza arriba y pide más.', 'Ya te trajo un palo.'], gato: ['Tinto ronronea, pero poquito.', 'Te deja una caricia. Una.', 'Tinto te mira. Y ya.'] };
 /** Los premios de cada tamaño, para dar ganas de llegar. */
 const DICEN = ['Dicen en la vereda que llegó gente nueva.', 'Los vecinos ya pasan a saludar.', 'El domingo hubo visita, y repitieron tinto.', 'En la vereda la ponen de ejemplo.', 'Ya le toman fotos desde la carretera.'];
+
+/** Dónde anda cada mascota y cuánto le falta para cambiar de cuarto. */
+interface Suelta { g: SVGGElement; va: Paseo; donde: Cuarto; cambia: number }
+const DICE: Record<Mascota, string> = { perro: '¡Guau!', gato: 'Miau' };
 
 /** La casa por dentro: se entra tocándola en el mapa. */
 export class CasaAbierta {
@@ -33,7 +38,7 @@ export class CasaAbierta {
   private escogida: IdPuesto | null = null;
   private firma = '';
   private readonly cifras = nuevo('dl');
-  private readonly sueltas = new Map<Mascota, { g: SVGGElement; va: Paseo }>();
+  private readonly sueltas = new Map<Mascota, Suelta>();
   private reloj = 0;
 
   constructor(private readonly mundo: Mundo, private readonly al: { cerrar(): void; bautizar(nombre: string): void; guardar(): void; moneda(): HTMLElement }) {
@@ -49,34 +54,53 @@ export class CasaAbierta {
   }
 
   get abierta() { return !this.marco.hidden; }
-  abrir() { this.marco.hidden = false; this.escogida = null; this.firma = ''; this.dicho.textContent = ''; this.pintar(); this.lista.scrollTop = 0; }
-  /** El perro y el gato caminan por el patio mientras se mira la casa por fuera. */
+  abrir() { this.marco.hidden = false; this.escogida = null; this.firma = ''; this.dicho.textContent = ''; this.recibir(); this.pintar(); this.lista.scrollTop = 0; }
+  /** El perro llega corriendo a donde uno esté. */
+  private recibir() { const v = this.sueltas.get('perro'); if (v) this.pasar('perro', v, this.cuarto); }
+  /** Los cuartos por donde anda: el perro, por toda la casa; el gato no sale. */
+  private andaPor(id: Mascota): Cuarto[] { return this.cuartosDe.filter((c) => id === 'perro' || c !== 'afuera'); }
+  /** Entra por un lado del cuarto. */
+  private pasar(id: Mascota, v: Suelta, c: Cuarto) {
+    v.donde = c; v.cambia = id === 'perro' ? 14 + Math.random() * 16 : 35 + Math.random() * 40;
+    const izquierda = Math.random() < 0.5, y = c === 'afuera' ? 350 : 262;
+    v.va = new Paseo(c === 'afuera' ? (izquierda ? 48 : 432) : izquierda ? 22 : 378, y, id === 'perro' ? 58 : 30, id === 'perro' ? [0.8, 3.5] : [2.5, 8], () => (c === 'afuera' ? { x: 48 + Math.random() * 384, y: 304 + Math.random() * 88 } : { x: 34 + Math.random() * 332, y: 214 + Math.random() * 76 }));
+  }
+  /** El perro y el gato caminan por la casa mientras se la mira. */
   private soltarMascotas() {
-    const capa = this.escena.querySelector('.muebles')!, fuera = this.cuarto === 'afuera';
+    const capa = this.escena.querySelector('.muebles')!;
     for (const id of MASCOTAS) {
-      const p = this.mundo.casa.cosas[id]; let v = this.sueltas.get(id);
-      if (!p || !fuera) { v?.g.remove(); if (!p) this.sueltas.delete(id); continue; }
+      let v = this.sueltas.get(id);
+      if (!this.mundo.casa.cosas[id]) { v?.g.remove(); this.sueltas.delete(id); continue; }
+      const por = this.andaPor(id);
+      if (!por.length) { v?.g.remove(); continue; }
       if (!v) {
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         g.classList.add('mascota'); g.dataset.id = id; g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `Consentir a ${nombreDe(id)}`);
         g.innerHTML = `<rect x="-26" y="-34" width="52" height="42" fill="transparent"/><g class="lado"><ellipse cx="0" cy="-1" rx="15" ry="3.4" fill="rgba(20,20,15,.28)"/><g class="cuerpo">${mueble(id)}</g></g>`;
-        v = { g, va: new Paseo(p.x, p.y, id === 'perro' ? 44 : 26, id === 'perro' ? [0.8, 3.5] : [2.5, 8], () => ({ x: 48 + Math.random() * 384, y: 304 + Math.random() * 88 })) }; this.sueltas.set(id, v);
+        v = { g, va: null!, donde: 'afuera', cambia: 0 }; this.sueltas.set(id, v);
+        this.pasar(id, v, id === 'perro' ? this.cuarto : por.includes('sala') ? 'sala' : por[0]!);
       }
-      capa.append(v.g); this.ponerMascota(v);
+      if (v.donde === this.cuarto) { capa.append(v.g); this.ponerMascota(v); } else v.g.remove();
     }
     cancelAnimationFrame(this.reloj);
-    if (!fuera || !this.sueltas.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!this.sueltas.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let antes = performance.now();
     const paso = (t: number) => {
-      if (!this.abierta || this.cuarto !== 'afuera') return;
+      if (!this.abierta) return;
       const da = Math.min(0.1, (t - antes) / 1000); antes = t;
-      for (const v of this.sueltas.values()) { v.va.avanzar(da); this.ponerMascota(v); }
+      for (const [id, v] of this.sueltas) {
+        if ((v.cambia -= da) <= 0) {
+          const otros = this.andaPor(id).filter((c) => c !== v.donde);
+          if (!otros.length) v.cambia = 30; else { this.pasar(id, v, otros[Math.floor(Math.random() * otros.length)]!); if (v.donde === this.cuarto) capa.append(v.g); else v.g.remove(); }
+        }
+        if (v.donde === this.cuarto && v.g.parentNode) { v.va.avanzar(da); this.ponerMascota(v); }
+      }
       this.reloj = requestAnimationFrame(paso);
     };
     this.reloj = requestAnimationFrame(paso);
   }
   /** La pone en su sitio, detrás de lo que está más cerca. */
-  private ponerMascota({ g, va }: { g: SVGGElement; va: Paseo }) {
+  private ponerMascota({ g, va }: Suelta) {
     g.setAttribute('transform', `translate(${va.x.toFixed(1)} ${va.y.toFixed(1)})`); g.dataset.y = String(va.y);
     g.querySelector('.lado')!.setAttribute('transform', `scale(${Math.cos(va.rumbo) < 0 ? -1 : 1} 1)`);
     g.classList.toggle('anda', va.anda);
@@ -85,7 +109,11 @@ export class CasaAbierta {
   }
   private consentir(id: Mascota) {
     const v = this.sueltas.get(id)!, dichos = MIMOS[id];
-    v.va.quieto(2.5); this.decir(dichos[Math.floor(Math.random() * dichos.length)]!);
+    v.va.quieto(2.5); sonar(id === 'perro' ? 'guau' : 'miau');
+    const n = document.createElementNS('http://www.w3.org/2000/svg', 'g'); n.classList.add('ladra');
+    n.innerHTML = `<path d="M-34 -66h68a8 8 0 018 8v12a8 8 0 01-8 8h-24l-8 8-4-8h-32a8 8 0 01-8-8v-12a8 8 0 018-8z" fill="#fff7de" stroke="#33241a" stroke-width="2"/><text y="-46.5" text-anchor="middle">${DICE[id]}</text>`;
+    v.g.querySelector('.ladra')?.remove(); v.g.append(n); setTimeout(() => n.remove(), 1500);
+    this.decir(dichos[Math.floor(Math.random() * dichos.length)]!);
     v.g.querySelector('.cuerpo')!.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-9px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 520, easing: 'ease-out' });
   }
   cerrar() { cancelAnimationFrame(this.reloj); (document.activeElement as HTMLElement | null)?.blur(); this.marco.hidden = true; }
@@ -103,7 +131,9 @@ export class CasaAbierta {
   }
   private van = -1;
   /** Adentro solo hay mejoras: donde todavía no se venden, la casa se ve por fuera y ya. */
-  private get cuartosDe(): Cuarto[] { 
+  private get cuartosDe(): Cuarto[] { return this.hayAqui.filter((c) => abierto(this.mundo.casa, this.mundo.finca, c)); }
+  /** Los que puede llegar a tener en esta finca, abiertos o no. */
+  private get hayAqui(): Cuarto[] {
     // Solo los cuartos donde hay algo por comprar o ya comprado.
     const m = this.mundo, sirve = (Object.keys(FINCA) as IdFinca[]).filter((id) => topeFinca(m.nivel, id) || m.finca[id]).map((id) => MUESTRA_MEJORA[id].cuarto);
     return (Object.keys(CUARTOS) as Cuarto[]).filter((c) => c === 'afuera' || sirve.includes(c));
@@ -125,13 +155,19 @@ export class CasaAbierta {
     const ids = Object.keys(FINCA) as IdFinca[], tope = (id: IdFinca) => Math.max(topeFinca(m.nivel, id), m.finca[id] ?? 0);
     const tiene = fuera ? e.tiene : ids.reduce((a, id) => a + (m.finca[id] ?? 0), 0), total = fuera ? e.total : ids.reduce((a, id) => a + tope(id), 0);
     this.avance.innerHTML = `<span><b>${TAMANOS[casa.tamano]!.nombre}</b> · ${fuera ? FAMA_CASA[e.puesto] : 'Mejoras de la finca'}</span>${total ? `<span><i style="--va:${Math.min(1, tiene / total)}"></i> ${tiene} de ${total}</span>` : ''}`;
-    this.cuartos.replaceChildren(...this.cuartosDe.map((c) => {
+    this.cuartos.replaceChildren(...this.hayAqui.map((c) => {
       const b = nuevo('button', '', CUARTOS[c]);
+      if (!this.cuartosDe.includes(c)) {
+        b.className = 'cerrado'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>${CUARTOS[c]}`;
+        const de = TAMANOS[TAMANO_DE[c]]!.nombre.toLowerCase(); b.setAttribute('aria-label', `${CUARTOS[c]}: se abre con la ${de}`);
+        b.onclick = () => { if (this.cuarto !== 'afuera') { this.cuarto = 'afuera'; this.escogida = null; this.recibir(); this.pintar(); } this.lista.scrollTop = 0; this.decir(`${CUARTOS[c]}: se abre al ampliar a ${de}`); };
+        return b;
+      }
       b.setAttribute('aria-pressed', String(c === this.cuarto));
-      b.onclick = () => { this.cuarto = c; this.escogida = null; this.decir(''); this.pintar(); this.lista.scrollTop = 0; };
+      b.onclick = () => { this.cuarto = c; this.escogida = null; this.recibir(); this.decir(''); this.pintar(); this.lista.scrollTop = 0; };
       return b;
     }));
-    this.cuartos.hidden = this.cuartosDe.length < 2;
+    this.cuartos.hidden = this.hayAqui.length < 2;
     this.cuartos.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.dibujar(estrena); this.listar(); this.actualizar();
   }
@@ -206,7 +242,7 @@ export class CasaAbierta {
     if (!hacer()) return;
     this.al.guardar();
     const e = encanto(m.casa, m.nivel).puesto;
-    this.decir(e > antes ? `${FAMA_CASA[e]}. ${DICEN[e]}` : dice);
+    this.decir(e > antes ? `${dice.startsWith('Ya hay') ? `${dice}. ` : ''}${FAMA_CASA[e]}. ${DICEN[e]}` : dice);
     this.escogida = estaba === 'afuera' && id && !esMascota(id) ? id : null; this.pintar(id);
     if (!id) this.escena.animate([{ transform: 'scale(.985)', filter: 'brightness(1.25)' }, { transform: 'none', filter: 'none' }], { duration: 420, easing: 'ease-out' });
   }
@@ -250,11 +286,12 @@ export class CasaAbierta {
   private deAfuera(): HTMLElement[] {
     const m = this.mundo, { casa } = m, todo: HTMLElement[] = [], precio = m.precioCasa(), sigue = TAMANOS[casa.tamano + 1];
     if (precio !== null && sigue) {
-      const f = this.fila('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L12 4l9 8M6 10v10h12V10M12 18v-6m-3 2.6L12 12l3 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', `Ampliar a ${sigue.nombre.toLowerCase()}`, sigue.dice, { texto: 'Ampliar', precio, hacer: () => this.comprar(() => m.ampliarCasa(), sigue.dice) });
+      const nuevos = this.hayAqui.filter((c) => TAMANO_DE[c] === casa.tamano + 1 && !this.cuartosDe.includes(c)).map((c) => `${c === 'sala' || c === 'alcoba' ? 'la' : 'el'} ${CUARTOS[c].toLowerCase()}`), abre = nuevos.join(' y ');
+      const f = this.fila('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L12 4l9 8M6 10v10h12V10M12 18v-6m-3 2.6L12 12l3 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', `Ampliar a ${sigue.nombre.toLowerCase()}`, `${sigue.dice}${abre ? ` <b>Abre ${abre}</b>` : ''}`, { texto: 'Ampliar', precio, hacer: () => this.comprar(() => m.ampliarCasa(), abre ? `Ya hay ${abre}` : sigue.dice) });
       f.classList.add('grande'); todo.push(f);
     } else if (sigue) { const n = NIVELES[topeCasa(m.nivel)]; todo.push(nuevo('p', 'nota', `${TAMANOS[casa.tamano]!.nombre}: aquí ya no crece más.${n ? ` ${n.donde.replace(/^./, (l) => l.toUpperCase())} puede ser más grande.` : ''}`)); }
     const venden = cosasPara(m.nivel).filter((id) => !casa.cosas[id]);
-    if (venden.length) todo.push(nuevo('h3', '', 'Para decorar'), ...venden.map((id: IdCosa) => this.fila(miniatura(id), COSAS[id].nombre, COSAS[id].dice, { texto: 'Comprar', precio: COSAS[id].precio, hacer: () => this.comprar(() => m.comprarCosa(id), esMascota(id) ? 'Ya anda suelto por la finca. Tócalo para consentirlo' : 'Arrástralo para moverlo', id) })));
+    if (venden.length) todo.push(nuevo('h3', '', 'Para decorar'), ...venden.map((id: IdCosa) => this.fila(miniatura(id), COSAS[id].nombre, COSAS[id].dice, { texto: 'Comprar', precio: COSAS[id].precio, hacer: () => this.comprar(() => m.comprarCosa(id), id === 'gato' ? 'Ya vive adentro: búscalo por los cuartos' : esMascota(id) ? 'Ya anda suelto por toda la casa. Tócalo para consentirlo' : 'Arrástralo para moverlo', id) })));
     const muestras = nuevo('div', 'acabados');
     pinturasDe(m.mapa.region).forEach((t, i) => {
       const puesto = casa.pintura === i, tiene = !i || casa.tiene.includes(i), vale = PRECIO_PINTURA[i]!, b = nuevo('button');

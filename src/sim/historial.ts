@@ -2,11 +2,11 @@ import type { Filtro, Pista, Inventario } from '../data/catalogo';
 import { copiar, type Campo, type Siembra } from './campos';
 import type { Dir } from './direcciones';
 import type { Plano } from './planos';
-import type { Carga, Banda, Giro, Bodega, Maquina, Brazo, Entidad, Mundo } from './mundo';
+import type { Carga, Banda, Giro, Bodega, Maquina, Muelle, Brazo, Entidad, Mundo } from './mundo';
 
 export type Accion =
   | { clase: 'alta' | 'baja'; e: Entidad }
-  | { clase: 'giro'; e: Banda | Brazo; antes: Dir; despues: Dir }
+  | { clase: 'giro'; e: Banda | Brazo | Muelle; antes: Dir; despues: Dir }
   | { clase: 'filtro'; e: Banda | Brazo | Bodega | Maquina; antes: Filtro | null; despues: Filtro | null }
   | { clase: 'primero'; e: Banda; antes: Giro | null; despues: Giro | null }
   | { clase: 'aparta'; e: Banda; antes: Giro; despues: Giro }

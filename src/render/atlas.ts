@@ -41,6 +41,7 @@ export class Atlas {
     this.tapas(); this.pasos(); this.lote('lote', ['#6d1414', '#d9352b', '#ff9d86'], ['#1c4a26', '#2c6a34', '#38803d', '#4b9848']); this.lote('loteCaturra', ['#8a5208', '#ffb52e', '#fff0b0'], ['#1c4a26', '#2c6a34', '#38803d', '#4b9848']); this.lote('loteSl28', ['#3a0d3f', '#8a35a0', '#dfa8ec'], ['#1c4a26', '#2c6a34', '#38803d', '#4b9848']); this.lote('loteGeisha', ['#7a1450', '#ec5aa8', '#ffd0ea'], ['#274a3a', '#5a7a3a', '#7d9a48', '#a0b45c']); this.roya(); this.bodega(); this.objetos(); this.selectos(); this.variedades(); this.matas(); this.gente(); this.finca(); this.maquinas(); this.arboles(); this.extras();
     this.fuente.update();
     this.hoja(2048); this.evoluciones(); this.brazo(); this.fuente.update();
+    this.hoja(1024); this.moviles(); this.fuente.update();
   }
 
   /** Empieza una hoja nueva: lo que sigue se dibuja ahí. */
@@ -437,6 +438,13 @@ export class Atlas {
       if (d.brilla) this.agregar(`brilla-${tipo}${s}`, L, L, (g) => d.brilla!(g, n));
       if (d.lleno) this.agregar(`dentro-${tipo}${s}`, L, L, (g) => d.lleno!(g, n));
     }
+  }
+
+  /** Las piezas que van y vienen, cada una recortada en su cuadro. */
+  private moviles() {
+    for (const [tipo, d] of Object.entries(DISENOS) as [TipoEdificio, Diseno][]) for (const n of [0, 1, 2]) d.mueve?.(n).forEach((m, k) => {
+      if (!m.muestra) this.agregar(`mueve-${tipo}-${n}-${k}`, m.ancho, m.alto, (g) => { g.translate(-m.x, -m.y); m.dibuja(g); });
+    });
   }
 
   private maquinas() {

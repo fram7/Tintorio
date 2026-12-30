@@ -2,6 +2,20 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.6.0', fecha: '30 de diciembre de 2026', titulo: 'Más fácil de jugar', cambios: [
+    ['El menú sigue el camino del café', 'Las pestañas ahora son Campo, Lavado, Honey, Natural y Vender, con las máquinas en el orden en que se usan. Bandas, brazos, divisores y bodega están en Conectar.'],
+    ['Cada cosa en su botón', 'Mejoras, Mapa, Guía, Controles y Ajustes ya no comparten ventana.'],
+    ['Controles claros', 'En computador salen las teclas; en celular, los dedos. Con Q y E cambias de pestaña, y el clic derecho quita una pieza.'],
+    ['Escoger producto', 'Filtros, ganchos y bodega muestran los productos por familias, sin listas largas.'],
+    ['Pon las piezas ya mejoradas', 'Clic derecho sobre una pieza del menú, o deja el dedo encima, y escoge con qué nivel sale. Desde el Cauca, hasta el nivel que permita la finca.'],
+    ['La Tienda trae más al subirla', 'D1 vende naranja y abono; Olímpica suma maracuyá y abono premium; Carulla, lulo y fertilizante. Su letrero muestra lo que está comprando.'],
+    ['La casa crece por dentro', 'Al ampliarla se abren cuartos: el corredor y el taller, después la sala y la alcoba, y al final el patio.'],
+    ['Gira el Despacho', 'El burro puede salir por el lado que quieras.'],
+    ['Las máquinas se mueven', 'La zaranda se sacude, la cosedora cose, las bolsas avanzan, el tostador echa humo y las lombrices trabajan.'],
+    ['La pesa dice la verdad', 'La del Recibo muestra los kilos que hay. Y quien no tiene puesto espera frente a su casa.'],
+    ['Música y sonidos', 'Un pasillo en guitarra y sonidos al construir y vender. El volumen está en Ajustes.'],
+    ['Tocayo y Tinto', 'El perro anda por toda la casa y contesta «guau». El gato no sale de adentro, y dice «miau».'],
+  ] },
   { version: '0.5.9', fecha: '30 de diciembre de 2026', titulo: 'Las bolsas en Producción', cambios: [
     ['Producción', 'El café empacado después de tostar ya sale en la lista, en kilo y de 250 g, con lo que sacas por minuto y lo que te pagan por cada paca.'],
     ['Nivel en la ficha', 'Al tocar una pieza, su nivel sale junto al nombre: Zaranda, Nivel 1.'],
