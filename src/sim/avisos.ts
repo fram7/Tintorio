@@ -1,4 +1,4 @@
-import { EDIFICIOS, MATA, ROYA, suma, transporteDe } from '../data/catalogo';
+import { EDIFICIOS, MATA, NOMBRE_OBJETO, ROYA, suma, transporteDe } from '../data/catalogo';
 import { camposCerca, cupoRecibo, maduras, type Campo } from './campos';
 import { empaca, esBanda, esBrazo, esMaquina, type Banda, type Brazo, type Entidad, type Mundo } from './mundo';
 
@@ -68,6 +68,8 @@ export class Avisos {
       if (esBrazo(e) || !madura(e)) continue;
       if (empaca(e) && !e.filtro && e.mezcla !== undefined && m.tick - e.mezcla < 1200) { lista.push(enCasilla(e, `A la ${EDIFICIOS[e.tipo].nombre.toLowerCase()} le llegan productos distintos: pon una para cada uno`)); continue; }
       if (e.tipo === 'cofermentador' && m.sinFruta(e) && e.estado === 'falta-insumo' && (e.entrada.cereza ?? 0) > 0) { lista.push(enCasilla(e, 'Al cofermentador le falta fruta: pídela en la Tienda y ponle un brazo')); continue; }
+      const de = esMaquina(e) && llena(e) ? m.llenaDe(e) : null;
+      if (de === 'pulpa' || de === 'cisco' || de === 'pasilla') { lista.push(enCasilla(e, `${nombre(e)} ${estan(e)} de ${NOMBRE_OBJETO[de].toLowerCase()}: ${de === 'pasilla' ? 'ensácala o tuéstala' : `${de === 'pulpa' ? 'llévala' : 'llévalo'} a una compostera`}`)); continue; }
       if (llena(e) && !salen.get(e)?.some((b) => b.exceso && b.fase !== 'soltar') && !culpaAjena(e)) lista.push(enCasilla(e, e.tipo === 'muelle' ? 'El Despacho no da abasto: pon otro al lado' : salen.has(e) ? `${nombre(e)} ${estan(e)}: lo que sigue no alcanza a recibir` : `${nombre(e)} ${estan(e)}: nadie ${les(e)} saca el café`));
       else if (e.tipo !== 'recibo' && (e.uso.eficiencia?.falta ?? 0) >= SIN_NADA && !entran.has(e)) lista.push(enCasilla(e, `A ${nombre(e).replace(/^./, (l) => l.toLowerCase())} no ${les(e)} llega nada: ponle un brazo`));
     }

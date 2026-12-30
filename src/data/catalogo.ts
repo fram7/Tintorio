@@ -59,7 +59,7 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   loteGeisha: { nombre: 'Lote de Geisha', corto: 'Geisha', descripcion: 'Rinde menos de la mitad y paga 4 veces más. Le da roya: mantenlo abonado.', lado: 3 },
   recibo: { nombre: 'Recibo', descripcion: 'Aquí pesan la cereza que cogen a mano. Trabajan 2 personas, y hasta 6 al mejorarlo.', lado: 2 },
   casa: { nombre: 'Casa de trabajadores', corto: 'Casa', descripcion: 'Viven 2 recolectores. Trabajan en el Recibo más cercano que tenga puesto.', lado: 2 },
-  despulpadora: { nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. La pulpa que nadie recoja se bota.', lado: 2 },
+  despulpadora: { nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
   tanque: { nombre: 'Tanque', descripcion: 'Fermenta la baba.', lado: 2 },
   lavadora: { nombre: 'Lavadora', descripcion: 'Lava la baba fermentada.', lado: 2 },
   marquesina: { nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },
@@ -67,11 +67,11 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   camas: { nombre: 'Camas africanas', corto: 'Camas', descripcion: 'El aire pasa por debajo de la malla: secan honey y natural un 30 % más rápido, y reciben la cereza del biorreactor.', lado: 3 },
   cofermentador: { nombre: 'Cofermentador', descripcion: 'Fermenta la cereza con una fruta de la Tienda: naranja, maracuyá o lulo, una a la vez. La fruta tapa la variedad: aprovecha el Castillo y guarda el fino.', lado: 2 },
   secadora: { nombre: 'Secadora mecánica', corto: 'Secadora', descripcion: 'Seca con aire tibio: el cofermentado, y también el lavado y el anaeróbico en la mitad del tiempo.', lado: 3 },
-  compostera: { nombre: 'Compostera', descripcion: 'Convierte la pulpa en abono. Con cisco de la trilladora sale abono premium. Lo que sobre se empaca y se vende.', lado: 2 },
+  compostera: { nombre: 'Compostera', descripcion: 'Convierte la pulpa en abono. Con cisco de la trilladora sale abono premium; el cisco solo también sirve, pero rinde menos. Lo que sobre se empaca y se vende.', lado: 2 },
   ensacadora: { nombre: 'Ensacadora', descripcion: 'Empaca un producto a la vez: cereza, pergamino, café verde o el abono que sobre. Tócala para escogerlo.', lado: 2 },
   muelle: { nombre: 'Despacho', descripcion: 'Lleva los costales al pueblo y te paga. Tócalo para escoger a quién venderle, y gíralo para que el transporte salga por otro lado.', lado: 3, gira: true },
   tienda: { nombre: 'Tienda', descripcion: 'Trae del pueblo fruta y abonos, y los paga solo. Empieza comprando en D1; al mejorarla compra en Olímpica y luego en Carulla, que llegan más rápido y traen más productos.', lado: 2 },
-  trilladora: { nombre: 'Trilladora', descripcion: 'Le quita el cisco al café seco y deja café verde.', lado: 2 },
+  trilladora: { nombre: 'Trilladora', descripcion: 'Le quita el cisco al café seco y deja café verde. Llévate los dos: si uno se llena, para.', lado: 2 },
   zaranda: { nombre: 'Zaranda', descripcion: 'Escoge el café verde lavado por tamaño y aparta la pasilla. Con dos seguidas haces doble selección: sale supremo.', lado: 2 },
   escogida: { nombre: 'Mesa de escogida', corto: 'Escogida', descripcion: 'Escogen el café verde a mano, grano por grano. Deja selecto el honey, el natural y el anaeróbico, y pasa el excelso a supremo.', lado: 2 },
   tostador: { nombre: 'Tostador', descripcion: 'Tuesta el supremo, los selectos (honey, natural y anaeróbico) y el cofermentado. La pasilla sale como café corriente.', lado: 2 },
@@ -202,6 +202,8 @@ const RECETAS_BASE: Record<TipoMaquina, readonly Receta[]> = {
   ],
   compostera: [
     { entra: { pulpa: 10, cisco: 2 }, sale: { abonoPremium: 4 }, ticks: 800 },
+    // Donde solo se hace natural no hay pulpa: el cisco también se composta solo, pero rinde menos.
+    { entra: { cisco: 10 }, sale: { abono: 2 }, ticks: 800 },
     { entra: { pulpa: 10 }, sale: { abono: 4 }, ticks: 800 },
   ],
   // La cáscara seca del natural pesa más: deja menos café y más cisco.

@@ -2,7 +2,7 @@ import type { TipoEdificio } from '../data/catalogo';
 import type { Dir } from './direcciones';
 import { MEJORAS } from '../data/mejoras';
 import { Mapa, Suelo } from './mapa';
-import { esBrazo, Mundo, esBanda } from './mundo';
+import { esBrazo, Mundo, esBanda, type Brazo } from './mundo';
 
 /** Circuitos llenos de café para medir rendimiento: más de 5.000 objetos en movimiento. */
 export function escenarioCarga(m: Mundo) {
@@ -58,8 +58,9 @@ export function escenarioLinea(): Mundo {
   banda(46, 60, 6);
   for (const x of [49, 53, 57]) { p('marquesina', x, 8); p('brazo', x + 1, 7, 1); p('brazo', x + 1, 11, 1); }
   banda(50, 62, 12); p('brazo', 63, 12, 0); p('bodega', 64, 12);
-  // Exportación: el cisco se queda en la segunda bodega.
+  // Exportación: el cisco sale aparte, para que no tranque la trilladora.
   p('brazo', 66, 12, 0); p('trilladora', 67, 12); p('brazo', 69, 12, 0); p('bodega', 70, 12);
+  m.filtrar(p('gancho', 67, 14, 1) as Brazo, 'cisco'); p('bodega', 67, 15);
   p('brazo', 72, 12, 0); p('ensacadora', 73, 12); p('brazo', 75, 12, 0); p('muelle', 76, 12);
   m.gratis = false;
   for (const e of [...m.bandas, ...m.brazos]) if (e.tipo === 'banda' || esBrazo(e)) e.nivel.paso = 1;

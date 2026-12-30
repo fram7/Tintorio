@@ -86,15 +86,23 @@ describe('modo historia', () => {
     for (const t of Object.keys(PRECIO)) expect(s.has(t), t).toBe(true);
     expect(aprendido(huila)).toHaveLength(11); expect(aprendido(sierra)).toHaveLength(16); expect(RECIBO.minimo).toBeGreaterThan(0); expect(EDIFICIOS.camas).toBeDefined();
   });
-  it('la pulpa y el cisco que nadie recoge no paran la máquina', () => {
-    const m = new Mundo(Mapa.de('huila')); m.gratis = true;
-    for (const [t, y, da] of [['despulpadora', 76, 'baba'], ['trilladora', 80, 'verde']] as const) {
-      const e = m.construir(t, 40, y) as Maquina, entra = t === 'trilladora' ? 'seco' : 'cereza'; let n = 0;
-      for (let i = 0; i < 12000; i++) { e.entrada[entra] = 20; n += e.salida[da] ?? 0; e.salida[da] = 0; m.paso(); }
-      expect(n, t).toBeGreaterThan(60); expect(e.estado).toBe('trabajando');
-      for (let i = 0; i < 6000; i++) { e.entrada[entra] = 20; m.paso(); }
-      expect(e.estado, 'el café sí la para').toBe('salida-llena');
+  it('si cualquiera de sus salidas se llena, la máquina para', () => {
+    for (const [t, entra, cafe, resto] of [['despulpadora', 'cereza', 'baba', 'pulpa'], ['trilladora', 'seco', 'verde', 'cisco'], ['zaranda', 'verde', 'excelso', 'pasilla']] as const) for (const [saca, queda] of [[cafe, resto], [resto, cafe]] as const) {
+      const m = new Mundo(Mapa.de('huila')); m.gratis = true; const e = m.construir(t, 40, 76) as Maquina;
+      for (let i = 0; i < 6000; i++) { e.entrada[entra] = 20; e.salida[saca] = 0; m.paso(); }
+      expect([e.estado, m.llenaDe(e)], `${t}: sale ${saca}`).toEqual(['salida-llena', queda]);
+      e.salida[queda] = 0; m.paso(); expect(e.estado).toBe('trabajando');
     }
+  });
+  it('antes de tener la compostera, la pulpa se bota y no tranca la primera línea', () => {
+    const m = nueva(valle); m.monedas = 999; const e = m.construir('despulpadora', 33, 45) as Maquina, saca = () => { for (let i = 0; i < 6000; i++) { e.entrada.cereza = 20; e.salida.baba = 0; m.paso(); } };
+    saca(); expect([e.estado, m.llenaDe(e)]).toEqual(['trabajando', null]);
+    expect(m.comprar('abono')).toBe(true); saca(); expect([e.estado, m.llenaDe(e)]).toEqual(['salida-llena', 'pulpa']);
+  });
+  it('la compostera recibe cisco solo, y con pulpa hace premium', () => {
+    const m = new Mundo(Mapa.de('huila')); m.gratis = true; const c = m.construir('compostera', 40, 76) as Maquina;
+    c.entrada.cisco = 10; for (let i = 0; i < 900; i++) m.paso(); expect(c.salida).toEqual({ abono: 2 });
+    c.entrada.cisco = 10; c.entrada.pulpa = 10; for (let i = 0; i < 100; i++) m.paso(); expect(c.receta.sale).toEqual({ abonoPremium: 4 });
   });
   it('en el Valle la plata inicial solo alcanza para el cafetal pequeño', () => {
     const m = nueva(valle), [chico, grande] = m.campos as [typeof m.campos[0], typeof m.campos[0]];

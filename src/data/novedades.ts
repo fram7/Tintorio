@@ -2,6 +2,12 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.6.2', fecha: '30 de diciembre de 2026', titulo: 'De un vistazo', cambios: [
+    ['Fichas que se entienden de un vistazo', 'Al tocar un edificio ves lo que entra y lo que sale como depósitos que se llenan, con la eficiencia en el centro. Lo que falta sale punteado y lo que tranca, en rojo.'],
+    ['Todo necesita salida', 'Si a una máquina se le llena la pulpa, el cisco o la pasilla, para hasta que los saques. La ficha dice qué la tiene parada, y la compostera ahora también recibe cisco solo.'],
+    ['Conectar va de primero', 'Bandas, brazos y divisores son lo que más se usa: ahora abren el menú.'],
+    ['La ficha del filtro se ve completa', 'En computador es más ancha: las variedades y los productos ya no quedan cortados.'],
+  ] },
   { version: '0.6.1', fecha: '30 de diciembre de 2026', titulo: 'Porro, cumbia y gallinas', cambios: [
     ['Cinco canciones', 'Porro, cumbia, paseo vallenato, currulao y pasillo, que se van turnando. En Ajustes ves cuál suena y puedes pasar a otra.'],
     ['Los animales contestan', 'Toca las gallinas, las vacas y los peces.'],

@@ -255,12 +255,13 @@ describe('ventas', () => {
     const b = m.construir('bodega', 6, 0) as Bodega;
     m.construir('brazo', 8, 0, 0); m.construir('ensacadora', 9, 0); m.construir('brazo', 11, 0, 0);
     const d = m.construir('muelle', 12, 0) as Muelle;
+    m.filtrar(m.construir('gancho', 3, 2, 1) as Brazo, 'cisco'); const sobras = m.construir('bodega', 3, 3) as Bodega; // Sin esto, el cisco para la trilladora.
     m.paso();
     correr(m, 20 * 60 * 16);
     expect(m.producido.verde).toBe(300); expect(m.producido.cisco).toBe(100);
     expect(m.producido.costalVerde).toBe(8); expect(m.vendido).toEqual({ costalVerde: 8 });
     expect(m.monedas).toBe(2400); expect(d.total).toBe(0);
-    expect(b.contenido.cisco).toBeUndefined(); expect(b.total).toBe(0); // La bodega se quedó con el verde y el cisco se botó.
+    expect(b.contenido.cisco).toBeUndefined(); expect(b.total).toBe(0); expect(sobras.contenido).toEqual({ cisco: 100 });
   });
 
   it('la bodega cuenta los costales por su peso y se detiene al llenarse', () => {

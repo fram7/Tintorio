@@ -158,7 +158,7 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Teclas:** `Q` y `E` cambian de pestaña del menú, `H` abre los controles, `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el botón «Controles» (`src/data/controles.ts`): con ratón muestra teclas; con los dedos, gestos.
 
 ## Menú y ventanas
-- **Pestañas:** Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café y la bodega; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
+- **Pestañas:** Conectar va de primero por ser lo más usado, aunque la finca abre en Campo. Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café y la bodega; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
 - **Ventanas:** Mejoras (al tocar la plata), Mapa, Guía, Controles y Ajustes tienen cada una su botón. En el celular están en ☰.
 - **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
 
@@ -223,7 +223,9 @@ La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desblo
 
 **Cofermentado sencillo.** El cofermentador recibe una sola fruta a la vez y la muestra en la olla; cambia a otra cuando no le alcanza para una tanda más y lleva 10 segundos sin recibirla (el resto se bota). Sin fruta sale un aviso. La fruta (naranja, maracuyá o lulo) se escoge tocando el cofermentador o la Tienda. Tenía además flotador y choque térmico, y pagaba más que todos; se simplificó y abarató porque en la vida real suele hacerse con café corriente. **La variedad casi no se paga** (`PAGA_COFER`): Caturra +4 %, SL28 +8 % y Geisha +12 %, y ningún comprador la premia ni la castiga; la fruta la tapa.
 
-La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. Lo que nadie recoja se botan: la máquina no se detiene por ellos. Aprovecharlos en abono es ganancia, no obligación.
+La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. **La ficha de cada edificio** muestra depósitos: a la izquierda lo que entra, en el centro la eficiencia y a la derecha lo que sale. Verde es lo que hay, amarillo casi lleno, rojo lo que tiene parado al edificio y punteado lo que le falta. Está en `src/ui/depositos.ts`.
+
+**Si cualquiera de las salidas de una máquina se llena, la máquina para**, también con pulpa, cisco o pasilla; la ficha y el aviso dicen cuál. Solo mientras no se tenga la compostera (al empezar el Valle) la pulpa se bota sola. El cisco también se composta sin pulpa (10 kg dan 2 de abono), para las fincas que solo hacen natural.
 
 ## Transporte y empaque
 - Las bandas tienen **un solo carril**. Se probaron dos, como en Factorio, y se quitaron porque complicaban el juego.

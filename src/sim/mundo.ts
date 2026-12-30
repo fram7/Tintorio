@@ -101,7 +101,7 @@ export interface Recibo extends Base { tipo: 'recibo'; salida: Inventario; estad
 /** Pasos sin que llegue más de lo mismo para que la ensacadora pase a otro producto. */
 export const ESPERA_CAMBIO = 200;
 /** Pulpa y cisco: si nadie los recoge, lo que no cabe se bota y la máquina sigue. */
-const sobra = (t: TipoObjeto) => t === 'pulpa' || t === 'cisco' || t === 'pasilla';
+const sobra = (t: TipoObjeto) => t === 'pulpa' || t === 'cisco';
 export type Estado = 'trabajando' | 'falta-insumo' | 'salida-llena' | 'sin-lotes' | 'sin-gente';
 
 export interface Maquina extends Base {
@@ -1322,7 +1322,7 @@ export class Mundo {
     m.avance = -1;
     for (const t of Object.keys(receta.sale) as TipoObjeto[]) {
       m.salida[t] = (m.salida[t] ?? 0) + receta.sale[t]!;
-      if (sobra(t)) m.salida[t] = Math.min(m.salida[t]!, topesDe(m.tipo)[t]!);
+      if (this.seBota(t)) m.salida[t] = Math.min(m.salida[t]!, topesDe(m.tipo)[t]!);
       this.contar(t, receta.sale[t]!);
       if (esEmpaque(m.tipo)) { const c = (this.empacados[t] ??= { n: 0, suma: 0 }); c.n += receta.sale[t]!; c.suma += receta.sale[t]! * empacadoDe(m); }
     }
@@ -1340,10 +1340,25 @@ export class Mundo {
     return traba;
   }
 
+  /** Mientras no hay compostera, la pulpa y el cisco no tienen a dónde ir: se botan. Después, como todo, llenos paran la máquina. */
+  private seBota(t: TipoObjeto) { return sobra(t) && !this.gratis && !this.mejoras.has('abono'); }
+
+  /** El producto que tiene parada a una máquina: el que ya no cabe a la salida. */
+  llenaDe(m: Maquina): TipoObjeto | null {
+    if (m.estado !== 'salida-llena') return null;
+    const topes = topesDe(m.tipo);
+    for (const r of RECETAS[m.tipo]) if (this.puedeEmpezar(m, r) === 'salida-llena') {
+      let hay = true, t: TipoObjeto; for (t in r.entra) if ((m.entrada[t] ?? 0) < r.entra[t]!) hay = false;
+      if (hay) for (t in r.sale) if (!this.seBota(t) && (m.salida[t] ?? 0) + r.sale[t]! > topes[t]!) return t;
+    }
+    let t: TipoObjeto; for (t in m.salida) if (!this.seBota(t) && topes[t] && m.salida[t]! >= topes[t]! - 1) return t;
+    return null;
+  }
+
   private puedeEmpezar(m: Maquina, receta: Receta): Estado {
     const topes = topesDe(m.tipo);
     let t: TipoObjeto;
-    for (t in receta.sale) if (!sobra(t) && (m.salida[t] ?? 0) + receta.sale[t]! > topes[t]!) return 'salida-llena';
+    for (t in receta.sale) if (!this.seBota(t) && (m.salida[t] ?? 0) + receta.sale[t]! > topes[t]!) return 'salida-llena';
     for (t in receta.entra) if ((m.entrada[t] ?? 0) < receta.entra[t]!) return 'falta-insumo';
     return 'trabajando';
   }

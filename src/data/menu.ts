@@ -15,13 +15,14 @@ export interface FichaGrupo {
   mejoras?: readonly IdMejora[];
 }
 export const GRUPOS: Record<Grupo, FichaGrupo> = {
+  // Conectar va de primero: es lo que más se usa. Las demás siguen el camino del café.
+  mover: { nombre: 'Conectar', icono: 'banda', piezas: ['banda', 'brazo', 'largo', 'gancho', 'ganchoLargo', 'divisor', 'filtro', 'subterraneo', 'puente', 'garrucha', 'bodega'] },
   campo: { nombre: 'Campo', icono: 'cereza', piezas: ['lote', 'loteCaturra', 'loteSl28', 'loteGeisha', 'recibo', 'casa', 'compostera', 'tienda'] },
   lavado: { nombre: 'Lavado', icono: 'seco', piezas: ['despulpadora', 'tanque', 'lavadora', 'marquesina', 'secadora'], siguen: ['despulpadora', 'tanque', 'lavadora'] },
   honey: { nombre: 'Honey', icono: 'secoHoney', piezas: ['despulpadora', 'marquesina', 'camas'], siguen: ['despulpadora'], mejoras: ['honey'] },
   natural: { nombre: 'Natural', icono: 'secoNatural', piezas: ['marquesina', 'biorreactor', 'camas', 'cofermentador', 'secadora'], siguen: ['biorreactor', 'cofermentador'], mejoras: ['natural', 'bio', 'cofer'] },
   // El Despacho va de primero: sin él no se vende, y en el celular la fila se desliza.
   vender: { nombre: 'Vender', icono: 'costalVerde', piezas: ['muelle', 'trilladora', 'zaranda', 'escogida', 'tostador', 'ensacadora', 'empacadora', 'dosificadora'] },
-  mover: { nombre: 'Conectar', icono: 'banda', piezas: ['banda', 'brazo', 'largo', 'gancho', 'ganchoLargo', 'divisor', 'filtro', 'subterraneo', 'puente', 'garrucha', 'bodega'] },
 };
 export const ORDEN = Object.keys(GRUPOS) as Grupo[];
 /** La primera pestaña donde sale una pieza. */

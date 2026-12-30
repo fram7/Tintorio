@@ -185,7 +185,7 @@ function rutas() {
     } s.append(t, ...g.rutas.map((h) => filaRuta(h, tope, detalle))); }
   const v = VARIEDADES[variedad];
   s.append(crear('p', 'nota', `${v.rinde < 1 ? `Ojo: la mata de ${v.nombre} da ${Math.round(v.rinde * 100)} kg por cada 100 de una de Castillo, así que juntar la cereza demora más. ` : ''}${variedad === 'geisha' ? 'Solo se abona con abono premium y fertilizante de la Tienda a la vez. ' : variedad === 'sl28' ? 'Solo recibe abono premium. ' : ''}El tiempo es el de una tanda por cada máquina${nivelRuta ? `, todas en nivel ${nivelRuta + 1}` : sube ? ', sin mejorar' : ''}.${nivelRuta ? ` La máquina que empaca, en este nivel, sube el pago un ${Math.round(empacadoDe({ nivel: { ritmo: nivelRuta } }) * 100)} %.` : ''}${tiene('secadora') ? ' El lavado y el anaeróbico también se pueden secar en la secadora, en la mitad del tiempo.' : ''}${tiene('camas') ? ' El honey y el natural también se secan en la marquesina, más despacio.' : ''}`));
-  const sobras = crear('header', 'proceso'); sobras.append(crear('h2', '', 'Lo que sobra también sirve'), crear('p', '', 'Si nadie recoge estos restos, la máquina los bota y sigue trabajando.'));
+  const sobras = crear('header', 'proceso'); sobras.append(crear('h2', '', 'Lo que sobra también sirve'), crear('p', '', 'Si uno de estos restos se llena, la máquina para: dale salida con un brazo.'));
   const fila = crear('div', 'sobras');
   for (const [de, m, a, dice] of [[['pulpa'], 'compostera', 'abono', 'Abono normal: el café da un 66 % más.'], [['pulpa', 'cisco'], 'compostera', 'abonoPremium', 'Las dos juntas en la misma compostera: 10 kg de pulpa con 2 de cisco. El café da más del doble. La Tienda en nivel 2 también lo vende, pero hacerlo sale gratis.'], [['pasilla'], 'tostador', 'corriente', 'La pasilla son los granos partidos o con defecto. Tostada sale el café corriente, el del tinto de tienda: se vende barato, pero no se bota.']] as const) { if (!tiene(m) || (a === 'abonoPremium' && !tiene('trilladora'))) continue; const d = crear('div', 'sobra'), texto = crear('p'); texto.append(crear('strong', '', `${de.map((x) => NOMBRE_OBJETO[x]).join(' + ').replace('+ C', '+ c')} → ${NOMBRE_OBJETO[a].toLowerCase()}`), crear('span', '', dice)); const de2 = crear('div', 'junta'); de2.append(...de.map((x) => atlas.icono(x, 64))); d.append(de2, lienzo(m, { ritmo: nivelRuta }, 80), atlas.icono(a, 64), texto); fila.append(d); }
   s.append(sobras, fila, detalle);
@@ -196,7 +196,7 @@ function edificios() {
   const s = crear('section', 'edificios'), sube = NIVELES[finca]!.piezas;
   s.append(crear('p', 'nota', sube ? `Toca una pieza ya puesta para mejorarla${sube < 2 ? ', hasta el nivel 2 en esta finca' : ''}. Cada nivel se compra aparte, se nota en el dibujo y se devuelve completo si la quitas. Para ponerla ya mejorada, clic derecho en el menú o deja el dedo encima.` : 'Lo que puedes construir en esta finca. Todo lo que quites se devuelve completo.'));
   const tipos = (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => !(t in SIEMBRA) && tiene(t));
-  for (const g of ORDEN) {
+  for (const g of [...ORDEN.filter((x) => x !== 'mover'), 'mover'] as const) { // En la guía, primero el café.
     if (!tipos.some((x) => grupoDe(x) === g)) continue;
     s.append(crear('h2', '', GRUPOS[g].nombre));
     const suben = crear('div', 'suben'), fijas = crear('div', 'fijas');
