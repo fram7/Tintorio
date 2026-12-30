@@ -296,7 +296,7 @@ export class Controles {
 
   /** Tocar el terreno vacío, o lo mismo otra vez, cierra la información. */
   private seleccionar(c: Punto) {
-    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py); if (this.vista.mascotaEn(q.x, q.y)) { this.vista.ladrar(); return sonar('guau'); } }
+    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), a = this.vista.animalEn(q.x, q.y); if (a) { this.vista.contestar(a); return sonar(({ perro: 'guau', gato: 'miau', vaca: 'muu', gallina: 'coco', pez: 'glu' } as const)[a.tipo]); } }
     if (this.enCasa(c)) { this.cerrarInfo(); return this.interfaz.abrirFinca(); }
     const dibujada = !this.girable && this.mundo.planos.en(c.x, c.y);
     if (dibujada) {

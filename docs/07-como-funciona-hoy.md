@@ -163,7 +163,7 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
 
 ## Sonido
-Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y un pasillo en guitarra. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
+Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y la música. Son cinco canciones propias que rotan (`src/musica.ts`): porro, cumbia, paseo vallenato, currulao y pasillo; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
 - La historia usa tres mapas propios (abajo). El **juego libre** conserva las fincas de antes: Huila (160 × 160, 12 campos de 24 a 98 matas, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`, solo aparece si ya se jugó). Se viaja desde Mejoras → Viajar.
@@ -221,7 +221,7 @@ El fertilizante se compra en la Tienda en nivel 3 (10 por kilo) y llega con un b
 
 La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desbloquean con monedas; antes de eso no se los recibe. Las **camas africanas** secan honey y natural un 30 % más rápido que la marquesina y son las únicas que reciben la cereza del biorreactor.
 
-**Cofermentado sencillo.** La fruta (naranja, maracuyá o lulo) se escoge tocando el cofermentador o la Tienda. Tenía además flotador y choque térmico, y pagaba más que todos; se simplificó y abarató porque en la vida real suele hacerse con café corriente. **La variedad casi no se paga** (`PAGA_COFER`): Caturra +4 %, SL28 +8 % y Geisha +12 %, y ningún comprador la premia ni la castiga; la fruta la tapa.
+**Cofermentado sencillo.** El cofermentador recibe una sola fruta a la vez y la muestra en la olla; cambia a otra cuando no le alcanza para una tanda más y lleva 10 segundos sin recibirla (el resto se bota). Sin fruta sale un aviso. La fruta (naranja, maracuyá o lulo) se escoge tocando el cofermentador o la Tienda. Tenía además flotador y choque térmico, y pagaba más que todos; se simplificó y abarató porque en la vida real suele hacerse con café corriente. **La variedad casi no se paga** (`PAGA_COFER`): Caturra +4 %, SL28 +8 % y Geisha +12 %, y ningún comprador la premia ni la castiga; la fruta la tapa.
 
 La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. Lo que nadie recoja se botan: la máquina no se detiene por ellos. Aprovecharlos en abono es ganancia, no obligación.
 
@@ -348,7 +348,7 @@ Se abre tocándola en el mapa. Cada finca tiene la suya. Los datos están en `sr
 | Alcoba | Casa grande | Camarotes y luna |
 | Patio | Casona | Sombra |
 
-**Las mascotas.** El perro pasa por todos los cuartos abiertos, sale al patio y a la finca, y llega a donde uno esté. El gato cambia de cuarto, pero nunca sale. Al tocarlos contestan «¡Guau!» y «Miau».
+**Las mascotas.** El perro pasa por todos los cuartos abiertos, sale al patio y a la finca, y llega a donde uno esté. El gato vive afuera, en el patio y en la finca, y nunca entra. Al tocarlos contestan «¡Guau!» y «Miau».
 
 **Por fuera, con orgullo.** No cambia la producción: es para lucirla. Se amplía, se pinta y se decora.
 

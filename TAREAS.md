@@ -40,7 +40,12 @@ La regla de esta versión: alguien que nunca ha jugado algo parecido debe saber 
 
 ### 6. Sonido
 - [x] Efectos: poner, quitar, vender, desbloquear, gato y perro, con volumen y silencio en Ajustes
-- [x] Música: un pasillo en guitarra hecho por el juego, sin archivos ni licencias
+- [x] Música: cinco canciones en ritmos colombianos hechas por el juego, sin archivos ni licencias
+- [x] Los recuadros de la izquierda, del mismo ancho
+- [x] Apartado en la guía sobre quién lo hizo y la inspiración
+- [x] Sonido al tocar gallinas, vacas y peces
+- [x] El gato vive afuera, en el patio y en la finca: ya no entra a la casa
+- [x] El cofermentador: una sola fruta, visible en la olla, y avisa si falta
 - [?] Cambiarla o sumarle pistas de una librería libre, si la de ahora no gusta
 
 ### 7. Cierre de la versión

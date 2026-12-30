@@ -724,3 +724,6 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 .pedidos .falta { opacity: .62; } .pedidos .falta canvas { filter: grayscale(1); }
 .pedidos .cierra { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; }
 .pedidos strong { text-align: center; }
+.ajustes .cancion { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; font-size: 13px; } .ajustes .cancion small { font-weight: 700; color: var(--verde); }
+/* En computador, los cuatro recuadros de la izquierda van del mismo ancho. */
+@media (min-width: 761px) and (min-height: 501px) { .titulo, .monedas { width: 326px; } .monedas span:not(.entra) { margin-left: auto; } }

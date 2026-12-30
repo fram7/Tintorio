@@ -1,7 +1,7 @@
 import type { IdMejora } from '../data/mejoras';
 import { acomodar, COSAS, esMascota, MUESTRA_MEJORA, PRECIO_PINTURA, topeCasa, traerCasa, type CasaPrincipal, type IdPuesto } from '../data/casa';
 import { FINCA, type IdFinca } from '../data/finca';
-import { INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
+import { FRUTAS, INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
 import type { Dir } from '../sim/direcciones';
 import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
@@ -152,6 +152,8 @@ export function cargar(m: Mundo, texto: string): boolean {
     // Lo que se puso cuando era gratis vale como pagado, para poder reacomodar la finca sin perder plata.
     if (!d.precios) e.pagado = tipo === 'muelle' ? 0 : COSTO[tipo];
   }
+  // El cofermentador ahora tiene una sola fruta: queda la que más había.
+  for (const e of m.maquinas) if (e.tipo === 'cofermentador') { const suya = FRUTAS.reduce((a, b) => ((e.entrada[b] ?? 0) > (e.entrada[a] ?? 0) ? b : a)); for (const f of FRUTAS) if (f !== suya) delete e.entrada[f]; }
   // Antes una sola tienda vendía de todo: la que pide algo de una cadena mejor queda en esa, de regalo.
   for (const t of m.tiendas) if (t.pide && !surte(t, t.pide)) t.nivel.ritmo = INSUMOS[t.pide].nivel;
   m.reenlazar();

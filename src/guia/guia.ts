@@ -92,7 +92,7 @@ const columnas = () => `64px ${visibles.map((e) => (e === 5 ? 'minmax(0, 1.75fr)
 /** Lo que se va en fruta por cada 100 kg de cereza. */
 const enFruta = (h: Hecha) => { const k = h.tramos.findIndex((t) => t.maquina === 'cofermentador'), r = h.tramos[k]?.receta; return r ? 100 / r.entra.cereza! * r.entra[fruta]! * INSUMOS[fruta].precio : 0; };
 
-let variedad: Variedad = 'castillo', comprador: IdComprador | 'mejor' = 'mejor', abiertaEn: 'rutas' | 'edificios' | 'casa' | 'novedades' = location.hash === '#edificios' ? 'edificios' : location.hash === '#novedades' ? 'novedades' : location.hash === '#casa' ? 'casa' : 'rutas';
+let variedad: Variedad = 'castillo', comprador: IdComprador | 'mejor' = 'mejor', abiertaEn: 'rutas' | 'edificios' | 'casa' | 'novedades' | 'autor' = location.hash === '#autor' ? 'autor' : location.hash === '#edificios' ? 'edificios' : location.hash === '#novedades' ? 'novedades' : location.hash === '#casa' ? 'casa' : 'rutas';
 const paga = (h: Hecha) => {
   const t = deVariedad(h.costal, variedad) as TipoCostal;
   const quien = comprador === 'mejor' ? compradores().reduce((a, b) => (precioCon(b, t) > precioCon(a, t) ? b : a)) : comprador;
@@ -244,7 +244,7 @@ function laCasa() {
   const nace = (id: IdCosa) => ('solo' in COSAS[id] ? ` · solo ${n.donde}` : COSAS[id].desde ? ` · desde ${NIVELES[COSAS[id].desde]!.donde.replace('en ', '')}` : '');
   cosas.append(...cosasPara(n).filter((id) => !esMascota(id)).map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`))); s.append(cosas);
   if (sueltas.length) {
-    bloque('Las mascotas', 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato no sale de adentro. Tócalos: contestan.');
+    bloque('Las mascotas', 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato vive afuera. Tócalos: contestan.');
     const m = crear('div', 'cosas'); m.append(...sueltas.map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`, 'mascotas'))); s.append(m);
   }
 
@@ -281,6 +281,24 @@ function novedades() {
   return s;
 }
 
+/** Quién hizo el juego y de dónde salió la idea. */
+function autor() {
+  const s = crear('section', 'novedades autor'), a = crear('article', 'pieza'), cab = crear('header'), firma = crear('p', 'firma', 'Francisco Martínez');
+  cab.append(atlas.icono('cereza', 56), crear('h2', '', 'Hola, soy Francisco Martínez'));
+  a.append(cab, crear('p', '', 'Me encanta Factorio, y quería un juego así pero que se sintiera de acá: con café, montaña, quebradas y una finca que deja el abuelo. De ahí salió Tintorio.'),
+    crear('p', '', 'Lo hice para que lo disfrute quien ya es fan de estos juegos, y también quien nunca ha jugado uno.'), firma);
+  const i = crear('article', 'pieza'), lista = crear('ul'); i.append(crear('h2', '', 'De dónde viene la inspiración'), lista);
+  for (const [que, dice] of [
+    ['El café de Colombia', 'Lavado, honey, natural, con fruta: cada camino de la cereza a la taza es una línea de máquinas distinta.'],
+    ['Las regiones', 'Valle, Cauca, Huila y Sierra Nevada, cada una con su terreno, su casa y su manera de hacer café.'],
+    ['Factorio', 'Las bandas, los brazos, los filtros y ese gusto de ver que todo anda solo.'],
+    ['Satisfactory', 'Saber de un vistazo si una máquina está dando todo lo que puede.'],
+    ['Oxygen Not Included', 'Fijar en la pantalla solo lo que uno quiere vigilar.'],
+    ['La música de acá', 'Porro, cumbia, paseo vallenato, currulao y pasillo, con canciones hechas para el juego.'],
+  ] as const) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
+  s.append(a, i); return s;
+}
+
 const cerrar = () => parent.postMessage('cerrar-guia', location.origin);
 if (dentro) addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
 
@@ -288,7 +306,7 @@ function pintar() {
   const cab = crear('header', 'portada'), textos = crear('div'), pestanas = crear('nav');
   const titulo = crear('h1', '', 'Guía del café '); titulo.append(crear('small', '', `v${version}`));
   textos.append(titulo, crear('p', '', 'De la mata al costal: por dónde pasa cada café, cuánto se demora y cuánto paga.'));
-  for (const [id, nombre] of [['rutas', 'Rutas del café'], ['edificios', 'Piezas y niveles'], ['casa', 'La casa'], ['novedades', 'Novedades']] as const) { const b = crear('button', '', nombre); b.setAttribute('aria-pressed', String(abiertaEn === id)); b.onclick = () => { abiertaEn = id; history.replaceState(null, '', `#${id}`); pintar(); scrollTo(0, 0); }; pestanas.append(b); }
+  for (const [id, nombre] of [['rutas', 'Rutas del café'], ['edificios', 'Piezas y niveles'], ['casa', 'La casa'], ['novedades', 'Novedades'], ['autor', 'Quién lo hizo']] as const) { const b = crear('button', '', nombre); b.setAttribute('aria-pressed', String(abiertaEn === id)); b.onclick = () => { abiertaEn = id; history.replaceState(null, '', `#${id}`); pintar(); scrollTo(0, 0); }; pestanas.append(b); }
   const volver = crear('a', '', 'Volver al juego'); volver.href = './'; pestanas.append(volver);
   if (dentro) volver.className = 'fija';
   if (dentro) volver.onclick = (e) => { e.preventDefault(); cerrar(); };
@@ -296,6 +314,6 @@ function pintar() {
   const donde = crear('div', 'fincas'), sigue = NIVELES[ABIERTAS.length];
   if (ABIERTAS.length > 1) donde.append(botones('Hasta', ABIERTAS.map((n) => [n.id, n.nombre] as const), () => NIVELES[finca]!.id, (id) => { finca = NIVELES.findIndex((n) => n.id === id); nivelRuta = Math.min(nivelRuta, NIVELES[finca]!.piezas); if (!variedades().includes(variedad)) variedad = 'castillo'; if (comprador !== 'mejor' && !compradores().includes(comprador)) comprador = 'mejor'; }));
   if (sigue) donde.append(crear('p', '', `La guía crece contigo: al llegar ${sigue.donde.replace('en el', 'al').replace('en la', 'a la')} aparece más.`));
-  raiz.replaceChildren(cab, ...(abiertaEn === 'novedades' ? [novedades()] : [donde]), ...(abiertaEn === 'novedades' ? [] : [abiertaEn === 'rutas' ? rutas() : abiertaEn === 'casa' ? laCasa() : edificios()]));
+  raiz.replaceChildren(cab, ...(abiertaEn === 'novedades' ? [novedades()] : abiertaEn === 'autor' ? [autor()] : [donde]), ...(abiertaEn === 'novedades' || abiertaEn === 'autor' ? [] : [abiertaEn === 'rutas' ? rutas() : abiertaEn === 'casa' ? laCasa() : edificios()]));
 }
 pintar();

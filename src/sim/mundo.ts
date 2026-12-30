@@ -1,6 +1,6 @@
 import { abonoMaximo, areaDe, copiar, costoFumigar, cupoRecibo, crearCampo, matasNuevas, moverCampo, moverRecibo, nuevoRecolector, vacio, type Campo, type Recolector, type Siembra } from './campos';
 import { suma,
-  abonar, esAbono, esEmpaque, esTipoBrazo, CABLE, ALCANCE, alcanceDe, POZO, BRAZO, EDIFICIOS, LOTE, MUELLE, transporteDe, empacadoDe, RECETAS, TANDAS, PRECIO, COMPRADORES, precioCon, todoEn, surte, type IdComprador, type Insumo, pagoPedido, ticksPedido, TIENDA, giroDe, velocidadDe, esTramo, entradasDe, esCostal, FINAS, REGALO, SEMILLA, COSTO, GRATIS, GRATIS_LUEGO, precioHasta, precioNivel, valorDe, type Niveles, type Pista, type Variedad, ROYA, SIEMBRA, VARIEDADES, deVariedad, franja, pasaFiltro, pesoDe, topesDe, type Filtro, type TipoBase, type TipoLote,
+  abonar, esAbono, esEmpaque, esTipoBrazo, CABLE, ALCANCE, alcanceDe, POZO, BRAZO, EDIFICIOS, LOTE, MUELLE, transporteDe, empacadoDe, RECETAS, TANDAS, PRECIO, COMPRADORES, precioCon, todoEn, surte, FRUTAS, esFruta, type Fruta, type IdComprador, type Insumo, pagoPedido, ticksPedido, TIENDA, giroDe, velocidadDe, esTramo, entradasDe, esCostal, FINAS, REGALO, SEMILLA, COSTO, GRATIS, GRATIS_LUEGO, precioHasta, precioNivel, valorDe, type Niveles, type Pista, type Variedad, ROYA, SIEMBRA, VARIEDADES, deVariedad, franja, pasaFiltro, pesoDe, topesDe, type Filtro, type TipoBase, type TipoLote,
   type Inventario, type Receta, type TipoBanda, type TipoBrazo, type TipoCostal, type TipoEdificio, type TipoMaquina, type TipoObjeto,
 } from '../data/catalogo';
 import { abierto, casaNueva, cosasPara, esMascota, COSAS, cuartoDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, sitioLibre, TAMANOS, topeCasa, type CasaPrincipal, type Hito, type IdCosa, type IdPuesto } from '../data/casa';
@@ -658,6 +658,15 @@ export class Mundo {
     return true;
   }
 
+  /** La fruta que hay en el cofermentador; si una partida vieja quedó con varias, la que más tiene. */
+  private frutaEn(m: Maquina): Fruta | null { let mejor: Fruta | null = null; for (const f of FRUTAS) if ((m.entrada[f] ?? 0) > (mejor ? m.entrada[mejor]! : 0)) mejor = f; return mejor; }
+  /** La que se ve en la olla: la que está fermentando o la que ya llegó. */
+  frutaDe(m: Maquina): Fruta | null { return (m.avance >= 0 && FRUTAS.find((f) => m.receta.entra[f])) || this.frutaEn(m); }
+  /** Le falta fruta para la tanda que sigue. */
+  sinFruta(m: Maquina) { const f = this.frutaEn(m); return m.tipo === 'cofermentador' && m.avance < 0 && (!f || m.entrada[f]! < entradasDe(m.tipo)[f]!); }
+  /** Una sola a la vez: cambia cuando no le alcanza para otra tanda y hace rato no le llega más. */
+  private cabeFruta(m: Maquina, t: Fruta) { const f = this.frutaEn(m); return !f || f === t || (this.sinFruta(m) && this.tick - (m.llego ?? 0) >= ESPERA_CAMBIO); }
+
   /** Lo que empaca una ensacadora: lo escogido o lo que tiene entre manos. */
   empacaDe(m: Maquina): Filtro | null { return m.filtro ?? m.empaca ?? null; }
   /** Si puede pasar a otro producto: no le alcanza para otro costal y hace rato no le llega más. El resto queda guardado para cuando vuelva. */
@@ -1244,6 +1253,7 @@ export class Mundo {
     if (e.tipo === 'muelle') return esCostal(tipo) && precioCon(e.comprador, tipo) > 0 && e.total < 2 * transporteDe(e).carga;
     if (esLote(e)) return esAbono(tipo) && VARIEDADES[SIEMBRA[e.tipo]].abonos.includes(tipo) && e[tipo] < LOTE.abonoMaximo;
     if (!esMaquina(e) || (!enMano && esEmpaque(e.tipo) && !this.empacaria(e, tipo))) return false;
+    if (esFruta(tipo) && e.tipo === 'cofermentador' && !this.cabeFruta(e, tipo)) return false;
     const pide = entradasDe(e.tipo)[tipo];
     if (!RECETAS[e.tipo].some((r) => r.entra[tipo] && this.sabe(r))) return false;
     return pide !== undefined && (e.entrada[tipo] ?? 0) < pide * TANDAS.entrada;
@@ -1266,6 +1276,7 @@ export class Mundo {
       e.historial[59]! += pesoDe(tipo);
     } else if (esMaquina(e)) {
       if (esEmpaque(e.tipo) && this.empacaria(e, tipo)) this.apartar(e, tipo);
+      if (esFruta(tipo) && e.tipo === 'cofermentador') { const f = this.frutaEn(e); if (f && f !== tipo) delete e.entrada[f]; e.llego = this.tick; }
       e.entrada[tipo] = (e.entrada[tipo] ?? 0) + 1;
     }
     return true;

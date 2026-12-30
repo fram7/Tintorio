@@ -506,6 +506,7 @@ export class Atlas {
     this.agregar('luz', 20, 20, (g) => { circulo(g, 10, 10, 9.5, '#14140f'); circulo(g, 10, 10, 6.8, '#fff'); });
     aviso('aviso-salida-llena', '#c77a12', (g) => { caja(g, 14, 15, 20, 18, 3, '#fff7de'); caja(g, 14, 20, 20, 3, 0, '#c77a12'); });
     aviso('aviso-roya', '#e07a1f', (g) => { g.fillStyle = '#eaf5c8'; g.beginPath(); g.moveTo(12, 34); g.bezierCurveTo(10, 14, 24, 10, 37, 11); g.bezierCurveTo(38, 27, 30, 38, 12, 34); g.fill(); for (const [x, y, r] of [[20, 27, 3.4], [28, 19, 3.8], [28, 29, 2.6]] as const) circulo(g, x, y, r, '#a34a0c'); });
+    aviso('aviso-sin-fruta', '#c8352b', (g) => { circulo(g, 24, 26, 10.5, '#fff7de'); circulo(g, 24, 26, 8, '#ff9d2e'); g.strokeStyle = '#fff0c4'; g.lineWidth = 1.6; for (let k = 0; k < 3; k++) { const a = k * TAU / 6 + 0.3; g.beginPath(); g.moveTo(24 - Math.cos(a) * 8, 26 - Math.sin(a) * 8); g.lineTo(24 + Math.cos(a) * 8, 26 + Math.sin(a) * 8); g.stroke(); } g.strokeStyle = '#fff7de'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(12, 38); g.lineTo(36, 13); g.stroke(); });
     aviso('aviso-sin-gente', '#c77a12', (g) => { circulo(g, 24, 18, 6, '#fff7de'); g.fillStyle = '#fff7de'; g.beginPath(); g.ellipse(24, 35, 10, 8.5, 0, Math.PI, TAU); g.fill(); });
     aviso('aviso-sin-lotes', '#c77a12', (g) => { g.strokeStyle = '#fff7de'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(24, 13); g.lineTo(24, 26); g.stroke(); circulo(g, 24, 34, 3, '#fff7de'); });
   }

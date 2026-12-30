@@ -53,7 +53,7 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | `src/render/` | El dibujo con PixiJS: `vista.ts`, `atlas.ts` (iconos) y `maquinas/` (cada pieza en sus tres versiones) |
 | `src/ui/` | Menús, fichas y paneles en HTML (`interfaz.ts`), la casa, el mapa de Colombia y la escuelita |
 | `src/controles.ts` | Ratón, teclado y dedos |
-| `src/sonido.ts` | La música y los sonidos, hechos por código |
+| `src/sonido.ts`, `src/musica.ts` | Los sonidos y las cinco canciones, hechos por código |
 | `src/save/` | Guardar y abrir partidas, y convertir las de versiones viejas |
 | `src/guia/` | La página de la guía |
 | `tests/` | Pruebas: juegan las fincas completas, no solo piezas sueltas |

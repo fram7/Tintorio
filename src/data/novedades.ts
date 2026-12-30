@@ -2,6 +2,13 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.6.1', fecha: '30 de diciembre de 2026', titulo: 'Porro, cumbia y gallinas', cambios: [
+    ['Cinco canciones', 'Porro, cumbia, paseo vallenato, currulao y pasillo, que se van turnando. En Ajustes ves cuál suena y puedes pasar a otra.'],
+    ['Los animales contestan', 'Toca las gallinas, las vacas y los peces.'],
+    ['Tinto vive afuera', 'El gato anda por el patio y por la finca, y ya no entra a la casa.'],
+    ['Quién lo hizo', 'La guía tiene una pestaña con la historia del juego y su inspiración.'],
+    ['Una sola fruta en la olla', 'El cofermentador muestra la fruta que recibe, una a la vez, y avisa si le falta.'],
+  ] },
   { version: '0.6.0', fecha: '30 de diciembre de 2026', titulo: 'Más fácil de jugar', cambios: [
     ['El menú sigue el camino del café', 'Las pestañas ahora son Campo, Lavado, Honey, Natural y Vender, con las máquinas en el orden en que se usan. Bandas, brazos, divisores y bodega están en Conectar.'],
     ['Cada cosa en su botón', 'Mejoras, Mapa, Guía, Controles y Ajustes ya no comparten ventana.'],

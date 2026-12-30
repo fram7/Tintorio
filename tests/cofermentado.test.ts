@@ -31,8 +31,8 @@ describe('la Tienda', () => {
   });
   it('lo pagado llega aunque se cambie de fruta, y un brazo lo lleva a la máquina', () => {
     const m = plano(), t = m.construir('tienda', 5, 5) as Tienda; t.nivel.ritmo = 2; m.pedir(t, 'naranja'); correr(m, 1); m.pedir(t, 'lulo');
-    m.construir('brazo', 7, 5, 0); const c = m.construir('cofermentador', 8, 5) as Maquina; m.mejoras.add('cofer'); correr(m, 3000);
-    expect(c.entrada.naranja).toBeGreaterThan(0); expect(c.entrada.lulo).toBeGreaterThan(0);
+    m.construir('brazo', 7, 5, 0); const c = m.construir('cofermentador', 8, 5) as Maquina; m.mejoras.add('cofer'); c.entrada.cereza = 90; correr(m, 700); expect(m.frutaDe(c)).toBe('naranja'); correr(m, 6000);
+    expect(c.salida.cerezaCofer).toBeGreaterThan(0); expect(c.entrada.lulo).toBeGreaterThan(0);
   });
   it('una tienda de antes que pedía lulo queda en Carulla, sin costo', () => {
     const m = plano(), t = m.construir('tienda', 5, 5) as Tienda; t.pide = 'lulo'; const n = plano(); expect(cargar(n, guardar(m, n.mapa))).toBe(true);
@@ -59,6 +59,14 @@ describe('cofermentado', () => {
     m.construir('ensacadora', 18, 5); m.construir('brazo', 20, 5, 0); m.construir('muelle', 21, 5);
     let cereza = 0; for (let i = 0; i < 60 * 1200; i++) { if ((f.entrada.cereza ?? 0) < 20) { f.entrada.cereza = 40; cereza += 40; } m.paso(); }
     expect(m.vendido.costalCofer).toBeGreaterThanOrEqual(1); expect(m.vendido.costalCofer! * 280).toBeLessThanOrEqual(cereza);
+  });
+  it('recibe una sola fruta a la vez, la muestra y avisa si le falta', () => {
+    const m = plano(); m.mejoras.add('cofer'); const c = m.construir('cofermentador', 8, 5) as Maquina, t = m.construir('tienda', 5, 5) as Tienda; m.construir('brazo', 7, 5, 0); m.pedir(t, null);
+    expect([m.frutaDe(c), m.sinFruta(c)]).toEqual([null, true]);
+    t.salida.naranja = 4; correr(m, 180); expect([m.frutaDe(c), c.entrada.naranja, m.sinFruta(c)]).toEqual(['naranja', 4, true]);
+    t.salida.lulo = 8; correr(m, 100); expect(c.entrada.lulo ?? 0).toBe(0); // Espera por si llega más naranja.
+    correr(m, 600); expect([m.frutaDe(c), c.entrada.naranja, m.sinFruta(c)]).toEqual(['lulo', undefined, false]);
+    c.entrada.cereza = 18; correr(m, 5); expect(m.frutaDe(c)).toBe('lulo'); expect(c.avance).toBeGreaterThanOrEqual(0);
   });
   it('sin fruta no fermenta, y cada fruta más cara va más rápido', () => {
     const m = plano(); m.mejoras.add('cofer'); const c = m.construir('cofermentador', 5, 5) as Maquina; c.entrada.cereza = 36; correr(m, 100); expect(c.estado).toBe('falta-insumo');

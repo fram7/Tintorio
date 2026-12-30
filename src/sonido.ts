@@ -1,14 +1,16 @@
 /** Todo lo que suena lo hace el juego en el momento: no hay grabaciones que bajar ni permisos de nadie. */
-export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau';
+import { Banda, CANCIONES } from './musica';
+
+export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu';
 const LLAVE = 'pachorio-sonido';
 /** Cada cuánto puede repetirse, en segundos: al trazar veinte bandas no suenan veinte golpes. */
-const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5 };
+const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5, muu: 0.9, coco: 0.5, glu: 0.4 };
 
 let volumen = { efectos: 0.6, musica: 0.3 };
 try { const v = JSON.parse(localStorage.getItem(LLAVE) ?? 'null') as Partial<typeof volumen> | null; for (const k of ['efectos', 'musica'] as const) if (typeof v?.[k] === 'number') volumen[k] = Math.max(0, Math.min(1, v[k])); } catch { /* Se queda con lo de siempre. */ }
 
-let ctx: AudioContext | null = null, efectos!: GainNode, musica!: GainNode, siguiente = 0, compas = 0;
-const ultimo = new Map<Sonido, number>(), cuerdas = new Map<number, AudioBuffer>();
+let ctx: AudioContext | null = null, efectos!: GainNode, musica!: GainNode;
+const ultimo = new Map<Sonido, number>();
 /** El oído no oye en línea recta: a la mitad de la barra suena a la mitad. */
 const curva = (v: number) => v * v;
 
@@ -62,6 +64,9 @@ const HACE: Record<Sonido, () => void> = {
   no: () => tono(170, 120, 0.16, 0.3, 'triangle'),
   guau: () => [0, 0.2].forEach((t) => voz([240, 430, 330, 190], [500, 1300, 900, 400], 0.14, 0.9, t)),
   miau: () => voz([520, 760, 800, 700, 480], [900, 2100, 1700, 1100, 600], 0.62, 0.6),
+  muu: () => voz([125, 150, 155, 140, 105], [260, 420, 760, 620, 300], 1.15, 1),
+  coco: () => { for (const t of [0, 0.13, 0.26]) voz([430, 560, 400], [1100, 1900, 1200], 0.075, 0.55, t); voz([470, 720, 690, 480], [1200, 2500, 2100, 1100], 0.27, 0.6, 0.4); },
+  glu: () => [0, 0.13, 0.24].forEach((t, k) => tono(240 + k * 60, 620 + k * 90, 0.09, 0.3, 'sine', t)),
 };
 export function sonar(que: Sonido) {
   if (!ctx || ctx.state !== 'running' || !volumen.efectos) return;
@@ -70,36 +75,13 @@ export function sonar(que: Sonido) {
   ultimo.set(que, t); HACE[que]();
 }
 
-// La música: un pasillo tranquilo en guitarra, compuesto aquí. La cuerda se hace pulsándola y dejándola apagar (Karplus-Strong).
-function cuerda(nota: number): AudioBuffer {
-  let b = cuerdas.get(nota);
-  if (b) return b;
-  const c = ctx!, r = c.sampleRate, hz = 440 * 2 ** ((nota - 69) / 12), n = Math.round(r / hz), largo = Math.floor(r * 2.2), d = new Float32Array(largo), anillo = new Float32Array(n);
-  let antes = 0;
-  for (let i = 0; i < n; i++) { antes = antes * 0.55 + (Math.random() * 2 - 1) * 0.45; anillo[i] = antes; }
-  for (let i = 0; i < largo; i++) { const k = i % n, v = anillo[k]!; d[i] = v * Math.min(1, (largo - i) / (r * 0.2)); anillo[k] = (v + anillo[(k + 1) % n]!) * 0.4975; }
-  b = c.createBuffer(1, largo, r); b.copyToChannel(d, 0); cuerdas.set(nota, b);
-  return b;
-}
-function pulsar(nota: number, t: number, fuerza: number) {
-  const s = ctx!.createBufferSource(), g = ctx!.createGain();
-  s.buffer = cuerda(nota); g.gain.value = fuerza; s.connect(g).connect(musica); s.start(t);
-}
-/** Bajo y acorde de cada compás: la parte triste y la que abre. */
-const RONDA = [[45, 57, 60, 64], [45, 57, 60, 64], [50, 57, 62, 65], [50, 57, 62, 65], [40, 56, 59, 64], [40, 56, 62, 64], [45, 57, 60, 64], [45, 57, 60, 64],
-  [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [50, 57, 62, 65], [40, 56, 59, 64], [45, 57, 60, 64], [45, 57, 60, 64]] as const;
-const CANTO = [[76, 0, 1, 72], [0, 74, 72, 71], [77, 0, 1, 74], [0, 76, 74, 72], [71, 0, 1, 74], [0, 72, 71, 68], [69, 0, 1, 1], [1, 1, 1, 1],
-  [79, 0, 76, 0], [74, 0, 71, 0], [72, 0, 76, 0], [77, 0, 72, 0], [74, 0, 77, 74], [71, 0, 68, 0], [69, 0, 1, 1], [1, 1, 1, 1]] as const;
-const PULSO = 0.56;
+// La música la toca la banda, canción tras canción.
+let banda: Banda | null = null;
 function tocar() {
-  if (!ctx || ctx.state !== 'running' || !volumen.musica) { siguiente = 0; return; }
-  if (siguiente < ctx.currentTime) siguiente = ctx.currentTime + 0.1;
-  while (siguiente < ctx.currentTime + 0.8) {
-    const i = compas % RONDA.length, vez = Math.floor(compas / RONDA.length), [bajo, a, b, c] = RONDA[i]!, t = siguiente;
-    pulsar(bajo, t, 0.6);
-    for (const [k, n] of [a, b, c].entries()) { pulsar(n, t + PULSO * 1.02 + k * 0.012, 0.2); pulsar(n, t + PULSO * 2 + k * 0.012, 0.17); }
-    // Una vuelta canta y la otra solo acompaña, para que no canse.
-    if (vez % 3 !== 2) CANTO[i]!.forEach((n, k) => { if (n > 1) pulsar(n - (vez % 3 === 1 ? 12 : 0), t + k * PULSO * 0.75, 0.36); });
-    siguiente += PULSO * 3; compas++;
-  }
+  if (!ctx || ctx.state !== 'running') return;
+  if (!volumen.musica) { banda?.callar(); return; }
+  (banda ??= new Banda(ctx, musica)).seguir();
 }
+/** Lo que está sonando. */
+export const suena = () => CANCIONES[banda?.cual ?? 0]!;
+export function otraCancion() { despertar(); if (!ctx) return; (banda ??= new Banda(ctx, musica)).pasar(); }

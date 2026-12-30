@@ -86,3 +86,4 @@ section { max-width: 1368px; margin: auto; padding: 22px 24px 120px; }
   .detalle { padding: 12px 14px 12px 82px; } .detalle canvas { left: 12px; width: 58px; height: 58px; } .pieza { padding: 12px; } .niveles.cuatro { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.autor .pieza > p { margin: 0; max-width: 62ch; font-size: 16px; line-height: 1.5; } .autor .firma { font-weight: 800; color: var(--verde); } .autor header canvas { width: 44px; height: 44px; }

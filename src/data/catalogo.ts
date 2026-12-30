@@ -65,7 +65,7 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   marquesina: { nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },
   biorreactor: { nombre: 'Biorreactor', corto: 'Biorreactor', descripcion: 'Fermenta la cereza entera sin oxígeno. Después va a las camas africanas.', lado: 2 },
   camas: { nombre: 'Camas africanas', corto: 'Camas', descripcion: 'El aire pasa por debajo de la malla: secan honey y natural un 30 % más rápido, y reciben la cereza del biorreactor.', lado: 3 },
-  cofermentador: { nombre: 'Cofermentador', descripcion: 'Fermenta la cereza con fruta de la Tienda: naranja, maracuyá o lulo. La fruta tapa la variedad: aprovecha el Castillo y guarda el fino.', lado: 2 },
+  cofermentador: { nombre: 'Cofermentador', descripcion: 'Fermenta la cereza con una fruta de la Tienda: naranja, maracuyá o lulo, una a la vez. La fruta tapa la variedad: aprovecha el Castillo y guarda el fino.', lado: 2 },
   secadora: { nombre: 'Secadora mecánica', corto: 'Secadora', descripcion: 'Seca con aire tibio: el cofermentado, y también el lavado y el anaeróbico en la mitad del tiempo.', lado: 3 },
   compostera: { nombre: 'Compostera', descripcion: 'Convierte la pulpa en abono. Con cisco de la trilladora sale abono premium. Lo que sobre se empaca y se vende.', lado: 2 },
   ensacadora: { nombre: 'Ensacadora', descripcion: 'Empaca un producto a la vez: cereza, pergamino, café verde o el abono que sobre. Tócala para escogerlo.', lado: 2 },
@@ -342,6 +342,9 @@ export const ticksPedido = (t: EsTienda) => Math.round(TIENDA.ticksViaje / caden
 export const pagoPedido = (que: Insumo) => INSUMOS[que].precio * TIENDA.trae;
 /** Si la cadena de su nivel ya vende eso. */
 export const surte = (t: EsTienda, que: Insumo) => (t.nivel.ritmo ?? 0) >= INSUMOS[que].nivel;
+export const FRUTAS = ['naranja', 'maracuya', 'lulo'] as const;
+export type Fruta = (typeof FRUTAS)[number];
+export const esFruta = (t: string): t is Fruta => (FRUTAS as readonly string[]).includes(t);
 /** Monedas por kilo, y desde qué nivel de la Tienda se consigue. Van en orden: una fila de frutas y otra de abonos, de la cadena sencilla a la mejor surtida. */
 export const INSUMOS: Record<Insumo, { precio: number; nivel: 0 | 1 | 2; dice: string }> = {
   naranja: { precio: 2, nivel: 0, dice: 'La más barata. Pide 6 kg por tanda y fermenta despacio.' },

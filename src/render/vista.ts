@@ -20,6 +20,8 @@ const ESCALA = CASILLA / RES;
 const ESCALA_OBJETO = ESCALA * 0.86;
 const VERDE = 0x7fc35a, AMBAR = 0xf2b632, ROJO = 0xe5402f, AZUL = 0x69c0e4;
 
+export interface Animal { tipo: 'perro' | 'gato' | 'vaca' | 'gallina' | 'pez'; s: Sprite }
+const CONTESTA: Record<Animal['tipo'], string> = { perro: '¡Guau!', gato: 'Miau', vaca: '¡Muuu!', gallina: '¡Co, co, co!', pez: 'Glu, glu' };
 export interface Fantasma { tipo: TipoEdificio; x: number; y: number; dir: Dir; valido: boolean; boca?: Boca; sigue?: Dir | null; dobla?: Giro; nivel?: Niveles; /** Se dibuja, no se construye. */ plano?: boolean }
 /** Piezas de un edificio: base, parte que gira, contenido y aviso de problema. */
 /** La banda común cambia de cara con cada mejora. */
@@ -163,20 +165,33 @@ export class Vista {
   private readonly mascotas = new Map<Mascota, { s: Sprite; va: Paseo }>();
   private antesMascotas = 0;
   alVender: () => void = () => {};
-  /** El perro, si está en ese punto. */
-  mascotaEn(x: number, y: number): boolean { const v = this.mascotas.get('perro'); return !!v && Math.hypot(v.va.x - x, v.va.y - y) < 0.7; }
-  private globo?: { caja: Container; hasta: number };
-  /** Contesta con un globo sobre la cabeza y se queda quieto un momento. */
-  ladrar() {
-    const v = this.mascotas.get('perro'); if (!v) return;
-    v.va.quieto(2);
+  /** El animal que está en ese punto, si hay alguno. */
+  animalEn(x: number, y: number): Animal | null {
+    for (const [tipo, v] of this.mascotas) if (Math.hypot(v.va.x - x, v.va.y - y) < 0.7) return { tipo, s: v.s };
+    let mejor: Animal | null = null, cerca = Infinity;
+    for (const { s, tipo } of this.animales) { const d = Math.hypot(s.x / CASILLA - x, s.y / CASILLA - y); if (s.visible && d < (tipo === 'vaca' ? 0.9 : 0.55) && d < cerca) { cerca = d; mejor = { tipo, s }; } }
+    return mejor;
+  }
+  private globo?: { caja: Container; letras: Text; fondo: Graphics; de: Animal; hasta: number };
+  /** Contesta con un globo sobre la cabeza. El perro y el gato, además, se quedan quietos un momento. */
+  contestar(a: Animal) {
+    if (a.tipo === 'perro' || a.tipo === 'gato') this.mascotas.get(a.tipo)?.va.quieto(2);
     if (!this.globo) {
-      const caja = new Container(), t = new Text({ text: '¡Guau!', style: { fontFamily: 'sans-serif', fontWeight: '800', fontSize: 26, fill: 0x33241a } });
-      t.anchor.set(0.5); t.scale.set(0.5);
-      caja.addChild(new Graphics().roundRect(-28, -11, 56, 22, 8).fill(0xfff7de).stroke({ width: 2, color: 0x33241a }).poly([-5, 10, 5, 10, 0, 18]).fill(0xfff7de), t);
-      this.capaAvisos.addChild(caja); this.globo = { caja, hasta: 0 };
+      const caja = new Container(), fondo = new Graphics(), letras = new Text({ text: '', style: { fontFamily: 'sans-serif', fontWeight: '800', fontSize: 26, fill: 0x33241a } });
+      letras.anchor.set(0.5); letras.scale.set(0.5); caja.addChild(fondo, letras);
+      this.capaAvisos.addChild(caja); this.globo = { caja, fondo, letras, de: a, hasta: 0 };
     }
-    this.globo.hasta = performance.now() + 1500;
+    const g = this.globo; if (g.de.s !== a.s && !g.de.s.destroyed) g.de.s.scale.set(ESCALA);
+    g.de = a; g.hasta = performance.now() + 1500; g.letras.text = CONTESTA[a.tipo];
+    const w = g.letras.width / 2 + 9;
+    g.fondo.clear().roundRect(-w, -11, w * 2, 22, 8).fill(0xfff7de).stroke({ width: 2, color: 0x33241a }).poly([-5, 10, 5, 10, 0, 18]).fill(0xfff7de);
+  }
+  private seguirGlobo() {
+    const g = this.globo; if (!g) return;
+    const falta = g.hasta - performance.now();
+    if (g.de.s.destroyed) { g.caja.visible = false; return; }
+    g.caja.visible = falta > 0; g.caja.position.set(g.de.s.x, g.de.s.y - 32);
+    g.de.s.scale.set(ESCALA * (falta > 900 ? 1 + 0.16 * Math.abs(Math.sin(falta / 95)) : 1)); // Brinca al contestar.
   }
   private moverMascotas(t: number) {
     const da = Math.min(0.1, Math.max(0, t - this.antesMascotas)); this.antesMascotas = t;
@@ -184,7 +199,6 @@ export class Vista {
     if (!a) return;
     const libre = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y); if (!mapa.dentro(i, j)) return false; const k = mapa.indice(i, j), e = this.mundo.en(i, j); return mapa.suelo[k] !== Suelo.Agua && mapa.suelo[k] !== Suelo.Barranco && !mapa.zona[k] && (!e || esBanda(e)); };
     for (const id of MASCOTAS) {
-      if (id === 'gato') continue; // El gato no sale de la casa.
       let v = this.mascotas.get(id);
       if (!casa.cosas[id]) { if (v) { v.s.destroy(); this.mascotas.delete(id); } continue; }
       if (!v) {
@@ -203,7 +217,7 @@ export class Vista {
         v = { s, va: new Paseo(cx + (id === 'perro' ? -1.2 : 1.2), cy + 0.5, id === 'perro' ? 1.5 : 0.9, id === 'perro' ? [1, 5] : [3, 11], elegir) }; this.mascotas.set(id, v);
       }
       const { s, va } = v; va.avanzar(da);
-      s.position.set(va.x * CASILLA, va.y * CASILLA); s.rotation = va.rumbo; if (this.globo) { this.globo.caja.visible = performance.now() < this.globo.hasta; this.globo.caja.position.set(va.x * CASILLA, va.y * CASILLA - 32); }
+      s.position.set(va.x * CASILLA, va.y * CASILLA); s.rotation = va.rumbo;
       s.texture = this.atlas.obtener(`${id}-${va.anda || id === 'perro' ? Math.floor(t * (va.anda ? 7 : 4)) % 2 : Math.floor(t) % 2}`);
     }
   }
@@ -222,6 +236,7 @@ export class Vista {
       s.rotation = f < 1 ? rumbo : rumbo + (tipo === 'gallina' ? Math.sin(t * 6 + n) * 0.25 : 0);
       if (tipo === 'pez') s.alpha = 0.55;
     }
+    this.seguirGlobo();
     for (const { s, x, y, n } of this.humo) {
       const u = (t * 0.16 + n / 3) % 1;
       s.position.set((x + u * 0.9) * CASILLA, (y - u * 2.2) * CASILLA); s.scale.set(0.1 + u * 0.16); s.alpha = 0.5 * (1 - u); s.tint = 0xf6f4ee;
@@ -582,15 +597,16 @@ export class Vista {
       v.barra!.setSize(Math.max(0.5, (lado - 0.3) * CASILLA * parte), 3);
       if (e.tipo === 'camas') v.base.texture = this.atlas.obtener(caraDe('camas', e.nivel.ritmo, e.avance < 0 ? 'vacio' : e.receta.mejora === 'honey' || e.receta.mejora === 'natural' ? e.receta.mejora : 'bio'));
       if (e.tipo === 'marquesina') v.base.texture = this.atlas.obtener(caraDe('marquesina', e.nivel.ritmo, e.avance >= 0 && (e.receta.mejora === 'honey' || e.receta.mejora === 'natural') ? e.receta.mejora : 'seco'));
+      if (e.tipo === 'cofermentador') v.base.texture = this.atlas.obtener(caraDe('cofermentador', e.nivel.ritmo, this.mundo.frutaDe(e) ?? 'vacio'));
       if (v.lleno && e.tipo === 'tanque') v.lleno.alpha = e.avance >= 0 ? 1 : Math.min(1, (suma(e.entrada) + suma(e.salida)) / 10);
     }
     if (esLote(e)) {
       if (v.lleno) v.lleno.alpha = e.roya / ROYA.ticks;
       if (v.aviso) v.aviso.visible = parpadeo && e.roya > ROYA.ticks * ROYA.avisa;
     } else if (v.aviso) {
-      const problema = estado !== 'trabajando' && estado !== 'falta-insumo';
+      const fruta = estado === 'falta-insumo' && esMaquina(e) && this.mundo.sinFruta(e), problema = fruta || (estado !== 'trabajando' && estado !== 'falta-insumo');
       v.aviso.visible = problema && parpadeo;
-      if (problema) v.aviso.texture = this.atlas.obtener(`aviso-${estado}`);
+      if (problema) v.aviso.texture = this.atlas.obtener(fruta ? 'aviso-sin-fruta' : `aviso-${estado}`);
     }
   }
 
