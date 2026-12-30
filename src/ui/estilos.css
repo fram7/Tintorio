@@ -772,7 +772,7 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 /* Mapas libres: la lista y la pantalla para armar uno. */
 .libres { display: grid; gap: 6px; } .viajes:not(.ajustes) > :is(.libres, .armar) { grid-column: 1 / -1; }
 .libre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 9px 11px; border-radius: 8px; background: var(--crema-2); } .libre.aqui { background: #dcebd2; }
-.libre strong { overflow-wrap: anywhere; } .libre .botones { display: flex; gap: 6px; }
+.libre strong { overflow-wrap: anywhere; } .libre .botones { display: flex; flex-wrap: wrap; gap: 6px; } @media (max-width: 760px) { .libre .botones { width: 100%; } .viajes .libre .botones button { flex: 1 1 auto; padding: 6px 8px; } }
 .viajes .libre button, .viajes .armar button { min-height: 44px; padding: 6px 13px; justify-content: center; font-weight: 700; font-size: 14px; }
 .viajes button.otro { background: var(--crema); color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
 .armar { display: grid; gap: 12px; } .armar .previa { display: grid; gap: 6px; } .armar canvas { width: min(100%, 34vh); aspect-ratio: 1; margin: 0 auto; border-radius: 10px; image-rendering: pixelated; background: #6f9156; }
@@ -783,3 +783,5 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 .armar .semilla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .armar .semilla input { min-width: 0; min-height: 44px; padding: 0 11px; border: 2px solid var(--tinta-2); border-radius: 8px; background: #fff; color: var(--tinta); font: 700 17px/1 inherit; font-family: inherit; letter-spacing: .06em; }
 .armar .falla { margin: 0; color: var(--rojo); font-weight: 700; } .armar .falla:empty { display: none; } .armar .pie { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 @media (min-width: 761px) { .armar { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; } .armar canvas { width: 100%; } .armar > :is(.falla, .pie) { grid-column: 1 / -1; } }
+
+.info .a-la-guia { display: block; width: 100%; min-height: 36px; margin-top: 4px; border: 0; background: none; color: var(--verde); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; } .info .a-la-guia[hidden] { display: none; } @media (max-height: 500px) { .info .a-la-guia { display: none; } }

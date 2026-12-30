@@ -65,3 +65,29 @@ export function loQueSigue(m: Mundo, meta: TipoEdificio): Sugerencia | null {
   }
   return null;
 }
+
+/** Lo que falta para volver abono la pulpa y, con `regar`, para que llegue a las matas. Nada si ya está. */
+export function loDelAbono(m: Mundo, regar: boolean): Sugerencia | null {
+  const d = primera(m, 'despulpadora'), c = primera(m, 'compostera'), brazos = [...m.entidades.values()].filter(esBrazo);
+  if (!d) return null;
+  if (!c) {
+    // Pegada a la despulpadora, con un brazo en medio, y lo más cerca que se pueda de un cafetal sembrado.
+    const l = lado('compostera'), a = lado('despulpadora'), campos = m.campos.filter((k) => k.variedad); let mejor: Caja | null = null, menos = Infinity;
+    for (const dir of [1, 3, 0, 2] as Dir[]) for (let i = 0; i < a; i++) for (let j = 1 - l; j <= 0; j++) {
+      const bx = dir === 0 ? d.x + a : dir === 2 ? d.x - 1 : d.x + i, by = dir === 1 ? d.y + a : dir === 3 ? d.y - 1 : d.y + i;
+      const x = dir === 0 ? bx + 1 : dir === 2 ? bx - l : bx + j, y = dir === 1 ? by + 1 : dir === 3 ? by - l : by + j;
+      if (!cabe(m, 'brazo', bx, by) || !cabe(m, 'compostera', x, y)) continue;
+      const lejos = Math.min(99, ...campos.map((k) => Math.max(k.x - x - l, x - k.x - k.w, 0) + Math.max(k.y - y - l, y - k.y - k.h, 0)));
+      if (lejos < menos) { menos = lejos; mejor = { x, y, lado: l }; }
+    }
+    return { tipo: 'compostera', ...(mejor && { sitio: mejor }) };
+  }
+  /** Una casilla que toca las dos cosas por lados opuestos. */
+  const entre = (x0: number, y0: number, n: number, sirve: (x: number, y: number, d: Dir) => boolean): Sugerencia => {
+    for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) for (let k = 0 as Dir; k < 4; k++) if (sirve(x, y, k) && cabe(m, 'brazo', x, y)) return { tipo: 'brazo', sitio: { x, y, lado: 1 } };
+    return { tipo: 'brazo' };
+  };
+  if (!brazos.some((b) => m.puntas(b).destino === c)) return entre(c.x, c.y, lado('compostera'), (x, y, k) => m.en(x - DX[k], y - DY[k]) === d && m.en(x + DX[k], y + DY[k]) === c);
+  if (!regar || brazos.some((b) => m.puntas(b).destino?.tipo === 'campo')) return null;
+  return entre(c.x, c.y, lado('compostera'), (x, y, k) => m.en(x - DX[k], y - DY[k]) === c && !m.en(x + DX[k], y + DY[k]) && !!m.campoEn(x + DX[k], y + DY[k])?.variedad);
+}

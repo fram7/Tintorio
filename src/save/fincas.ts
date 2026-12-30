@@ -5,7 +5,7 @@ import { Mapa, type Region } from '../sim/mapa';
 import { leerCodigo, type MapaLibre } from '../data/libre';
 
 /** Cada finca tiene su propia partida: las cuatro de la historia y las del juego libre. */
-export type IdPartida = `historia-${IdNivel}` | 'libre-1' | 'libre-2' | 'libre-3' | 'libre-sierra' | 'libre-huila' | 'libre-valle';
+export type IdPartida = `historia-${IdNivel}` | `libre-${number}` | 'libre-sierra' | 'libre-huila' | 'libre-valle';
 export interface Partida { id: IdPartida; clave: string; region: Region; nivel: Nivel | null; /** Los que salen de una semilla: cómo se armó, o null si ese puesto está vacío. */ libre?: MapaLibre | null }
 /** El mapa va escrito en la propia partida, así una copia lo trae completo. */
 export const libreDe = (g: string | null | undefined): MapaLibre | null => leerCodigo(/"libre":"([A-Z0-9-]+)"/.exec(g ?? '')?.[1] ?? '');
@@ -33,9 +33,9 @@ export const ponerPruebas = (si: boolean) => { if (si) guardado?.setItem(MODO, '
 const PRE = PRUEBAS ? 'pachorio-pruebas-' : 'pachorio-';
 
 const leer = (k: string) => { try { return guardado?.getItem(k) ?? null; } catch { return null; } };
-/** Caben tres mapas libres a la vez. Los otros son de antes y solo se muestran a quien ya los tenía. */
+/** Caben doce mapas libres guardados. Los otros son de antes: ya no salen en el mapa, pero lo guardado se conserva. */
 const LIBRES: Partida[] = [
-  ...([1, 2, 3] as const).map((n): Partida => { const clave = `${PRE}libre-${n}`, libre = libreDe(leer(clave)); return { id: `libre-${n}`, clave, region: libre?.region ?? 'sierra', nivel: null, libre }; }),
+  ...Array.from({ length: 12 }, (_, i) => i + 1).map((n): Partida => { const clave = `${PRE}libre-${n}`, libre = libreDe(leer(clave)); return { id: `libre-${n}`, clave, region: libre?.region ?? 'sierra', nivel: null, libre }; }),
   { id: 'libre-sierra', clave: `${PRE}partida-sierra`, region: 'sierra', nivel: null },
   { id: 'libre-huila', clave: `${PRE}partida-huila`, region: 'huila', nivel: null },
   { id: 'libre-valle', clave: `${PRE}partida`, region: 'valle', nivel: null },
@@ -50,7 +50,20 @@ export const enEscuela = () => { try { return localStorage.getItem(ESCUELA) === 
 export const marcarEscuela = (v: 'curso' | 'lista' | null) => { try { if (v) localStorage.setItem(ESCUELA, v); else localStorage.removeItem(ESCUELA); return true; } catch { return false; } };
 export const vieneDeEscuela = () => { try { return localStorage.getItem(ESCUELA) === 'lista'; } catch { return false; } };
 
-export const recordar = (id: IdPartida) => localStorage.setItem(ACTUAL, id);
+/** Al cerrar un mapa libre se vuelve a la última finca de la historia. */
+export const ULTIMA = `${PRE}ultima`;
+export const recordar = (id: IdPartida) => { localStorage.setItem(ACTUAL, id); if (id.startsWith('historia-')) localStorage.setItem(ULTIMA, id); };
+export const ultima = (): IdPartida => { const p = PARTIDAS.find((x) => x.id === leer(ULTIMA)); return p?.nivel && abierta(p.nivel) ? p.id : PARTIDAS[0]!.id; };
+/** Un puesto sin usar. Se mira lo guardado, por si otra pestaña lo ocupó. */
+export const puestoLibre = () => PARTIDAS.find((p) => p.libre === null && leer(p.clave) === null);
+/** Guarda otra vez el mismo mapa, tal como está, en otro puesto. Devuelve el nombre de la copia, o null si no hay puesto. */
+export function copiarPartida(de: Partida): string | null {
+  const p = puestoLibre(), g = leer(de.clave); if (!p || !g) return null;
+  const d = JSON.parse(g) as { nombre?: string }, base = (d.nombre ?? 'Mapa libre').replace(/ \(\d+\)$/, '').slice(0, 19), usados = PARTIDAS.filter((x) => x.libre).map((x) => { try { return (JSON.parse(leer(x.clave) ?? '{}') as { nombre?: string }).nombre; } catch { return ''; } });
+  let n = 2; while (usados.includes(`${base} (${n})`)) n++;
+  d.nombre = `${base} (${n})`; localStorage.setItem(p.clave, JSON.stringify(d)); p.libre = libreDe(g); p.region = p.libre!.region;
+  return d.nombre;
+}
 /** `?nivel=` abre una finca de la historia y `?region=` una del juego libre, sin recordarlas. */
 export function escogida(q: URLSearchParams): Partida {
   if (PUBLICO) q = new URLSearchParams();

@@ -40,6 +40,8 @@ interface Guardada {
   /** Falta en las de cuando construir no costaba. */
   precios?: boolean;
   reloj?: number;
+  /** Cuándo se guardó, en milisegundos. */
+  fecha?: number;
   gana?: number;
   /** El café fino ya va en costales de 35 kg. */
   medios?: boolean;
@@ -55,16 +57,16 @@ interface Guardada {
 }
 
 /** Cuánto se ha jugado entre todas las fincas al guardar esta, y lo que ganaba por minuto. */
-export function resumen(texto: string): { reloj: number | null; gana: number; monedas: number; nombre: string } {
+export function resumen(texto: string): { reloj: number | null; gana: number; monedas: number; nombre: string; fecha: number | null; minutos: number } {
   const d = JSON.parse(texto) as Guardada;
-  return { reloj: d.reloj ?? null, gana: d.gana ?? 0, monedas: d.monedas, nombre: d.nombre ?? '' };
+  return { reloj: d.reloj ?? null, gana: d.gana ?? 0, monedas: d.monedas, nombre: d.nombre ?? '', fecha: d.fecha ?? null, minutos: Math.floor(d.tick / 1200) };
 }
 
-export function guardar(m: Mundo, original: Mapa, reloj?: number): string {
+export function guardar(m: Mundo, original: Mapa, reloj?: number, fecha?: number): string {
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);

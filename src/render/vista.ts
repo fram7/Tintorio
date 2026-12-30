@@ -542,7 +542,7 @@ export class Vista {
 
   private dibujarEdificio(e: Entidad, v: VistaEdificio, segundos: number, parpadeo: boolean, seVe: boolean) {
     this.evolucionar(e, v);
-    const lleno = llenadoDe(e);
+    const lleno = llenadoDe(e, this.seBota);
     this.dibujarMedidor(v.entrada, lleno.entrada, true);
     this.dibujarMedidor(v.salida, lleno.salida, false);
     if (v.luz && 'uso' in e) {
@@ -772,6 +772,7 @@ export class Vista {
     return g.angulo * (1 - t) ** 3;
   }
 
+  private readonly seBota = (t: Parameters<Mundo['seBota']>[0]) => this.mundo.seBota(t);
   private dibujarGiros(ahora: number) {
     for (const [e, g] of this.giros) {
       const t = ahora - g.inicio;

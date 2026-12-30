@@ -7,18 +7,20 @@ export interface Nivel { cantidad: number; maximo: number }
 export interface Llenado { entrada?: Nivel; salida?: Nivel }
 
 /** El producto que más cerca está de su tope: es el que detiene la máquina. */
-function masLleno(hay: Inventario, tope: Inventario, tandas: number): Nivel {
+function masLleno(hay: Inventario, tope: Inventario, tandas: number, bota?: (t: TipoObjeto) => boolean): Nivel {
   let peor: Nivel = { cantidad: 0, maximo: 1 };
   for (const t of Object.keys(tope) as TipoObjeto[]) {
+    if (bota?.(t)) continue;
     const n = { cantidad: hay[t] ?? 0, maximo: tope[t]! * tandas };
     if (peor.maximo === 1 || n.cantidad / n.maximo > peor.cantidad / peor.maximo) peor = n;
   }
   return peor;
 }
 
-export function llenadoDe(e: Entidad): Llenado {
+/** `bota` dice qué restos se botan solos: esos no detienen nada. */
+export function llenadoDe(e: Entidad, bota?: (t: TipoObjeto) => boolean): Llenado {
   if (esMaquina(e)) {
-    return { entrada: masLleno(e.entrada, entradasDe(e.tipo), TANDAS.entrada), salida: masLleno(e.salida, topesDe(e.tipo), 1) };
+    return { entrada: masLleno(e.entrada, entradasDe(e.tipo), TANDAS.entrada), salida: masLleno(e.salida, topesDe(e.tipo), 1, bota) };
   }
   if (esLote(e)) return { salida: { cantidad: e.kilos, maximo: LOTE.maximo } };
   switch (e.tipo) {

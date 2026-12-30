@@ -1,3 +1,4 @@
+import { llenadoDe } from '../src/sim/llenado';
 import { describe, expect, it } from 'vitest';
 import { COMPRADORES, EDIFICIOS, INSUMOS, PRECIO, RECETAS, RECIBO, VARIEDADES, type TipoEdificio } from '../src/data/catalogo';
 import { FINCA, type IdFinca } from '../src/data/finca';
@@ -94,10 +95,17 @@ describe('modo historia', () => {
       e.salida[queda] = 0; m.paso(); expect(e.estado).toBe('trabajando');
     }
   });
-  it('antes de tener la compostera, la pulpa se bota y no tranca la primera línea', () => {
+  it('antes de tener bodega o compostera, la pulpa se bota y no tranca la primera línea', () => {
     const m = nueva(valle); m.monedas = 999; const e = m.construir('despulpadora', 33, 45) as Maquina, saca = () => { for (let i = 0; i < 6000; i++) { e.entrada.cereza = 20; e.salida.baba = 0; m.paso(); } };
     saca(); expect([e.estado, m.llenaDe(e)]).toEqual(['trabajando', null]);
+    e.salida.pulpa = 6; expect(llenadoDe(e, (t) => m.seBota(t)).salida!.cantidad, 'lo que se bota no se ve lleno').toBe(e.salida.baba);
     expect(m.comprar('abono')).toBe(true); saca(); expect([e.estado, m.llenaDe(e)]).toEqual(['salida-llena', 'pulpa']);
+  });
+  it('con la bodega ya no se bota: la máquina para hasta que un brazo saque la pulpa', () => {
+    const m = nueva(valle); m.monedas = 999; const e = m.construir('despulpadora', 33, 45) as Maquina, anda = () => { for (let i = 0; i < 6000; i++) { e.entrada.cereza = 20; e.salida.baba = 0; m.paso(); } };
+    expect(m.comprar('bodega')).toBe(true); anda(); expect([e.estado, m.llenaDe(e)]).toEqual(['salida-llena', 'pulpa']);
+    m.construir('brazo', 33, 47, 1); const b = m.construir('bodega', 32, 48) as unknown as { contenido: Record<string, number> }; expect(b).toBeTruthy(); anda();
+    expect(m.llenaDe(e)).toBeNull(); expect(Object.keys(b.contenido)).toEqual(['pulpa']); expect(b.contenido.pulpa).toBeGreaterThan(20);
   });
   it('la compostera recibe cisco solo, y con pulpa hace premium', () => {
     const m = new Mundo(Mapa.de('huila')); m.gratis = true; const c = m.construir('compostera', 40, 76) as Maquina;

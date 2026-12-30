@@ -92,7 +92,7 @@ const columnas = () => `64px ${visibles.map((e) => (e === 5 ? 'minmax(0, 1.75fr)
 /** Lo que se va en fruta por cada 100 kg de cereza. */
 const enFruta = (h: Hecha) => { const k = h.tramos.findIndex((t) => t.maquina === 'cofermentador'), r = h.tramos[k]?.receta; return r ? 100 / r.entra.cereza! * r.entra[fruta]! * INSUMOS[fruta].precio : 0; };
 
-let variedad: Variedad = 'castillo', comprador: IdComprador | 'mejor' = 'mejor', abiertaEn: 'rutas' | 'edificios' | 'casa' | 'novedades' | 'autor' = location.hash === '#autor' ? 'autor' : location.hash === '#edificios' ? 'edificios' : location.hash === '#novedades' ? 'novedades' : location.hash === '#casa' ? 'casa' : 'rutas';
+let variedad: Variedad = 'castillo', comprador: IdComprador | 'mejor' = 'mejor', abiertaEn: 'rutas' | 'edificios' | 'casa' | 'novedades' | 'autor' = location.hash === '#autor' ? 'autor' : location.hash.startsWith('#edificios') ? 'edificios' : location.hash === '#novedades' ? 'novedades' : location.hash === '#casa' ? 'casa' : 'rutas';
 const paga = (h: Hecha) => {
   const t = deVariedad(h.costal, variedad) as TipoCostal;
   const quien = comprador === 'mejor' ? compradores().reduce((a, b) => (precioCon(b, t) > precioCon(a, t) ? b : a)) : comprador;
@@ -203,7 +203,7 @@ function edificios() {
     for (const t of tipos.filter((x) => grupoDe(x) === g)) {
       const f = EDIFICIOS[t], pistas = sube ? pistasDe(t) : [], donde = INICIALES.includes(t) ? 'Desde el comienzo' : `Se aprende ${seAprende(MEJORAS.find((x) => x.abre.includes(t))!.id).donde}`;
       const cab = crear('div', 'cab'); cab.append(crear('h3', '', f.nombre), crear('small', '', `${donde} · cuesta ${numero(COSTO[t])}`), crear('p', '', f.descripcion));
-      const a = crear('article', pistas.length ? 'pieza' : 'pieza fija');
+      const a = crear('article', pistas.length ? 'pieza' : 'pieza fija'); a.id = `pieza-${t}`;
       if (!pistas.length) { a.append(lienzo(t, {}), cab); fijas.append(a); continue; }
       const niveles = crear('div', 'niveles');
       niveles.style.gridTemplateColumns = `repeat(${sube + 1}, minmax(0, 1fr))`;
@@ -317,3 +317,5 @@ function pintar() {
   raiz.replaceChildren(cab, ...(abiertaEn === 'novedades' ? [novedades()] : abiertaEn === 'autor' ? [autor()] : [donde]), ...(abiertaEn === 'novedades' || abiertaEn === 'autor' ? [] : [abiertaEn === 'rutas' ? rutas() : abiertaEn === 'casa' ? laCasa() : edificios()]));
 }
 pintar();
+// Desde la ficha del juego se llega directo a la pieza.
+{ const t = /^#edificios-(\w+)$/.exec(location.hash)?.[1]; if (t) requestAnimationFrame(() => document.getElementById(`pieza-${t}`)?.scrollIntoView({ block: 'center' })); }

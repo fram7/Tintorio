@@ -127,6 +127,8 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 - **Las iguales / Toda la línea:** sube de una vez todas las piezas del mismo tipo que van en el mismo nivel; en las bandas, solo las unidas entre sí.
 - **Cuánto falta:** Mejoras y «Comprar todo» estiman los minutos con lo vendido en los últimos 5 (`mundo.demora`).
 - **Girar garruchas y subterráneas** (ficha o `R`): la última torre de un cable cambia de lado la entrega (al frente, derecha o izquierda); desde cualquier otra torre o boca el botón dice «Invertir» y voltea el sentido completo, con lo que lleva (`girarPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
+- **El abono** era un hueco: quien probó no supo que se vende ni cómo ponérselo a las matas, y esperaba que la gente lo cargara. Ahora la meta «Abona un cafetal» viene después de «Haz abono»; en las dos brilla dónde va la pieza que sigue cuando se puede saber (`loDelAbono`, `src/sim/linea.ts`), y las fichas de la compostera y del cafetal dicen que lo lleva un brazo y cuánto pagan por el que sobre.
+- **La guía desde la ficha:** «Verla en la guía» abre la página de esa máquina (`guia.html#edificios-compostera`). Casi nadie la abría desde el menú.
 - **Brazos al revés:** era lo que más enredaba a quien empieza. `malPuesto` (`src/sim/mundo.ts`) sabe cuándo un brazo claramente mira al lado equivocado: compara lo que produce una pieza con lo que recibe la otra. Con eso:
   - Al poner una máquina, los brazos que la esperaban al lado se voltean solos (`acomodarBrazos`), menos los que se giraron a mano y lo que se pega copiado.
   - Al que quede al revés le sale un botón amarillo encima, y se acomoda con un solo toque o clic. También los ganchos.
@@ -173,7 +175,7 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y la música. Son cinco canciones propias que rotan (`src/musica.ts`): porro, cumbia, paseo vallenato, currulao y pasillo; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
-- **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): en «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Caben tres a la vez (`pachorio-libre-1` a `3`).
+- **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): en «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Se guardan solos y caben doce (`pachorio-libre-1` a `12`), con Guardar, Abrir, Cerrar, Copia, Compartir y Borrar. Cerrado, un mapa libre no avanza; «Cerrar» vuelve a la última finca de la historia.
   - El código lo dice todo: `H22N-CAFETO` es Huila, mediano, a medio camino, plata normal y semilla CAFETO. Con el mismo código sale el mismo mapa, casilla por casilla. **El generador no se cambia**: si cambia, los mapas compartidos y los guardados dejan de coincidir. `tests/libre.test.ts` guarda una huella de cada región para avisar.
   - Cada mapa trae siempre los sitios históricos de su región (`SITIOS`), y al tocarlos cuentan qué son.
   - Se comparte con el enlace `?mapa=CÓDIGO`. Quien lo abre escoge si lo juega; sus fincas no cambian. La semilla no se manda a las estadísticas.
@@ -236,7 +238,7 @@ La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desblo
 
 La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. **La ficha de cada edificio** muestra depósitos: a la izquierda lo que entra, en el centro la eficiencia y a la derecha lo que sale. Verde es lo que hay, amarillo casi lleno, rojo lo que tiene parado al edificio y punteado lo que le falta. Está en `src/ui/depositos.ts`.
 
-**Si cualquiera de las salidas de una máquina se llena, la máquina para**, también con pulpa, cisco o pasilla; la ficha y el aviso dicen cuál. Solo mientras no se tenga la compostera (al empezar el Valle) la pulpa se bota sola. El cisco también se composta sin pulpa (10 kg dan 2 de abono), para las fincas que solo hacen natural.
+**Si cualquiera de las salidas de una máquina se llena, la máquina para**, también con pulpa, cisco o pasilla; la ficha y el aviso dicen cuál. Solo mientras no se tengan ni la Bodega ni el Abono (al empezar) la pulpa se bota sola. El cisco también se composta sin pulpa (10 kg dan 2 de abono), para las fincas que solo hacen natural.
 
 ## Transporte y empaque
 - Las bandas tienen **un solo carril**. Se probaron dos, como en Factorio, y se quitaron porque complicaban el juego.

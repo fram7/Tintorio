@@ -60,6 +60,7 @@ export const NIVELES: readonly Nivel[] = [
       { clave: '3', texto: 'Desbloquea el Puente y pasa café sobre la quebrada', dice: 'Yo cruzaba esa quebrada con el bulto al hombro.', lleva: enPie('puente'), total: 1, pide: 'puente', piezas: ['puente'] },
       { clave: '4', texto: 'Junta 4 trabajadores: caben 2 por Recibo', dice: 'Donde hay gente contenta, hay cosecha.', lleva: gente, total: 4 },
       { clave: '5', texto: 'Haz abono: lleva la pulpa a una compostera', dice: 'De la mata a la mata. Nada se bota.', lleva: (m) => m.totalDe(m.producido, 'abono'), total: 8, pide: 'abono', piezas: ['compostera'] },
+      { clave: 'abona', texto: 'Abona un cafetal: un brazo saca el abono, una banda lo acerca y otro brazo lo suelta en las matas', dice: 'Mire cómo se ponen esas matas. Agradecidas.', lleva: unaVez('abona', (m) => m.campos.some((c) => c.variedad && c.efecto > 0)), total: 1, piezas: ['brazo'] },
       { clave: '6', texto: 'Vende pergamino seco: pásalo por la marquesina', dice: 'Ese crujido del café seco no se me olvida nunca.', lleva: vendidos('costalSeco'), total: 3, pide: 'secado', piezas: ['marquesina'] },
     ],
   },

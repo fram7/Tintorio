@@ -8,11 +8,11 @@ export interface Mejora { id: IdMejora; nombre: string; efecto: string; precio: 
 
 /** En el orden en que conviene comprarlas. */
 export const MEJORAS: readonly Mejora[] = [
-  { id: 'bodega', nombre: 'Bodega', efecto: 'Guarda 1.000 kg de un solo producto, y se puede ampliar.', precio: 30, abre: ['bodega'] },
+  { id: 'bodega', nombre: 'Bodega', efecto: 'Guarda 1.000 kg de un solo producto, y se puede ampliar. Desde ahora la pulpa ya no se bota sola: sácala a una bodega.', precio: 30, abre: ['bodega'] },
   { id: 'cruces', nombre: 'Cruces', efecto: 'Pasa el café por debajo o por encima de otra banda.', precio: 60, abre: ['subterraneo', 'largo'] },
   { id: 'puente', nombre: 'Puente', efecto: 'Cruza la quebrada o el río por encima. Al arrastrar una banda sobre el agua, se arma solo.', precio: 90, abre: ['puente'], pide: 'cruces' },
   { id: 'reparto', nombre: 'Divisor y filtro', efecto: 'Reparte y separa lo que va por la banda.', precio: 150, abre: ['divisor', 'filtro'] },
-  { id: 'abono', nombre: 'Abono', efecto: 'Convierte la pulpa en abono: el café da un 66 % más, y más aún si le mezclas cisco.', precio: 130, abre: ['compostera'] },
+  { id: 'abono', nombre: 'Abono', efecto: 'Convierte la pulpa en abono: el café da un 66 % más, y más aún si le mezclas cisco. Se lleva a las matas con un brazo, y el que sobre se ensaca y se vende.', precio: 130, abre: ['compostera'] },
   { id: 'gancho', nombre: 'Gancho filtro', efecto: 'Un brazo que lleva solo lo que escojas. Viene corto y largo.', precio: 250, abre: ['gancho', 'ganchoLargo'], pide: 'reparto' },
   { id: 'garrucha', nombre: 'Garrucha', efecto: 'Un cable entre dos torres: el café cruza cañones y ríos por el aire.', precio: 300, abre: ['garrucha'], pide: 'puente' },
   { id: 'secado', nombre: 'Secado', efecto: 'El pergamino seco paga más que el húmedo.', precio: 180, abre: ['marquesina'] },

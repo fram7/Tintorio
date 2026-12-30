@@ -2,6 +2,13 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.1', fecha: '30 de diciembre de 2026', titulo: 'Guarda tus mapas', cambios: [
+    ['La pulpa ya no desaparece', 'Al desbloquear la Bodega, la pulpa y el cisco dejan de botarse solos: sácalos con un brazo, o la máquina para y te avisa.'],
+    ['Guarda, abre y cierra tus mapas', 'Hasta doce mapas libres, con su fecha y su plata. Al cerrarlos quedan quietos, tal como los dejaste, y puedes guardar una copia antes de ensayar algo.'],
+    ['Qué hacer con el abono', 'Una meta nueva te lleva hasta las matas, brilla dónde va la compostera, y su ficha dice cuánto pagan por el que sobre.'],
+    ['La guía, a un toque', 'Desde la ficha de cada máquina abres su página en la guía.'],
+    ['La ficha dice la verdad', 'Antes de tener dónde guardarlos, los restos dicen «Se bota» y ya no salen en rojo.'],
+  ] },
   { version: '0.7.0', fecha: '30 de diciembre de 2026', titulo: 'Tu propio mapa', cambios: [
     ['Mapas libres', 'Escoge región, tamaño, tecnología y plata, normal o sin fin. En «Mapa» puedes tener hasta tres a la vez.'],
     ['Semillas para compartir', 'Cada mapa sale de una semilla. Comparte el enlace o dicta el código, y la otra persona juega el mismo mapa.'],

@@ -1381,8 +1381,8 @@ export class Mundo {
     return traba;
   }
 
-  /** Mientras no hay compostera, la pulpa y el cisco no tienen a dónde ir: se botan. Después, como todo, llenos paran la máquina. */
-  private seBota(t: TipoObjeto) { return sobra(t) && !this.gratis && !this.mejoras.has('abono'); }
+  /** Mientras no hay ni bodega ni compostera, la pulpa y el cisco no tienen a dónde ir: se botan. Después, como todo, llenos paran la máquina. */
+  seBota(t: TipoObjeto) { return sobra(t) && !this.gratis && !this.mejoras.has('abono') && !this.mejoras.has('bodega'); }
 
   /** El producto que tiene parada a una máquina: el que ya no cabe a la salida. */
   llenaDe(m: Maquina): TipoObjeto | null {

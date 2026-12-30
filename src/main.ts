@@ -11,7 +11,7 @@ import { HERENCIA } from './data/catalogo';
 import { Mundo, TPS } from './sim/mundo';
 import { cargar, deOtroMapa, guardar, resumen } from './save/partida';
 import { armarMuestra } from './sim/muestra';
-import { ACTUAL, anotarHistoria, APUNTE, mapaDe, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
+import { ACTUAL, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
 import { version } from '../package.json';
@@ -81,14 +81,14 @@ async function iniciar() {
     mundo = new Mundo(mapaDe(partida), nivel); // Pudo quedar a medio llenar.
     estrenar();
   }
-  // Las otras fincas siguen trabajando mientras se juega en una: al volver se ponen al día.
+  // Las otras fincas siguen trabajando mientras se juega en una: al volver se ponen al día. Un mapa libre cerrado se queda como se dejó.
   let reloj = leerReloj(), solo = 0, gano = 0;
-  if (guardando && danada) { solo = atraso(reloj, resumen(danada).reloj); if (solo > 1200) gano = await ponerseAlDia(mundo, solo); }
+  if (guardando && danada && !libre) { solo = atraso(reloj, resumen(danada).reloj); if (solo > 1200) gano = await ponerseAlDia(mundo, solo); }
   mundo.sinFondo = !!libre?.infinito || (PRUEBAS && !!nivel && guardando);
   /** Un mapa libre sin empezar, listo para guardar. */
-  const recien = (l: MapaLibre) => { const m = new Mundo(Mapa.libre(l)); m.estrenarLibre(l); return guardar(m, Mapa.libre(l), reloj); };
+  const recien = (l: MapaLibre) => { const m = new Mundo(Mapa.libre(l)); m.estrenarLibre(l); return guardar(m, Mapa.libre(l), reloj, Date.now()); };
   let contado = mundo.tick;
-  const guardarAhora = () => { if (guardando) try { reloj += mundo.tick - contado; contado = mundo.tick; localStorage.setItem(RELOJ, String(reloj)); localStorage.setItem(CLAVE, guardar(mundo, original, reloj)); } catch (e) { console.error('No se pudo guardar', e); } };
+  const guardarAhora = (): boolean => { if (guardando) try { reloj += mundo.tick - contado; contado = mundo.tick; localStorage.setItem(RELOJ, String(reloj)); localStorage.setItem(CLAVE, guardar(mundo, original, reloj, Date.now())); return true; } catch (e) { console.error('No se pudo guardar', e); } return false; };
   setInterval(guardarAhora, 10_000);
   addEventListener('pagehide', guardarAhora);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); });
@@ -130,14 +130,16 @@ async function iniciar() {
     mejorar: (p, todas) => controles.mejorar(p, todas),
     bautizar: (n) => { mundo.bautizar(n); guardarAhora(); },
     crearLibre: (l) => {
-      const ya = PARTIDAS.find((p) => p.libre && codigoDe(p.libre) === codigoDe(l)), p = ya ?? PARTIDAS.find((x) => x.libre === null);
-      if (!p) return 'Caben tres mapas libres. Borra uno para crear este.';
+      const ya = PARTIDAS.find((p) => p.libre && codigoDe(p.libre) === codigoDe(l)), p = ya ?? puestoLibre();
+      if (!p) return 'Ya tienes doce mapas guardados. Borra uno para crear este.';
       if (sinGuardado) return 'Tu navegador no deja guardar, así que no se puede crear.';
       try { guardarAhora(); if (!ya) { localStorage.setItem(p.clave, recien(l)); mira.uso('libre'); } recordar(p.id); if (compartido && enEscuela()) marcarEscuela(null); } catch (e) { console.error(e); if (!ya) localStorage.removeItem(p.clave); return 'No hay espacio para guardar otro mapa. Borra alguno que no uses.'; }
       void datos.enviar(); location.href = location.pathname;
       return null;
     },
     borrarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || id === partida.id) return; localStorage.removeItem(p.clave); p.libre = null; },
+    copiarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || (id === partida.id && !guardarAhora())) return null; try { return copiarPartida(p); } catch (e) { console.error(e); return null; } },
+    cerrarLibre: () => { if (!guardarAhora() && guardando) return false; recordar(ultima()); location.href = location.pathname; return true; },
     viajar: (id) => { guardarAhora(); recordar(id); location.href = location.pathname; },
     comprarFinca: (n) => {
       if (!nivel || !guardando || !enVenta(n) || mundo.monedas < n.vale) return false;
@@ -157,7 +159,7 @@ async function iniciar() {
       localStorage.setItem(CLAVE, guardar(m, original, reloj));
       location.reload();
     },
-    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, AVANCE, RELOJ, CARTAS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
+    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
     escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) location.href = location.pathname; },
     velocidad: (v) => controles.ritmo(v),
     irA: (x, y) => { camara.x = x; camara.y = y; camara.limitar(); },
@@ -189,6 +191,12 @@ async function iniciar() {
   vista.alVender = () => sonar('venta');
   interfaz.alCambiarBarra = (abajo, arriba, izquierda, derecha) => { camara.margenAbajo = abajo; camara.margenArriba = arriba; camara.margenIzquierda = izquierda; camara.margenDerecha = derecha; camara.limitar(); };
   if (Math.min(innerWidth, innerHeight) < 500) { camara.zoom = 1.1; camara.limitar(); }
+  // Una finca sin empezar abre mostrando completos el primer cafetal y la casa, no un potrero vacío.
+  const primero = mundo.campos[0], casa = mundo.mapa.adornos.find((a) => a.tipo === 'casa');
+  if (primero && casa && !mundo.entidades.size && !mundo.campos.some((c) => c.variedad)) {
+    const x0 = Math.min(primero.x, casa.x), x1 = Math.max(primero.x + primero.w, casa.x + casa.w), cabe = camara.ancho / camara.escala;
+    if (Math.min(innerWidth, innerHeight) < 500 || cabe < x1 - x0 + 1) { camara.zoom *= Math.min(1, cabe / (x1 - x0 + 1)); camara.x = (x0 + x1) / 2; camara.y = Math.max(primero.y + primero.h, casa.y + casa.h) + 1; camara.limitar(); }
+  }
   controles.usarTacto(matchMedia('(pointer: coarse)').matches);
   controles.escoger(null);
   controles.ritmo(1);
