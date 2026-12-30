@@ -1,0 +1,435 @@
+# 07 · Cómo funciona hoy
+
+Lo que **ya está construido y se puede jugar**. Los documentos 01 a 04 y el 06 son el diseño completo, con ideas que todavía no existen; si algo no coincide, manda este. Todas las cifras son valores de juego y viven en `src/data/`.
+
+## La escuelita
+Antes del Valle, el abuelo pregunta «¿Te enseño a jugar?». Quien dice que sí pasa por un terreno aparte (`src/data/escuela.ts`, `src/ui/escuela.ts`) con 13 lecciones de una sola instrucción: sembrar, Recibo, casa, ver coger, ensacadora, banda, brazo, girar, despacho, ver vender y quitar. El menú tiene una sola pieza, el sitio brilla y solo ahí se puede poner, así que nada sale mal. No gasta ni guarda nada. Se puede saltar, y se repite desde Ajustes («Aprender paso a paso») sin tocar la finca.
+
+Ya en el Valle, la primera línea también se guía: el menú resalta la pieza que sigue, su sitio brilla en el mapa y, si se toca ahí, cae justo ahí (`src/sim/linea.ts`). Mientras el café crece, la meta dice qué ir poniendo o que solo falta esperar. Termina con la primera venta.
+
+## La partida en un minuto
+1. Toca la tierra arada junto a la casa y siembra Castillo. El primer campo pequeño es gratis.
+2. Pon un **Recibo** cerca y una **Casa**: salen 2 personas a coger lo maduro y lo pesan en el Recibo.
+3. Con brazos, el café pasa por la **despulpadora**, el **tanque**, la **lavadora** y la **ensacadora**, y el costal llega al **Despacho**, que paga.
+4. Con las monedas se construye, se mejora cada pieza, se avanza en el árbol y se arregla la finca.
+
+En la historia, el panel «Metas» guía ese camino y dice cuánto falta para pasar a la otra finca. El menú resalta la pieza que pide la meta, y Mejoras se abre en lo que hay que desbloquear para cumplirla. El aviso de orgullo espera a que se cierren la ficha y el árbol.
+
+## Modo historia
+Cuatro fincas, en orden (`src/data/niveles.ts`). Cada una empieza sin nada construido, con más plata y con lo aprendido en las anteriores. Al cumplir las metas se abre la siguiente, y las otras quedan guardadas como se dejaron (`pachorio-historia-…`). Mientras se juega en una, las otras siguen trabajando: al volver se ponen al día, hasta una hora, sin que la roya avance.
+
+| | 1. Valle del Cauca | 2. Cauca | 3. Huila | 4. Sierra Nevada |
+|---|---|---|---|---|
+| Mapa | 64 × 64, 2 cafetales | 128 × 96 | 96 × 160 | 128 × 128, 14 cafetales |
+| Su terreno | Plano, río Cauca y quebrada | Altiplano rojizo partido por cañones | Valle largo entre cordilleras | Del mar a la nieve, con terrazas y ríos |
+| La cerca | Guadua | Tabla encalada | Cerca viva y alambre | Muro de piedra; boyas en el mar |
+| Cafetales, en promedio | 34 matas | 72 | 90 | 125 |
+| Mejorar piezas | No se puede | Hasta el nivel 2 | Hasta el nivel 3 | Hasta el nivel 3 |
+| Mejoras de la casa | No hay | 1 nivel, solo mecánico y fama | 2 niveles | Todas |
+| Monedas al llegar | 85 | 250 | 800 | 2.000 |
+| Comprarla cuesta | Te la da el abuelo | 200 | 2.000 | 10.000 |
+| Se aprende | Bodega, cruces, puente, divisor, abono, secado | Caturra, gancho, garrucha, exportación, *honey* | Selección, camas, natural, biorreactor, SL28 | Tienda, cofermentado, Geisha, tostado, marca propia |
+| Metas | Despulpar, fermentar, lavar, 3 costales de húmedo, El Samán, un puente, 4 trabajadores, 8 kg de abono, 3 de seco | 2 costales de seco, 8 de verde, mejorar una máquina, tres cafetales, comprar una mejora de la casa, 8 de Caturra, cafetal al otro lado de un cañón con garrucha, 3 de *honey* | Cuatro cafetales, 10 trabajadores, 20 costales de verde, 3 de supremo, 8 de anaeróbico, 8 de SL28 | Cuatro cafetales, sembrar Geisha, 15 costales de verde o tostado, 4 pacas de tostado, 3 costales de cofermentado, 1 paca de Geisha tostado, 4 pacas de 250 g con marca propia, 4 costales de Geisha anaeróbico |
+| Duración medida, a 1× | 65 min | 95 min | 106 min | 111 min |
+
+- **En el Valle la plata inicial solo alcanza para el cafetal pequeño**, que es gratis. El Samán cuesta 150: 110 del terreno y 40 de semilla. Las 85 monedas quedan libres: toda la primera línea, hasta el café lavado, se arma con piezas gratis.
+- **El Beneficio (despulpadora, tanque y lavadora) viene de entrada.** Antes se compraba y tocaba quitar lo armado para rehacerlo. A quien ya lo había comprado se le devuelven las 90 monedas y conserva su orgullo.
+- **La primera ensacadora trae 25 kg de café lavado** que dejó el abuelo (`REGALO_LAVADO`): la primera venta llega a los 5 minutos a 1×, y no a los 8.
+- Lo que se aprende en otra finca no se muestra, ni en el menú ni en el árbol. En gris queda solo lo que se puede desbloquear ahí.
+- El Valle se completa en unos 65 minutos a 1×; lo comprueba `tests/historia.test.ts`, que lo juega desde cero. Las otras duraciones salen de un jugador automático: una persona puede tardar más o menos.
+
+## Mapa, pruebas y empezar de cero
+- **Mapa de Colombia** (Mejoras → Mapa): las cuatro fincas en su sitio. Al tocar una se ve cuánto gana y cuánto lleva trabajando sola, y desde ahí se viaja (`src/ui/colombia.ts`).
+- **Modo de pruebas** (Mejoras → Ajustes): plata sin fin y todas las fincas abiertas. Guarda aparte, así que la historia no cambia. Los topes de mejora de cada finca siguen iguales.
+- **Finca ya armada:** en el modo de pruebas, Ajustes puede cambiar la finca por una de muestra que cumple todas sus metas (`src/data/muestras.ts`; lo comprueba `tests/muestra.test.ts`).
+- **Borrar todas las fincas**, también en Ajustes. Al rehacer los mapas el 29 de diciembre de 2026 se borraron una vez las partidas de antes (`EDICION` en `src/save/fincas.ts`).
+
+## Terreno que manda
+- **El agua** se cruza con **puente**: se desbloquea después de Cruces (90) y cuesta 12 por casilla. Ya desbloqueado, se arma solo al arrastrar una banda sobre el agua.
+- **El camino** lo cruza la banda a ras, sin puente, al precio normal. Lo demás no va encima. Donde el camino ya tiene su puente, la banda pasa por ahí: es la vuelta larga mientras no se tenga el propio.
+- **Barrancos:** no dejan construir ni pasar a la gente. Solo los cruza la **garrucha** (40 cada torre y 2 por casilla de cable), que lleva 30 por minuto por el aire (60 y 120 al mejorarla) hasta 24 casillas por cable. Cada cable va en línea recta, pero una torre puede pasarle el café a otra hacia un lado: al arrastrar en diagonal se arma la L con una torre en la esquina, y al arrastrar desde una torre de llegada el cable sigue. A una torre de paso también se le arrima café con una banda por detrás. La subterránea no pasa bajo agua ni barranco.
+- **La gente no cruza agua ni barrancos:** un cafetal del otro lado pide su propio Recibo y su Casa. La ficha del Recibo dice a cuáles no llegan.
+- **Pozos:** tanque y canal de lavado van un 50 % más rápido a 7 casillas o menos.
+- El río del Valle es café a propósito: el Cauca baja cargado de sedimento. La quebrada baja clara.
+
+## Selección y tueste
+- **Zaranda:** 1.ª pasada, verde a excelso; 2.ª pasada, excelso a supremo (doble selección). Lo descartado sale como **pasilla**.
+- **Mesa de escogida:** el *honey*, el natural y el anaeróbico se escogen a mano y salen **selectos** (600, 1.075 y 1.575 el costal). También pasa excelso a supremo. Al mejorarla se sientan 2, 3 y 4 personas.
+- **Pasilla:** son los granos partidos o con defecto.
+- **Tostador:** supremo, *honey* selecto, natural selecto, anaeróbico selecto y verde cofermentado a **café tostado**. La pasilla se tuesta como café corriente, el del tinto de pueblo.
+- **El tostado va en bolsa, con su propia máquina** (`empacadora` y `dosificadora` en `src/data/catalogo.ts`). La ensacadora ya no lo recibe. Las dos van con un producto a la vez, como la ensacadora, y tienen tres versiones.
+
+| | Empacadora de kilo | Empacadora de 250 g |
+|---|---|---|
+| Se aprende con | Tostado en la finca (2.000) | Marca propia (3.000), que pide Tostado |
+| Cuesta | 250 | 600 |
+| Cada paca | 20 bolsas de un kilo, 20 kg | 40 bolsas de 250 g, 10 kg |
+| Velocidad sin mejorar | 100 kg/min | 30 kg/min: alcanza para un tostador |
+| Paga | Lo de siempre | 30 % más por kilo |
+| Café corriente | Sí | No |
+| Versiones | A mano, selladora de calor, línea automática | Sello a mano, carrusel, multicabezal |
+| Subir de versión | 250 y 750; suma 5 y 10 % al pago | 600 y 1.800; suma lo mismo |
+
+En **Producción** cada bolsa tiene su fila, en kilos por minuto y con el precio de la paca; desde que hay bolsa, la fila del tostado suelto deja de mostrar precio, para no contarlo dos veces.
+
+En las partidas viejas, la ensacadora que estaba empacando tostado se convierte sola en la empacadora de kilo, con sus mejoras. Los nombres internos siguen siendo `caja…` (kilo) y `bolsa…` (250 g).
+
+| Precio de la Federación, Castillo | Monedas |
+|---|---:|
+| Excelso, 35 kg | 475 |
+| Supremo, 35 kg | 800 |
+| Tostado en kilo, paca de 20 kg | 1.200 |
+| Tostado en kilo de *honey*, cofermentado, natural y anaeróbico | 900, 1.300, 1.450 y 1.900 |
+| Tostado de 250 g, paca de 10 kg | 780 |
+| De 250 g: *honey*, cofermentado, natural y anaeróbico | 585, 845, 945 y 1.235 |
+| Pasilla, 35 kg | 75 |
+| Corriente en kilo, paca de 20 kg | 100 |
+
+## La historia del abuelo
+El abuelo te entrega la finca del Valle y te pide seguir con el legado. Pregunta tu nombre (se puede dejar vacío) y lo usa al hablarte.
+
+- **Al llegar** a cada finca cuenta algo corto; se puede saltar. **Al cumplir una meta** comenta en un aviso que no para el juego. **Al completar la finca** felicita, y la siguiente queda **en venta**: se paga con las monedas de la finca en la que estés, desde el cartel, las metas o el mapa. Quien ya había abierto fincas las conserva sin pagar.
+- **Final:** al completar la Sierra dice que ya es un emporio, y se puede seguir jugando.
+- **Para volver a leerlo o cambiar el nombre:** Ajustes → Volver a oír al abuelo.
+- Los textos están en `src/data/historia.ts` y en `dice`, dentro de cada meta de `src/data/niveles.ts`; el dibujo, en `src/ui/abuelo.ts`. Ningún texto supone el género de quien juega.
+
+## Guía del café
+Junto al título sale la versión, y la pestaña **Novedades** (`guia.html#novedades`) cuenta lo que trajo cada una (`src/data/novedades.ts`). Se abre dentro del juego, en Mejoras → Guía, o directo en `guia.html`. **Crece con la historia:** en el Valle solo muestra lo del Valle, y los botones de arriba dejan volver a mirar las fincas anteriores. **Rutas** compara cada proceso con 100 kg de cereza: por dónde pasa, cuánto queda, cuánto demora y cuánto paga según variedad, comprador y nivel de las máquinas (los botones «Máquinas»); la ensacadora es la última parada. **Piezas y niveles** muestra cada pieza en sus tres niveles. **La casa** muestra tamaños, colores, adornos, mascotas, mejoras de adentro y cómo se gana el orgullo. Lee las mismas recetas, precios y dibujos del juego (`src/guia/guia.ts`), así que no hay que actualizarla a mano.
+
+## Unir líneas
+No hay pieza de unión: una banda que termina contra el costado de otra se une y se turnan. El divisor solo reparte: parejo, o llenando primero la salida que se escoja en su ficha (`primero`, contada desde el frente; en el mapa, una flecha amarilla). Lo que no quepa ahí va por las otras. En el filtro la prioridad es entre los dos lados, para lo que no sigue derecho.
+
+## Planos y copiar
+- **Plano** (el lápiz del menú, o `P`): se dibuja la fábrica sin gastar, incluso con piezas por desbloquear. *Construir* pone lo que alcance, en el orden en que se dibujó, y sigue solo a medida que entra la plata o se desbloquea lo que falta. Se puede pausar, borrar y deshacer, y se guarda con la partida (`src/sim/planos.ts`).
+- **Copiar** (en la ficha de una pieza, o `Q`): deja otra igual en la mano, con su giro, su filtro, su comprador y su nivel.
+- **Velocidad:** 1×, 3× y 10×. La de 10× es para pruebas.
+
+## Borradores, mover y copiar en grupo
+- **Sin plata queda en borrador:** lo que no alcanza se dibuja en azul y espera a que lo compren. Deshacer una compra lo deja otra vez dibujado.
+- **Pestaña Planos** (a la derecha, junto a Deshacer; muestra cuántos borradores hay):
+
+| Herramienta | Tecla | Qué hace |
+|---|---|---|
+| Comprar todo | `Enter` | Compra lo que alcance, en el orden en que se dibujó, y dice cuánto falta |
+| Comprar uno | `B` | Compra el borrador que se toque, o todos por los que se arrastre |
+| Copiar | `C`, `Cmd C` | Copia un pedazo y lo pone las veces que se quiera, con el mismo nivel: cuesta la pieza más sus mejoras |
+| Reubicar | | Pasa un pedazo a otro sitio con sus mejoras y lo que lleva, sin costo |
+| Cortar | `Cmd X` | Quita un pedazo, devuelve la plata y lo deja en la mano |
+| Dibujar | `P` | Todo lo que se ponga queda en borrador, aunque haya plata. Con `Shift` hundido pasa lo mismo sin entrar al modo |
+| Automático | | Los borradores se compran solos apenas alcance (`Planos.activo`). Viene apagado |
+| Borrar todo | | Borra los borradores |
+
+- **Reubicar una sola pieza** (ficha o `V`): igual, sin costo. Las bocas subterráneas solo se mueven dentro de un pedazo.
+- **Vaciar** (ficha de bandas y brazos): bota lo que llevan encima sin quitar la pieza, o toda la línea. Deshacer lo devuelve.
+- **Vender abono:** la ensacadora empaca 40 kg en un bulto. La Federación paga 15 y el intermediario 18; el premium, 30 y 36. La tostadora y el exportador no lo compran.
+- **Las iguales / Toda la línea:** sube de una vez todas las piezas del mismo tipo que van en el mismo nivel; en las bandas, solo las unidas entre sí.
+- **Cuánto falta:** Mejoras y «Comprar todo» estiman los minutos con lo vendido en los últimos 5 (`mundo.demora`).
+- **Girar garruchas y subterráneas** (ficha o `R`): la última torre de un cable cambia de lado la entrega (al frente, derecha o izquierda); desde cualquier otra torre o boca el botón dice «Invertir» y voltea el sentido completo, con lo que lleva (`girarPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
+- **Girar:** en el computador, doble clic; un clic abre la ficha. En el celular, el primer toque abre la ficha y los siguientes giran. Con una pieza en la mano, un toque gira.
+- **El lindero:** el mapa se corre por los cuatro lados lo que tapan los menús, hasta ver la cerca completa. Afuera sigue la tierra del vecino, más oscura, donde no se construye. Donde pasa el camino hay un portón.
+
+### Velocidad de bandas y brazos
+Cada nivel dobla y cambia la cara de la pieza: palo, pintada y dorada (`paso` en `PISTAS`).
+
+| Pieza | Nivel 1 | Nivel 2 | Nivel 3 | Precio de cada mejora |
+|---|---:|---:|---:|---:|
+| Banda | 30/min | 60/min | 120/min | 1 y 3 por casilla |
+| Puente | 30/min | 60/min | 120/min | 12 y 36 por casilla |
+| Subterránea | 30/min | 60/min | 120/min | 4 y 12 por boca |
+| Garrucha | 30/min | 60/min | 120/min | 20 y 60 por torre |
+| Brazo | 30/min | 60/min | 120/min | 4 y 12 |
+| Brazo largo | 30/min | 60/min | 120/min | 6 y 18 |
+| Gancho filtro | 30/min | 60/min | 120/min | 15 y 45 |
+| Gancho filtro largo | 30/min | 60/min | 120/min | 18 y 54 |
+
+Un brazo mueve lo mismo que la banda de su nivel. El gancho va igual que un brazo: su gracia es escoger qué lleva. El borde de la boca subterránea toma el color de su nivel: café, verde o amarillo.
+
+El filtro manda el producto escogido por la salida que se le diga (`aparta`, contada desde el frente; en el mapa, la flecha amarilla) y lo demás por las otras, parejo o llenando primero una (`primero`).
+
+La subterránea llega más lejos en cada nivel: 6, 8 y 10 casillas de boca a boca (`alcanceDe`). Al trazar una banda por encima de otra línea atravesada o de un edificio, el trazo pone solo las dos bocas, en el nivel que necesiten para llegar (`src/trazo.ts`); si no hay cómo, queda como antes. En la primera y la última casilla del trazo no cruza: se une.
+
+La garrucha cobra el cable por distancia (`CABLE`): lo paga la torre que lo tiende (`hilo`) y vuelve al quitar cualquiera de las dos puntas. Si el trazo pasa de 24 casillas, pone torres por el camino, lo más lejos que se pueda y en suelo firme. Las torres de antes conservan lo que costaron.
+
+El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garrucha hacen una sola línea (`esTramo`): «Toda la línea» las sube juntas y suma lo que cuesta cada una. Con «Esta», las dos bocas de una subterránea suben juntas, y también todas las torres de un mismo cable. Las garruchas de partidas viejas quedaron regaladas en el nivel 2, que es la velocidad que tenían (`cables` en la partida). Los puentes y subterráneas de partidas viejas quedaron regalados en el nivel más alto que permite su finca (`tramos` en la partida). Ya no hay banda rápida aparte: es la banda en su nivel 3. Las que había quedaron así, con lo que costaron. Lo construido antes de este cambio quedó en el nivel 2, que es la velocidad que tenía (`pasos` en la partida). Medido en el Valle con una sola línea: 88 minutos sin tocar los brazos y 69 subiendo cuatro, que cuestan 16 monedas.
+
+## Controles en computador
+- **Trackpad:** dos dedos mueven el mapa y pellizcar acerca o aleja. La rueda de un ratón sigue acercando; `esTrackpad` (`src/controles.ts`) los distingue por `wheelDelta`. En Safari no siempre se pueden distinguir: ahí la rueda podría mover el mapa, y `Cmd` + rueda siempre acerca.
+- **Mac:** `Cmd C` copia lo señalado, `Borrar` lo quita, y Control + clic (o clic con dos dedos) es clic derecho.
+- **Teclas:** `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el panel «Controles».
+
+## Regiones y campos
+- La historia usa tres mapas propios (abajo). El **juego libre** conserva las fincas de antes: Huila (160 × 160, 12 campos de 24 a 98 matas, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`, solo aparece si ya se jugó). Se viaja desde Mejoras → Viajar.
+- En un campo cada casilla es una mata: brote, joven, flor, verde, pintona y madura. La semilla se paga por mata; el primer campo pequeño de Castillo es gratis, para que nadie quede sin salida.
+- En el Valle del juego libre no hay campos: se ponen lotes de 3 × 3. Los 3 primeros son gratis; después, Castillo cuesta 9, Caturra 36, SL28 90 y Geisha 180.
+- Al lado de cada campo hay casa, platanera, almácigo, estanque de tilapia, huerta, potrero, gallinero o colmenas. Por ahora solo ambientan: no producen.
+
+## La gente
+- **Solo se cosecha a mano**, en las dos regiones: los brazos sacan la cereza del Recibo, no de las matas. En cada casa viven 2 personas, que se pueden subir a 4, y trabajan para el Recibo más cercano. Sin casa, el Recibo avisa que no tiene gente.
+- Cogen solo lo maduro. Cargan 12 kg, sin mezclar variedades, y vuelven a pesar.
+- Una persona coge unos 20 kg por minuto con el café cerca: más o menos **1 por cada 30 matas** sin abono. Con abono o si el campo queda lejos se necesitan más.
+- La ficha del campo dice cuántas tiene cerca y cuántas pide.
+
+## El cultivo
+Al tocar un campo, o un lote en el Valle, se escoge qué sembrar. Los cafés bloqueados o que no alcanzan salen en gris; los bloqueados llevan al árbol. **Las variedades no son piezas del menú.**
+- **Cambiar** cobra o devuelve la diferencia de semilla. **Reiniciar** (solo en campos) no cuesta: matas nuevas y sin roya. **Arrancar** devuelve la semilla.
+- La ficha muestra matas maduras, rendimiento, lo que vale en cereza, kilos cogidos, recolectores, roya y abono.
+
+### Variedades
+| Variedad | Rinde | Paga | Roya | Semilla por mata |
+|---|---:|---:|---|---:|
+| Castillo | 100 % | 1 vez | Resiste | 1 |
+| Caturra | 95 % | 1,3 veces | Le da | 4 |
+| SL28 | 65 % | 2,4 veces | Le da | 10 |
+| Geisha | 40 % | 4 veces | Le da | 20 |
+
+En la historia cada finca trae la suya: Castillo en el Valle, Caturra en el Cauca, SL28 en el Huila y Geisha en la Sierra.
+
+Cada grano lleva su variedad (`cereza_geisha`); las recetas se generan una por variedad, así que nunca se mezclan. Un filtro puede dejar pasar todo lo de una variedad.
+
+### Qué abono recibe cada una
+| Variedad | Recibe |
+|---|---|
+| Castillo y Caturra | Abono o abono premium; gasta primero el premium |
+| SL28 | Solo abono premium |
+| Geisha | Abono premium **y** fertilizante, los dos a la vez: con uno solo no hace nada |
+
+El fertilizante se compra en la Tienda (5 por kilo) y llega con un brazo, como el abono. Sin abonar, SL28 y Geisha siguen dando café, pero les da roya. La regla está en `VARIEDADES` (`abonos`, `juntos`) y `abonar`.
+
+### La roya
+- Le da a Caturra, SL28 y Geisha, nunca a Castillo ni a matas recién sembradas.
+- Con el abono que recibe se cura sola y no vuelve mientras dure. Fumigar la borra de una vez por unas monedas, según el tamaño del campo.
+- Era más fuerte (4 minutos y 70 %) y se suavizó porque se sentía agresiva.
+
+## Procesos
+| Proceso | Ruta | Secado (10 kg de baba o 20 de cereza) | A favor | En contra |
+|---|---|---:|---|---|
+| Lavado | Despulpadora, tanque, lavadora, marquesina | 60 s | Seca rápido y deja pulpa | Pide más máquinas |
+| *Honey* | Despulpadora, marquesina | 90 s | Paga más y no lava | Ocupa más marquesinas |
+| Natural | Cereza entera a la marquesina | 120 s | Paga 2,5 veces el lavado; sin despulpar | El más lento, sin pulpa y con más cisco |
+| Natural anaeróbico | Biorreactor 90 s y camas africanas | 84 s | El que mejor paga | Pide biorreactor y camas |
+| Cofermentado | Cofermentador con fruta de la Tienda y secadora | 45 s | Un café sencillo con más sabor: rápido y de pocas máquinas | Hay que pagar la fruta; vale menos que el anaeróbico |
+
+La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desbloquean con monedas; antes de eso no se los recibe. Las **camas africanas** secan honey y natural un 30 % más rápido que la marquesina y son las únicas que reciben la cereza del biorreactor.
+
+**Cofermentado sencillo.** La fruta (naranja, maracuyá o lulo) se escoge tocando el cofermentador o la Tienda. Tenía además flotador y choque térmico, y pagaba más que todos; se simplificó y abarató porque en la vida real suele hacerse con café corriente. **La variedad casi no se paga** (`PAGA_COFER`): Caturra +4 %, SL28 +8 % y Geisha +12 %, y ningún comprador la premia ni la castiga; la fruta la tapa.
+
+La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. Lo que nadie recoja se botan: la máquina no se detiene por ellos. Aprovecharlos en abono es ganancia, no obligación.
+
+## Transporte y empaque
+- Las bandas tienen **un solo carril**. Se probaron dos, como en Factorio, y se quitaron porque complicaban el juego.
+- Al poner una banda sobre otra de distinto tipo se cambia sin perder la carga ni la dirección.
+- Todo edificio que guarda algo muestra cuánto tiene: azul lo que espera ser usado; verde, amarillo y rojo lo que espera salir.
+- Un costal es una sola pieza: 40 kg de cereza o pergamino húmedo, 20 de seco o 35 de café verde, medio saco de exportación, para que la plata llegue seguido. La bodega cuenta kilos, no piezas.
+- **El empaque se paga:** cada costal vale según cómo se empacó, no según la ensacadora que haya al venderlo. Si hay mezclados, se paga el promedio. Se suma a lo que mejora el transporte.
+- **Una bodega, un producto.** Se queda con lo primero que llega y su letrero muestra el icono; vacía, el letrero queda en blanco. Para cambiar se toca «Vaciar» o se escoge otro producto.
+- **Lista de productos.** Cerrada muestra lo fijado con el pin y lo nuevo (marcado hasta abrir la lista, o tres minutos). Sin pines, el juego escoge la cereza y los tres mejor pagos de lo que está saliendo. Abierta están todos, con el icono de quien compra; un clic en uno dice cuánto va y qué ofrece cada comprador. Los pines se guardan en cada finca (`fijados`, `vistos`).
+- **Ficha del Despacho.** Una tabla: columna por comprador, fila por producto (icono), el mejor precio en verde. Tocar una columna le vende a ese; tocar un icono dice qué es y quién lo paga mejor (`tablaPrecios`).
+- **Dónde toma y suelta un brazo.** En cualquier pieza que mueva café: banda, puente, divisor, filtro, las dos bocas de una subterránea y las torres de garrucha. De un túnel o un cable solo toma lo que está en esa casilla.
+- **Los brazos doblan** (`dobla`, `entregaDe`, `doblar`). Los cuatro toman por detrás y entregan derecho, a la izquierda o a la derecha; se escoge en su ficha, en «Entrega». Cuesta y rinde igual que derecho. Al ponerlo sale derecho; si adelante no hay nada y al lado hay una máquina, bodega, banda o Despacho que reciba, se dobla solo (`sugerir`). Girar, copiar, los borradores y cambiar un brazo por otro conservan el doblez. Se hizo así, y no como un edificio en L, para no llenar el menú.
+- **Gancho filtro largo** (`ganchoLargo`). Lleva solo lo escogido y alcanza a dos casillas. Se aprende junto con el gancho filtro.
+- **Brazo «Solo lo que sobre».** En la ficha de cualquier brazo se escoge si saca siempre o solo cuando está llena la pieza de donde toma (`exceso`, `rebosa`). Sirve para vender el abono que el campo ya no recibe. En el mapa lleva un canasto amarillo; se copia y se guarda con la pieza.
+- **Puestos del Recibo.** Cada persona va al Recibo más cercano que tenga puesto; si no hay en ninguno, se queda en la casa (`sinPuesto`) y sale un aviso. Los números salen de medir: con 2 por Recibo los robots terminan las cuatro fincas en el mismo tiempo que sin límite, y las fincas terminadas usaban entre 3 y 8. Los recibos de partidas viejas quedaron regalados en el nivel que necesitaban (`puestos` en la partida).
+- **Una ensacadora, un producto a la vez.** Se queda con lo primero que llega y lo muestra en su letrero, o se escoge en su ficha. Si nadie lo escogió y pasan 10 segundos sin que llegue más, cambia a lo nuevo y guarda el resto para cuando vuelva; así no se tranca al pasar de cereza a pergamino. Si le llegan cafés mezclados, avisa que hace falta otra (`ESPERA_CAMBIO`, `empacaDe`).
+
+## Monedas y desbloqueos
+En el juego libre se empieza con 60 monedas (la herencia); en la historia, con lo que dice cada finca. Siempre está lo mínimo: semilla, recibo, casa, banda, brazo, ensacadora y despacho. Las demás piezas se ven en gris en el menú. **El menú solo muestra lo que cuesta construir**; lo que cuesta desbloquear se ve en el árbol de Mejoras, que se abre al tocar una pieza gris. Al vender costales se ganan monedas.
+
+**Poner cuesta, quitar devuelve todo.** Cada pieza guarda lo que costó (`pagado`) y lo que se le metió en mejoras (`invertido`); al quitarla vuelve el 100 %, igual que la semilla al arrancar un campo. No se devuelven los desbloqueos ni la fumigada. Las primeras son gratis (`GRATIS`), para que siempre se pueda armar una línea que venda: 25 bandas, 5 brazos, recibo, casa, ensacadora, despacho, una despulpadora, un tanque y una lavadora. **Después del Valle** solo son gratis el recibo, la casa, 3 brazos, la ensacadora y el despacho (`GRATIS_LUEGO`). Del segundo despacho en adelante cuestan 400. Los costos están en `COSTO`.
+| Pieza | Monedas | Pieza | Monedas |
+|---|---:|---|---:|
+| Banda | 1 | Despulpadora, tanque, lavadora | 20 |
+| Subterránea | 4 | Camas africanas | 45 |
+| Divisor, filtro | 5 | Biorreactor | 120 |
+| Brazo | 4 | Trilladora | 60 |
+| Brazo largo | 6 | Compostera | 20 |
+| Gancho filtro | 15 | Ensacadora | 15 |
+| Gancho filtro largo | 18 | | |
+| Recibo | 30 | Bodega | 15 |
+| Casa | 40 | Despacho, desde el segundo | 400 |
+| Puente | 12 | Marquesina | 25 |
+| Garrucha | 40 cada torre y 2 por casilla | Zaranda | 150 |
+| Tienda | 80 | Mesa de escogida | 200 |
+| Cofermentador | 200 | Tostador | 400 |
+| Secadora | 250 | Empacadora de kilo | 250 |
+| | | Empacadora de 250 g | 600 |
+
+**Mejorar una pieza:** al tocarla se abre su ficha con lo que se le puede subir (`PISTAS`).
+
+| Pieza | Mejora | Niveles | Monedas |
+|---|---|---|---|
+| Casa | Recolectores | 2, 3, 4 | 20, 30 |
+| Recibo | Puestos: cuánta gente le cabe | 2, 4, 6 | 30, 70 |
+| Recibo | Rapidez al coger | 100, 150, 225 % | 40, 110 |
+| Recibo | Alcance | 10, 14, 18 casillas | 30, 70 |
+| Bodega | Rancho, bodega y bodegón | 1.000, 2.000, 4.000 kg | 30, 90 |
+| Ensacadora | Bolsa de papel, costal de fique y empaque al vacío | 100, 150, 200 %; el costal paga +0, +5 y +10 % | 60, 400 |
+| Máquinas | Velocidad | 100, 150, 200 % | 1 y 3 veces su costo |
+| Despacho | Transporte: burro, Willys y camión | 4, 8 y 12 costales; paga +0, +6 y +12 % | 120, 1.200 |
+
+## Árbol de mejoras
+Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una pieza, su mejora salta y se marca en rojo todo lo que falta comprar antes. Está en `src/data/mejoras.ts`.
+
+| Mejora | Monedas | Pide | Abre |
+|---|---:|---|---|
+| Bodega | 30 | – | Bodega |
+| Cruces | 60 | – | Subterránea y brazo largo |
+| Puente | 90 | Cruces | Puente |
+| Divisor y filtro | 150 | – | Divisor y filtro |
+| Caturra | 300 | – | Semilla de Caturra |
+| Gancho filtro | 220 | Divisor y filtro | Gancho, corto y largo |
+| Abono | 130 | – | Compostera |
+| Secado | 180 | – | Marquesina |
+| SL28 | 1.200 | Caturra | Semilla de SL28 |
+| Geisha | 2.500 | SL28 | Semilla de Geisha |
+| Café de exportación | 450 | Secado | Trilladora |
+| *Honey* | 1.000 | Café de exportación | Proceso *honey* |
+| Camas africanas | 900 | *Honey* | Camas |
+| Natural | 1.200 | *Honey* | Proceso natural |
+| Biorreactor | 2.000 | Camas africanas | Natural anaeróbico |
+| Garrucha | 300 | Puente | Garrucha |
+| Selección | 1.000 | Café de exportación | Zaranda y mesa de escogida |
+| Cofermentado | 1.800 | Biorreactor | Cofermentador y secadora |
+| Tostado | 2.000 | Selección | Tostador y empacadora de kilo |
+| Marca propia | 3.000 | Tostado | Empacadora de 250 g |
+
+## La Tienda
+Compra sola, 20 kg por pedido. Es una sola tienda con tres niveles, y cada nivel es una cadena (`CADENAS` en `src/data/catalogo.ts`). Los nombres y logos se usan por convenio con las tres empresas.
+
+| Nivel | Precio | Demora | Cuesta subir |
+|---|---:|---:|---:|
+| D1 | Normal | 30 s | |
+| Olímpica | −10 % | 20 s | 80 |
+| Carulla | −20 % | 12 s | 240 |
+
+## La casa y la finca
+El nombre de la finca se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
+
+| Mejora | Niveles, con sus nombres | Efecto | Monedas |
+|---|---|---|---|
+| Almuerzo | Sancocho con presa, asado huilense, lechona los viernes | Cogen +15, +30, +50 % | 300, 1.200, 4.000 |
+| Descanso | Radio con carrilera, hamacas en el corredor, la siesta sagrada | Caminan +30, +70, +120 % | 200, 800, 2.500 |
+| Canastos | Coco más grande, correa acolchada, faja del abuelo | Cargan 16, 20, 24 kg | 250, 1.000, 3.000 |
+| Cuartel | Camarotes, que vengan los primos | +1, +2 personas por casa | 800, 3.000 |
+| Cultivo | Sembrar en menguante, visita del agrónomo, hablarles a las matas | El café da +10, +20, +30 % | 500, 2.000, 6.000 |
+| Roya | Sombrío de guamo, sábila en la puerta, promesa a San Isidro | Avanza −25, −50, −75 % | 250, 900, 2.500 |
+| Máquinas | Alambre y cinta, un primo que sabe, repuestos originales | Van +10, +20, +30 % | 600, 2.200, 6.000 |
+| Buen nombre | Tinto para el que llegue, cancha de tejo, reinado del café | Todos pagan +5, +10, +15 % | 600, 1.800, 5.000 |
+
+## Leer la finca de un vistazo
+- **Tocar una pieza** abre su ficha; el giro está explicado en «Borradores, mover y copiar en grupo». Filtro, gancho, bodega y las máquinas de empacar abren además su selector de producto. En gancho y filtro salen primero, con su nombre, los productos que pasan por ahí; el resto está en «Ver los demás productos».
+- **El nivel va junto al nombre en la ficha** (Zaranda, Nivel 1), en todo lo que se mejora. El del Recibo es el de su dibujo: el mayor entre puestos y rapidez. En el Valle no sale, porque allá nada se mejora.
+- **Eficiencia:** recibos, máquinas y despachos miden su último minuto (`src/sim/uso.ts`). La luz es verde si trabajan el 90 % o más, amarilla si les falta café y roja si están trancados porque no les sacan lo que producen. La ficha dice el porcentaje y la causa.
+- **Los edificios evolucionan:** cada mejora cambia su dibujo. La casa de trabajadores pasa a teja y a dos pisos; las máquinas, a plateado y dorado. La casa principal crece al ampliarla (ver «La casa principal»).
+
+## La casa principal
+
+Se abre tocándola en el mapa. Cada finca tiene la suya. Los datos están en `src/data/casa.ts`, los dibujos en `src/render/casona.ts` y la pantalla en `src/ui/casa.ts`. Mientras se está adentro la finca sigue produciendo.
+
+**Por dentro, con monedas.** Solo hay mejoras que cambian la finca, y solo se compran ahí. En el Cauca solo se abren la Sala y el Taller; desde el Huila, todos los cuartos (`topeFinca`). Lo que ya se había comprado se conserva. Ampliar la casa no hace falta para comprarlas.
+
+| Cuarto | Mejoras que aparecen ahí |
+|---|---|
+| Cocina | Almuerzo |
+| Corredor | Descanso y canastos |
+| Sala | Fama |
+| Alcoba | Camarotes y luna |
+| Patio | Sombra |
+| Taller | Mecánico |
+
+**Por fuera, con orgullo.** No cambia la producción: es para lucirla. Se amplía, se pinta y se decora.
+
+| Tamaño | Orgullo | Hasta dónde llega |
+|---|---|---|
+| Ranchito | viene con la finca | |
+| Casa de familia | 20 | Valle |
+| Casa grande | 40 | Cauca |
+| Casona | 70 | Huila |
+| Casona con mirador | 120 | Sierra |
+
+- **El orgullo** se gana una sola vez por cada logro de la finca: cumplir una meta, desbloquear algo que se aprende ahí y llegar a 5, 20, 60, 140, 280 y 600 costales o pacas vendidos. Cada finca lleva el suyo. En todas alcanza para comprar todo lo de afuera (`hitosDe`).
+- **Nada se tapa:** cada cosa tiene un sitio donde cabe aunque esté todo comprado. Al soltar una sobre otra queda en el sitio libre más cercano (`sitioLibre`). `tests/casa.test.ts` lo revisa en las cuatro fincas, también moviendo todo al azar.
+- **Las cosas se mueven** arrastrándolas o con las flechas, y se pueden guardar y sacar sin pagar.
+- **Banderas de departamento:** cada finca vende solo la suya: Valle 15, Cauca 25, Huila 40 y Magdalena 45 (la Sierra del juego queda ahí). No pasa de una finca a otra.
+- **Mascotas:** Tocayo, el perro (50), y Tinto, el gato (70), son lo más caro del patio y solo se consiguen en la Sierra. Caminan solas por el patio y por la finca, no ocupan sitio y saludan al tocarlas (`MASCOTAS`, `src/render/paseo.ts`). Quien ya tenía el perro lo conserva y no se le cobra la diferencia.
+- **El piso** mejora solo al ampliar la casa.
+- **Partidas anteriores:** lo que se había comprado con monedas para decorar se devuelve, y lo de afuera queda regalado (`traerCasa`).
+- **Arquitectura:** en el Valle y el Cauca, casa cafetera de teja con corredor y chambrana; en el Huila, tapia o bahareque con columnas gruesas y alas alrededor del patio, y techo de paja al comienzo; en la Sierra, madera y zinc sobre pilotes con quiosco de palma. Los pilotes, el quiosco y los colores de la Sierra son interpretación nuestra.
+
+## A quién se le vende
+Cada despacho tiene su comprador (`COMPRADORES`), que se cambia al tocarlo. Los precios son del juego.
+
+| Comprador | Qué compra | Paga | Se interesa |
+|---|---|---|---|
+| La Federación | Todo | Precio fijo. La mejor para el pergamino, húmedo o seco | Siempre |
+| El intermediario | Todo | +35 % cereza, +40 % pasilla y corriente, +20 % abono; −15 % húmedo, −10 % seco y castiga lo fino | Siempre |
+| Tostadora de especialidad | Solo café verde | +10 a +25 %, y 10 % más por Caturra y Geisha, 20 % por SL28 | 3 costales de verde vendidos |
+| Exportador | Solo café verde, viaje completo | +20 a +50 %; 30 % más por Geisha, 15 % por SL28, 15 % menos por Castillo | 15 costales de verde vendidos |
+
+**Precio base de la Federación, en Castillo.** Caturra paga 1,3 veces, SL28 2,4 y Geisha 4:
+
+| Costal | Monedas |
+|---|---:|
+| Cereza, 40 kg | 20 |
+| Pergamino húmedo, 40 kg | 70 |
+| Pergamino seco, 20 kg | 100 |
+| Café verde, 35 kg | 300 |
+| Verde honey, 35 kg | 425 |
+| Verde natural, 35 kg | 750 |
+| Verde cofermentado, 35 kg | 950 |
+| Verde anaeróbico, 35 kg | 1.100 |
+
+Los despachos se ponen donde se quiera.
+
+Cada proceso le saca más plata a la misma cereza que el anterior; el cofermentado, ya pagada la fruta, queda entre el *honey* y el anaeróbico. Las cuentas y las mediciones están en [08 · Balanceo](08-balanceo.md).
+
+## Guardado y partidas viejas
+La partida se guarda sola en el navegador cada 10 segundos y al salir (`src/save/partida.ts`). `?linea` y `?carga` no la tocan. Al abrir una partida de cuando había agua y energía, esas piezas se quitan y se devuelven las 60 monedas de la mejora. Una recolectora vieja se vuelve recibo, cada recibo recibe una casa y lo ya construido queda valiendo su costo. Al empezar de nuevo se borra solo la finca de esa región.
+
+### Copia de la partida
+En Mejoras → «Ajustes», «Guardar las escrituras» descarga un archivo con todas las fincas y el avance de la historia. «Traer las escrituras» lo revisa completo, dice qué trae y pide confirmar antes de reemplazar. Lo que había queda aparte y se puede recuperar con «Volver a lo de antes» (`src/save/respaldo.ts`). Si una partida no abre, el juego lo dice y no la borra.
+
+## Lo que frena la finca
+Bajo los botones de velocidad aparece un aviso cuando algo lleva rato mal: una máquina llena, un Recibo sin gente, un cafetal que nadie cosecha, roya o un brazo suelto. Muestra máximo tres, espera 45 segundos antes de avisar de lo recién construido y señala la última pieza trancada, no las que esperan detrás. Al tocar una frase el mapa va hasta allá (`src/sim/avisos.ts`).
+
+## Se probó y se quitó
+No volver a proponerlo sin que cambie la razón.
+
+| Idea | Por qué salió |
+|---|---|
+| Bandas de doble carril | Complicaban el juego |
+| Agua y energía: ruedas, postes, bombas y tuberías | Sumaban piezas, no diversión |
+| Recolectora automática y brazos que arrancan café | En Colombia se coge a mano, y ese es el encanto |
+| Entrada fija para vender | Es mejor poner el despacho donde convenga |
+| Precio de desbloqueo sobre las piezas del menú | Se confundía con el de construir |
+| Variedades como piezas del menú | Se escogen mejor tocando el cultivo |
+| Flotador y choque térmico | Complicaban el cofermentado; en partidas viejas vuelven en plata |
+| Subir el sueldo | Se cambió por mejoras con más gracia |
+
+## Todavía no existe
+Otros personajes, nombre de la mascota, marca y etiqueta, bolsas, precio variable, contratos, reputación, laboratorio, lluvia, broca, puntaje de taza, otras regiones y sonido. La platanera, las gallinas, las colmenas y la tilapia solo ambientan.
+
+## Máquinas que evolucionan
+Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (un archivo por máquina, con lo que gira y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.
+
+| Máquina | Nivel 1 | Nivel 2 | Nivel 3 |
+|---|---|---|---|
+| Brazo (azul), largo (rojo) y ganchos filtro, corto y largo (morado) | Palo amarrado sobre un tronco | Celosía de hierro atornillada | Robot con codo y pistón |
+| Compostera | Un cajón de guadua | Dos cajones de guadua | De ladrillo, con techo |
+| Despulpadora | A mano | Con motor y correa | Módulo de acero |
+| Tanque | Una tina | Dos tinas | Tina de acero con agitador |
+| Lavadora | Pala de palo | Rastrillo de acero, canal enchapado | Canal redondo con rastrillos que giran |
+| Marquesina | De guadua, angosta | De teja, seis paseras | Invernadero con ventilador |
+| Biorreactor | Caneca con trampa de gas | Tanque de acero con sonda | Chaqueta fría, sondas, tablero y CO2 |
+| Camas africanas | Una cama | Dos camas | Tres camas |
+| Cofermentador | Caneca | Con embudo y termómetro | Dosificador, sondas y pantalla |
+| Trilladora | De volante | Con motor | Con ciclón |
+| Zaranda | Colgada | Vibratoria | Óptica |
+| Tostador | De leña | De gas | Automático |
+| Empacadora de kilo | A mano, bolsa de papel | Selladora de calor | Línea automática |
+| Empacadora de 250 g | Bolsitas con sello de caucho | Carrusel | Multicabezal con balanzas |
+| Secadora mecánica | De leña, en ladrillo | Tambor de gas | Dos tambores con tablero |
+| Ensacadora | Bolsa de papel, mesa de palo | Costal de fique con cosedora | Banda y prensa al vacío |
+| Mesa de escogida | Tablón, dos personas | Mesa con lámparas, tres | Banda con luz, cuatro |
+| Recibo | Romana colgada de guadua | Báscula de hierro con reloj | Pesa digital |
+
+Varios de los niveles altos son licencia del juego: no todos se confirmaron en fincas reales, así que la guía no los presenta como dato.

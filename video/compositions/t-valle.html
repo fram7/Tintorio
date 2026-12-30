@@ -1,0 +1,20 @@
+<template>
+<style>@font-face{font-family:'Bricolage';src:url('assets/fonts/bricolage.woff2') format('woff2');font-weight:200 800}
+#root{position:absolute;inset:0;font-family:'Bricolage';color:#33241a}
+.sitio{position:absolute;left:124px;right:194px;display:flex}
+.panel{background:#fbf1d9;border:6px solid #33241a;border-radius:28px;box-shadow:0 12px 0 rgba(40,26,16,.45);padding:26px 40px 30px;font-weight:800;line-height:1.04;letter-spacing:-.02em}
+.verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
+.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}</style>
+<div id="root" data-composition-id="t-valle" data-width="1080" data-height="1920">
+<div id="valle1" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="0.12" data-duration="3.68"><div id="valle1-p" class="panel " style="font-size:88px"><span>Valle del Cauca</span></div></div>
+<div id="valle2" class="clip sitio" style="top:456px;justify-content:flex-start" data-start="0.4" data-duration="3.4"><div id="valle2-p" class="panel verde fino" style="font-size:42px"><span>Empieza a la orilla de la quebrada</span></div></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#valle1-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.12);
+tl.fromTo("#valle2-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.4);
+
+window.__timelines["t-valle"] = tl;
+</script>
+</template>

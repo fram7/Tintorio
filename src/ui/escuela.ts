@@ -1,0 +1,143 @@
+import type { Application } from 'pixi.js';
+import { EDIFICIOS, type TipoEdificio } from '../data/catalogo';
+import { LECCIONES, SOBRA, type Leccion } from '../data/escuela';
+import type { Datos } from '../datos';
+import { CASILLA } from '../render/atlas';
+import { Camara } from '../render/camara';
+import { DISENOS, figura } from '../render/maquinas';
+import { Vista } from '../render/vista';
+import { Mapa, REGIONES } from '../sim/mapa';
+import { Mundo, TPS, type Maquina } from '../sim/mundo';
+import { escena, retrato } from './abuelo';
+
+const MANO = '<svg class="mano" viewBox="0 0 40 48" aria-hidden="true"><path d="M13 27V8a4 4 0 018 0v13l2-1a4 4 0 016 2 4 4 0 016 3v8c0 8-5 13-12 13-6 0-9-2-12-7L4 29c-2-4 3-7 6-4z" fill="#fff7de" stroke="#33241a" stroke-width="3" stroke-linejoin="round"/></svg>';
+const crear = <K extends keyof HTMLElementTagNameMap>(e: K, clase = '', html = '') => { const n = document.createElement(e); n.className = clase; n.innerHTML = html; return n; };
+
+/** Enseña a jugar sin dejar que nada salga mal: una instrucción a la vez, una sola pieza en el menú y el sitio marcado. */
+export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, salir: () => void) {
+  const { inicio } = REGIONES.escuela, m = new Mundo(Mapa.de('escuela')), camara = new Camara(inicio.x, inicio.y, m.mapa.ancho, m.mapa.alto), vista = new Vista(app, m, camara), campo = m.campos[0]!;
+  m.gratis = true; m.bautizar('La escuelita'); vista.verSentidos = true;
+  document.body.classList.add('en-escuela');
+
+  const capa = crear('div', 'esc-capa'), blanco = crear('div', 'esc-blanco'), cartel = crear('section', 'esc-dice panel'), barra = crear('section', 'esc-barra panel');
+  const cara = crear('div', 'esc-cara', retrato('saluda')), texto = crear('div'), dice = crear('p'), haz = crear('strong'), pie = crear('div', 'esc-pie'), va = crear('i'), avance = crear('div', 'esc-avance'), saltar = crear('button', '', 'Saltar');
+  texto.append(dice, haz); avance.append(va); pie.append(avance, saltar); cartel.append(cara, texto, pie); texto.setAttribute('aria-live', 'polite');
+  raiz.append(capa, blanco, cartel, barra);
+
+  let n = 0, elegida = false, lista = false, desde = performance.now(), sembrado = 0, puestas = 0, trazando = false, fin = false;
+  const anotar = (evento: string, mas: Record<string, string | number> = {}) => datos.anotar(evento, { finca: 'escuela', ...mas });
+  const l = (): Leccion => LECCIONES[n]!;
+  const cerca = (px: number, py: number) => { const s = l().sitio!, c = camara.aMundo(px, py), a = Math.max(0.8, 30 / camara.escala); return c.x >= s.x - a && c.x <= s.x + s.w + a && c.y >= s.y - a && c.y <= s.y + s.h + a; };
+  const reiniciar = (e: HTMLElement, clase: string) => { e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
+
+  function dibujo(t: TipoEdificio, lado: number) {
+    if (t in DISENOS) return figura(t, 0, lado);
+    if (t !== 'brazo') return vista.atlas.icono(t === 'banda' ? 'banda-recta-6' : t, lado);
+    // Igual que en el menú: la pinza donde toma y la flecha donde suelta.
+    const c = crear('canvas'), g = c.getContext('2d')!; c.width = c.height = 96;
+    g.drawImage(vista.atlas.icono('brazo-base', 64), 14, 12);
+    g.save(); g.translate(46, 44); g.rotate(Math.PI); g.drawImage(vista.atlas.icono('brazo-brazo', 58), -8, -28); g.restore();
+    if (lado < 192) g.drawImage(vista.atlas.icono('flecha', 64), 46, 17, 54, 54); // En el sitio ya va la flecha grande.
+    return c;
+  }
+  /** El dibujo de lo que va a quedar, con su flecha si tiene rumbo. */
+  function fantasma(q: Leccion) {
+    const c = crear('div', 'esc-fantasma'), t = q.pieza;
+    if (!t || t === 'demoler') return c;
+    for (let i = 0; i < (q.modo === 'traza' ? q.sitio!.w : 1); i++) {
+      const g = dibujo(t, 192), celda = crear('span'); celda.append(g);
+      // La flecha mira a donde debe ir, no a como va a quedar el brazo que se pone al revés a propósito.
+      if (q.dir !== undefined && q.id !== 'otro-brazo') celda.append(crear('b', '', '<svg viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="#ffc83d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'));
+      c.append(celda);
+    }
+    return c;
+  }
+  function pintar() {
+    const q = l();
+    dice.textContent = lista && q.logra ? q.logra : q.dice; haz.textContent = lista ? '' : q.haz ?? ''; haz.hidden = !haz.textContent;
+    va.style.width = `${(n + +lista) / LECCIONES.length * 100}%`; avance.setAttribute('aria-label', `Lección ${n + 1} de ${LECCIONES.length}`);
+    blanco.replaceChildren(); blanco.hidden = lista || !q.sitio; barra.replaceChildren(); barra.className = 'esc-barra panel';
+    if (q.sitio) { blanco.append(fantasma(q)); if (elegida || !q.pieza) blanco.insertAdjacentHTML('beforeend', MANO); }
+    blanco.classList.toggle('listo', elegida || !q.pieza); blanco.classList.toggle('traza', q.modo === 'traza');
+    if (q.pieza && !lista) {
+      const t = q.pieza, b = crear('button', t === 'demoler' ? 'quitar' : '');
+      b.append(t === 'demoler' ? crear('span', 'equis', '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#c8352b" stroke-width="5" stroke-linecap="round"/></svg>') : dibujo(t, 128), crear('span', '', t === 'demoler' ? 'Quitar' : EDIFICIOS[t].corto ?? EDIFICIOS[t].nombre));
+      b.setAttribute('aria-pressed', String(elegida)); b.onclick = () => { elegida = true; pintar(); };
+      const ayuda = crear('p', '', elegida ? (q.modo === 'traza' ? 'Ahora arrastra por donde brilla' : 'Ahora toca donde brilla') : 'Primero toca aquí');
+      if (elegida) barra.append(b, ayuda); else { barra.append(b, ayuda); b.insertAdjacentHTML('beforeend', MANO); b.classList.add('sugerida'); }
+    } else if (!q.modo) {
+      if (lista) { const b = crear('button', 'seguir-esc sugerida', 'Seguir'); b.onclick = siguiente; barra.append(b); b.focus({ preventScroll: true }); } else barra.append(crear('p', 'espera', 'Espera un momentico…'));
+    } else barra.append(crear('p', '', lista ? '¡Muy bien!' : 'Toca donde brilla'));
+  }
+  function siguiente() {
+    anotar('escuela', { numero: n + 1, leccion: l().id, tardo: Math.round((performance.now() - desde) / 1000) });
+    desde = performance.now(); elegida = lista = false; n++;
+    if (n >= LECCIONES.length) { n = LECCIONES.length - 1; return terminar(); }
+    if (l().id === 'quita') { m.construir('banda', SOBRA.x, SOBRA.y, 0); vista.pulso(SOBRA.x, SOBRA.y, 1, 0xf2b632); }
+    if (l().id === 'vende') { const e = m.en(18, 13); if (e && 'entrada' in e) (e as Maquina).entrada.cereza = Math.max(30, (e as Maquina).entrada.cereza ?? 0); } // Casi lleno: nadie espera dos minutos.
+    pintar();
+  }
+  function cumplir() {
+    if (lista) return;
+    lista = true; pintar(); reiniciar(cartel, 'bien');
+    if (l().modo) setTimeout(() => { if (!fin) siguiente(); }, l().id === 'siembra' ? 2300 : 1000);
+  }
+  function hacer(px: number, py: number) {
+    const q = l(), s = q.sitio;
+    if (lista || !s || !q.modo) return;
+    if (q.pieza && !elegida) { reiniciar(barra, 'no'); return; }
+    if (!cerca(px, py)) { reiniciar(blanco, 'aqui'); return; }
+    if (q.id === 'siembra') { m.sembrar(campo, 'castillo'); sembrado = performance.now(); cumplir(); }
+    else if (q.id === 'gira') { m.rotar(s.x, s.y); vista.pulso(s.x, s.y, 1, 0xf2b632); const e = m.en(s.x, s.y); if (e && 'dir' in e && e.dir === 0) cumplir(); }
+    else if (q.modo === 'quita') { m.demoler(s.x, s.y); vista.pulso(s.x, s.y, 1, 0xf2b632); cumplir(); }
+    else if (q.modo === 'pon' && q.pieza !== 'demoler' && m.construir(q.pieza!, s.x, s.y, q.dir)) { vista.pulso(s.x, s.y, s.w, 0xf2b632, s.h); cumplir(); }
+  }
+  /** La banda se completa hasta donde vaya el dedo; si lo suelta, sigue desde ahí. */
+  function trazar(px: number, py: number) {
+    const s = l().sitio!, c = camara.aMundo(px, py);
+    if (lista || !elegida) return;
+    if (!cerca(px, py)) return;
+    for (const hasta = Math.min(s.w, Math.floor(c.x - s.x) + 1); puestas < hasta; puestas++) m.construir('banda', s.x + puestas, s.y, 0);
+    [...blanco.querySelectorAll<HTMLElement>('.esc-fantasma span')].forEach((x, i) => { x.style.visibility = i < puestas ? 'hidden' : ''; });
+    if (puestas >= s.w) cumplir();
+  }
+  capa.onpointerdown = (e) => { if (l().modo === 'traza') { if (!elegida) return void reiniciar(barra, 'no'); if (!cerca(e.clientX, e.clientY)) return void reiniciar(blanco, 'aqui'); trazando = true; capa.setPointerCapture(e.pointerId); trazar(e.clientX, e.clientY); } else hacer(e.clientX, e.clientY); };
+  capa.onpointermove = (e) => { if (trazando && l().modo === 'traza') trazar(e.clientX, e.clientY); };
+  capa.onpointerup = capa.onpointercancel = () => { trazando = false; };
+
+  function terminar() {
+    fin = true; blanco.hidden = true; va.style.width = '100%'; anotar('escuela_termina', {});
+    const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), ir = crear('button', '', 'Ir a mi finca');
+    for (const t of ['Una máquina hace algo, un Brazo lo agarra y la Banda lo lleva. Todo el juego es eso', 'Arrastra para mover el mapa y pellizca o usa la rueda para acercar', 'Lo que brilla en el menú es lo que sigue, y arriba siempre dice qué hacer']) { const li = crear('li'); li.textContent = t; ul.append(li); }
+    ir.onclick = () => salir(); abajo.append(ir); caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', 'Ya sabes lo más difícil'), crear('p', '', 'Ahora sí, tu finca. Allá vas a lavar el café antes de venderlo, porque así pagan el triple.'), ul, abajo);
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Ya sabes lo más difícil'); fondo.append(caja); raiz.append(fondo); ir.focus();
+  }
+  saltar.onclick = () => { anotar('escuela_salta', { numero: n + 1, leccion: l().id }); salir(); };
+
+  const PASO = 1 / TPS;
+  let previo = performance.now(), acumulado = 0, primera = true;
+  const medir = () => { camara.ancho = app.screen.width; camara.alto = app.screen.height; };
+  medir(); app.renderer.on('resize', medir);
+  const cuadro = (ahora: number) => {
+    const seg = Math.min(0.25, Math.max(0, (ahora - previo) / 1000)); previo = ahora;
+    const q = l(), v = !q.modo && !lista ? 4 : 2;
+    acumulado += seg * v;
+    while (acumulado >= PASO) { m.paso(); acumulado -= PASO; }
+    if (sembrado) { const u = (ahora - sembrado) / 1000; campo.edad = Math.max(campo.edad, 1200 * Math.min(1, 0.1 + u)); if (u < 2.4) campo.matas = campo.matas.map((_, i) => Math.max(0, Math.min(1, (u - 0.7 - (i % campo.w) * 0.06) * 1.2))); else sembrado = 0; }
+    if (!q.modo && !lista && ahora - desde > 3500) {
+      const r = m.en(10, 13);
+      if (q.id === 'recogen' ? !!r && 'salida' in r && (r.salida.cereza ?? 0) >= 4 : Object.keys(m.vendido).length > 0) cumplir();
+    }
+    // La cámara va sola a lo que toca mirar, entre el letrero y el menú.
+    const arriba = cartel.offsetHeight + 24, abajo = barra.offsetHeight + 24, libre = Math.max(120, camara.alto - arriba - abajo), z = Math.min(2.6, camara.ancho / (q.ver.w * CASILLA), libre / (q.ver.h * CASILLA)), k = primera ? 1 : 1 - Math.exp(-seg * 5);
+    camara.margenArriba = arriba; camara.margenAbajo = abajo;
+    camara.zoom += (z - camara.zoom) * k;
+    camara.x += (q.ver.x + q.ver.w / 2 - camara.x) * k; camara.y += (q.ver.y + q.ver.h / 2 + (abajo - arriba) / 2 / camara.escala - camara.y) * k;
+    camara.limitar(); primera = false;
+    if (q.sitio) { const s = q.sitio, e = camara.escala; Object.assign(blanco.style, { left: `${camara.ancho / 2 + (s.x - camara.x) * e}px`, top: `${camara.alto / 2 + (s.y - camara.y) * e}px`, width: `${s.w * e}px`, height: `${s.h * e}px` }); }
+    vista.dibujar(acumulado / PASO, seg * v, false);
+    requestAnimationFrame(cuadro);
+  };
+  pintar(); requestAnimationFrame(cuadro);
+  if (import.meta.env.DEV) Object.assign(window, { escuela: { mundo: m, camara, leccion: l } });
+}

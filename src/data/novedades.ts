@@ -1,0 +1,85 @@
+/** Lo nuevo de cada versión publicada, de la más reciente a la primera. La primera de la lista debe ser la de `package.json`. */
+export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
+
+export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.5.9', fecha: '30 de diciembre de 2026', titulo: 'Las bolsas en Producción', cambios: [
+    ['Producción', 'El café empacado después de tostar ya sale en la lista, en kilo y de 250 g, con lo que sacas por minuto y lo que te pagan por cada paca.'],
+    ['Nivel en la ficha', 'Al tocar una pieza, su nivel sale junto al nombre: Zaranda, Nivel 1.'],
+  ] },
+  { version: '0.5.8', fecha: '30 de diciembre de 2026', titulo: 'Brazos que doblan la esquina', cambios: [
+    ['Entrega de lado', 'Cualquier brazo puede entregar derecho, a la izquierda o a la derecha. Tócalo y escoge en «Entrega». Si al ponerlo solo hay algo al lado, se dobla solo.'],
+    ['Gancho filtro largo', 'Lleva solo lo que escojas y pasa por encima de una banda. Se aprende junto con el gancho filtro.'],
+    ['Novedades en la guía', 'Esta pestaña, y el número de la versión junto al título.'],
+  ] },
+  { version: '0.5.7', fecha: '30 de diciembre de 2026', titulo: 'Aprender paso a paso', cambios: [
+    ['La escuelita', 'El abuelo te enseña a jugar en 13 lecciones cortas. La repites cuando quieras desde Ajustes.'],
+    ['Lavar café desde el comienzo', 'La despulpadora, el tanque y la lavadora ya no se desbloquean, y el juego señala dónde va cada pieza de la primera línea.'],
+    ['Café tostado en bolsa', 'Dos máquinas nuevas en la Sierra Nevada: una empaca de a kilo y la otra de a 250 g, con tu marca y 30 % más de pago por kilo.'],
+  ] },
+  { version: '0.5.6', fecha: '29 de diciembre de 2026', titulo: 'La Tienda crece', cambios: [
+    ['D1, Olímpica y Carulla', 'Son los tres niveles de la Tienda. Cada uno trae el pedido más rápido y más barato.'],
+  ] },
+  { version: '0.5.5', fecha: '29 de diciembre de 2026', titulo: 'Tiendas con dibujo propio', cambios: [
+    ['Tienda', 'Cada nivel tiene su local: caseta, tienda con vitrina y supermercado. Al mejorarla baja el precio y la demora.'],
+  ] },
+  { version: '0.5.4', fecha: '29 de diciembre de 2026', titulo: 'Menos enredos', cambios: [
+    ['Avisos', 'Los del abuelo y los de orgullo esperan a que cierres la ficha: ya no tapan botones.'],
+    ['Mejoras', 'El árbol abre en lo que pide la meta.'],
+    ['Metas más cortas', 'Lavar café va por pasos, y el menú resalta la pieza que sigue.'],
+    ['Cauca', 'Dos metas nuevas te muestran cómo mejorar una máquina y la casa. Las demás mejoras de la casa llegan en el Huila.'],
+    ['Gancho y filtro', 'Muestran primero, con su nombre, lo que pasa por ahí.'],
+  ] },
+  { version: '0.5.3', fecha: '29 de diciembre de 2026', titulo: 'Mascotas y banderas', cambios: [
+    ['Tinto y Tocayo', 'Un gato y un perro que caminan por la casa y por la finca. Se consiguen en la Sierra.'],
+    ['Banderas', 'Cada finca puede poner la de su departamento.'],
+    ['La casa en la guía', 'Tamaños, colores, adornos, mejoras y cómo se gana el orgullo.'],
+  ] },
+  { version: '0.5.2', fecha: '29 de diciembre de 2026', titulo: 'El Recibo pesa', cambios: [
+    ['Recibo', 'Pasa de romana de campo a báscula de reloj y a pesa digital.'],
+    ['Guía', 'Las rutas se pueden ver con máquinas de nivel 1, 2 o 3.'],
+  ] },
+  { version: '0.5.1', fecha: '29 de diciembre de 2026', titulo: 'Más dibujos por nivel', cambios: [
+    ['Brazos', 'De palo, de hierro y robot.'],
+    ['Máquinas', 'Dibujos nuevos para compostera, lavadora, camas, secadora, ensacadora y mesa de escogida, y para el divisor y el filtro.'],
+  ] },
+  { version: '0.5.0', fecha: '29 de diciembre de 2026', titulo: 'Máquinas que evolucionan', cambios: [
+    ['Dibujos por nivel', 'Al mejorar una máquina cambia por completo: de guadua o leña a acero con pantalla.'],
+    ['Velocidades parejas', 'Bandas y brazos mueven 30, 60 y 120 por minuto según su nivel.'],
+    ['Filtro', 'Escoges por cuál de las tres salidas va el producto.'],
+    ['Plata inicial', 'Cauca, Huila y la Sierra empiezan con menos monedas, para que cada compra cuente.'],
+    ['Velocidad en el celular', 'El botón de 1× y 3× ya no desaparece.'],
+  ] },
+  { version: '0.4.2', fecha: '29 de diciembre de 2026', titulo: 'Arreglo del mapa', cambios: [
+    ['Mapa', 'Ya puedes viajar a cualquiera de tus fincas, no solo al Huila.'],
+  ] },
+  { version: '0.4.1', fecha: '29 de diciembre de 2026', titulo: 'Más cafés para tostar', cambios: [
+    ['Tostador', 'También tuesta honey, natural, anaeróbico y cofermentado.'],
+    ['Guía', 'Incluye las rutas de esos tostados.'],
+  ] },
+  { version: '0.4.0', fecha: '29 de diciembre de 2026', titulo: 'Panel de producción más claro', cambios: [
+    ['Producción', 'Muestra lo que fijes y lo nuevo. Con «Ver todo» sale la lista completa.'],
+    ['Abono', 'El SL28 pide abono premium. El Geisha pide abono premium y fertilizante a la vez.'],
+    ['Garruchas y subterráneas', 'Se pueden girar o invertir desde su ficha.'],
+  ] },
+  { version: '0.3.1', fecha: '29 de diciembre de 2026', titulo: 'Arreglo de la garrucha', cambios: [
+    ['Brazos', 'También toman café de garruchas, subterráneas, divisores y filtros: el cable ya no se tranca.'],
+  ] },
+  { version: '0.3.0', fecha: '29 de diciembre de 2026', titulo: 'Cables, túneles y prioridades', cambios: [
+    ['Garrucha', 'Tres velocidades, precio según la distancia y torres que se ponen solas.'],
+    ['Subterráneas', 'Se ponen solas al cruzar otra línea y llegan más lejos en cada nivel.'],
+    ['Divisores y filtros', 'Escoges qué salida se llena primero.'],
+    ['Recibo', 'Caben 2, 4 o 6 trabajadores según el nivel.'],
+    ['Despacho', 'Una tabla con iconos y el mejor precio en verde.'],
+  ] },
+  { version: '0.2.0', fecha: '29 de diciembre de 2026', titulo: 'Más control de la finca', cambios: [
+    ['Brazo «Solo lo que sobre»', 'Vende el abono solo cuando el campo ya no recibe más.'],
+    ['Ensacadora', 'Empaca un solo producto a la vez.'],
+    ['Puentes y subterráneas', 'Se mejoran junto con las bandas.'],
+    ['Borrador con Shift', 'Con Shift hundido, dibujas sin gastar.'],
+    ['Nombre de la finca', 'Lo cambias con el lápiz.'],
+  ] },
+  { version: '0.1.0', fecha: '29 de diciembre de 2026', titulo: 'Tintorio abre sus puertas', cambios: [
+    ['Cuatro fincas', 'Valle del Cauca, Cauca, Huila y Sierra Nevada, con la historia del abuelo.'],
+    ['Del cafetal a la taza', 'Lavado, honey, natural y cofermentado, cada uno con sus máquinas.'],
+  ] },
+];

@@ -1,0 +1,36 @@
+<template>
+<style>@font-face{font-family:'Bricolage';src:url('assets/fonts/bricolage.woff2') format('woff2');font-weight:200 800}
+#root{position:absolute;inset:0;font-family:'Bricolage';color:#33241a}
+.sitio{position:absolute;left:124px;right:194px;display:flex}
+.panel{background:#fbf1d9;border:6px solid #33241a;border-radius:28px;box-shadow:0 12px 0 rgba(40,26,16,.45);padding:26px 40px 30px;font-weight:800;line-height:1.04;letter-spacing:-.02em}
+.verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
+.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}.k0{background:#1d5f8a;color:#fff}.k1{background:#f2b632;color:#33241a}.k2{background:#b3261e;color:#fff}.k3{background:#e07b1a;color:#fff}.k4{background:#5b3a22;color:#fff}</style>
+<div id="root" data-composition-id="t-procesos" data-width="1080" data-height="1920">
+<div id="t-procesos0" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="0.1" data-duration="3.07"><div id="t-procesos0-p" class="panel " style="font-size:118px"><span>Lavado</span></div></div>
+<div id="t-procesos0d" class="clip sitio" style="top:484px;justify-content:flex-start" data-start="0.4" data-duration="2.77"><div id="t-procesos0d-p" class="panel fino k0" style="font-size:42px"><span>Sin miel: taza limpia</span></div></div>
+<div id="t-procesos1" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="3.3" data-duration="3.07"><div id="t-procesos1-p" class="panel " style="font-size:118px"><span>Honey</span></div></div>
+<div id="t-procesos1d" class="clip sitio" style="top:484px;justify-content:flex-start" data-start="3.6" data-duration="2.77"><div id="t-procesos1d-p" class="panel fino k1" style="font-size:42px"><span>Se seca con su miel: más dulce</span></div></div>
+<div id="t-procesos2" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="6.5" data-duration="3.07"><div id="t-procesos2-p" class="panel " style="font-size:118px"><span>Natural</span></div></div>
+<div id="t-procesos2d" class="clip sitio" style="top:484px;justify-content:flex-start" data-start="6.8" data-duration="2.77"><div id="t-procesos2d-p" class="panel fino k2" style="font-size:42px"><span>Se seca entero: sabe a fruta</span></div></div>
+<div id="t-procesos3" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="9.7" data-duration="3.07"><div id="t-procesos3-p" class="panel " style="font-size:98px"><span>Cofermentado</span></div></div>
+<div id="t-procesos3d" class="clip sitio" style="top:484px;justify-content:flex-start" data-start="10.0" data-duration="2.77"><div id="t-procesos3d-p" class="panel fino k3" style="font-size:42px"><span>Fermenta con fruta de verdad</span></div></div>
+<div id="t-procesos4" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="12.9" data-duration="3.07"><div id="t-procesos4-p" class="panel " style="font-size:118px"><span>Tostado</span></div></div>
+<div id="t-procesos4d" class="clip sitio" style="top:484px;justify-content:flex-start" data-start="13.2" data-duration="2.77"><div id="t-procesos4d-p" class="panel fino k4" style="font-size:42px"><span>Y directo a la taza</span></div></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#t-procesos0-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.1);
+tl.fromTo("#t-procesos0d-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.4);
+tl.fromTo("#t-procesos1-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},3.3);
+tl.fromTo("#t-procesos1d-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},3.6);
+tl.fromTo("#t-procesos2-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},6.5);
+tl.fromTo("#t-procesos2d-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},6.8);
+tl.fromTo("#t-procesos3-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},9.7);
+tl.fromTo("#t-procesos3d-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},10.0);
+tl.fromTo("#t-procesos4-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},12.9);
+tl.fromTo("#t-procesos4d-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},13.2);
+
+window.__timelines["t-procesos"] = tl;
+</script>
+</template>

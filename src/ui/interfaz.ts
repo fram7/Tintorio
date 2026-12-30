@@ -1,0 +1,1771 @@
+import type { Giro } from '../sim/mundo';
+import { nivelCara } from '../render/caras';
+import { esGancho, esLargo, esTipoBrazo, type Abono, CABLE, alcanceDe, entradasDe, pesoDe, POZO, BRAZO, COMPRADORES, mueve, type TipoBanda, type TipoBrazo, type IdComprador, type Insumo, type Inventario, INSUMOS, ETAPAS, verNivel, empacadoDe, MUELLE, transporteDe, cadenaDe, esEmpaque, envaseDe, pagoPedido, precioInsumo, ticksPedido, TIENDA, type TipoLote, COSTO, FINAS, ROYA, MATA, RECOLECTOR, PISTAS, pistasDe, valorDe, type Pista, SIEMBRA, VARIEDADES, VARIEDAD_DE, deTodo, nombreFiltro, suma, type Filtro, type TipoBase, type Variedad, EDIFICIOS, GRUPOS, LOTE, NOMBRE_OBJETO, PRECIO, RECETAS, TANDAS, esCostal, franja, topesDe, type Grupo, type TipoCostal, deVariedad, type TipoEdificio, type TipoObjeto } from '../data/catalogo';
+import type { Dirigible, Gesto } from '../controles';
+import { CasaAbierta, ORGULLO } from './casa';
+import { NIVELES, siguienteNivel, type IdNivel, type MetaNivel, type Nivel } from '../data/niveles';
+import { Avisos, puntas, type Aviso } from '../sim/avisos';
+import { loDeAntes, crearRespaldo, leerRespaldo, traerRespaldo } from '../save/respaldo';
+import { costalesVendidos } from '../data/casa';
+import { conLapiz } from './lapiz';
+import { version } from '../../package.json';
+import type { Datos } from '../datos';
+import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, type Cara, type Carta } from '../data/historia';
+import { escena, retrato } from './abuelo';
+import { vieneDeEscuela, abierta, anotarHistoria, atraso, empezada, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
+import { resumen } from '../save/partida';
+import { sinGuardado } from '../save/almacen';
+import { ALTO, ANCHO, dibujarColombia, LETREROS } from './colombia';
+import { ARBOL, MEJORAS, type IdMejora, type Mejora } from '../data/mejoras';
+import type { Atlas } from '../render/atlas';
+import type { Camara } from '../render/camara';
+import { DISENOS, figura } from '../render/maquinas';
+import {  girar,DX, DY, type Dir } from '../sim/direcciones';
+import { colorMinimapa } from '../render/terreno';
+import type { Eficiencia } from '../sim/uso';
+import { loQueSigue, type Sugerencia } from '../sim/linea';
+import { camposDe, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
+import { abonoMaximo, areaDe, camposAlOtroLado, camposCerca, cosechaDe, daria, cupoRecibo, lotesCerca, costoFumigar, maduras, rindeCampo, type Campo } from '../sim/campos';
+import { TPS, empaca, esBanda, esBrazo, esLote, esMaquina, vaEnPar, vigor, type Entidad, type Estado, type Mundo } from '../sim/mundo';
+
+export type Herramienta = TipoEdificio | 'demoler' | null;
+/** Pestañas del menú: las piezas por grupos y las herramientas para copiar, mover y comprar borradores. */
+type Pestana = Grupo | 'planos';
+const PESTANAS: Record<Pestana, string> = { ...GRUPOS, planos: 'Planos' };
+type Util = Gesto | 'todo' | 'dibujar' | 'solo' | 'borrar';
+const UTILES: readonly { id: Util; nombre: string; dice: string; dibujo: string }[] = [
+  { id: 'todo', nombre: 'Comprar todo', dice: 'Compra de una vez los borradores que alcancen (Enter)', dibujo: 'M3 5h3l2.4 10.5h9.8L20.5 8H7M9.5 20h.01M17 20h.01' },
+  { id: 'comprar', nombre: 'Comprar uno', dice: 'Toca un borrador azul para comprar solo ese, o arrastra sobre varios (B)', dibujo: 'M20 4L10.5 13.5M8.5 13a3.4 3.4 0 00-3.4 3.4c0 1.8-1 2.6-2.1 3.1 3.6 1.2 8.9.6 8.9-3.1A3.4 3.4 0 008.5 13z' },
+  { id: 'copiar', nombre: 'Copiar', dice: 'Copia un pedazo de fábrica (C)', dibujo: 'M9 9h11v11H9zM5 15H4V4h11v1' },
+  { id: 'mover', nombre: 'Reubicar', dice: 'Pasa un pedazo de fábrica a otro sitio, con sus mejoras y sin costo', dibujo: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3' },
+  { id: 'cortar', nombre: 'Cortar', dice: 'Quita un pedazo de fábrica, te devuelve la plata y lo deja en la mano (Cmd X)', dibujo: 'M20 5L8.6 15.4M20 19L8.6 8.6M9 6a3 3 0 11-6 0 3 3 0 016 0zM9 18a3 3 0 11-6 0 3 3 0 016 0z' },
+  { id: 'dibujar', nombre: 'Dibujar', dice: 'Todo lo que pongas queda en borrador, sin gastar (P)', dibujo: 'M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4' },
+  { id: 'solo', nombre: 'Automático', dice: 'Los borradores se compran solos apenas alcance la plata', dibujo: 'M13 2L4.5 13.5H11L10 22l8.5-11.5H12z' },
+  { id: 'borrar', nombre: 'Borrar todo', dice: 'Borra todos los borradores', dibujo: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13' },
+];
+interface Acciones {
+  tocarPieza(h: Exclude<Herramienta, null>): void;
+  escoger(h: Herramienta): void;
+  cerrarInfo(): void;
+  deshacer(): void;
+  rehacer(): void;
+  /** Cambia el producto del filtro que está abierto. */
+  filtrar(t: Filtro | null): void;
+  girar(): void;
+  /** Bota lo que lleva la pieza de la ficha, o toda su línea. */
+  vaciar(linea: boolean): void;
+  /** Toma otra pieza igual a la que está abierta. */
+  copiar(): void;
+  /** Toma la pieza abierta para ponerla en otro sitio. */
+  mover(): void;
+  /** Toma o suelta una herramienta de Planos. */
+  usar(g: Gesto): void;
+  /** Entra o sale del modo de dibujar sin gastar. */
+  plano(): void;
+  comprarPlanos(): void;
+  alternarSolo(): void;
+  borrarPlano(): void;
+  /** Cura la roya del lote que está abierto. */
+  fumigar(): void;
+  /** Siembra el campo o lote abierto; con la misma variedad lo reinicia. */
+  sembrar(v: Variedad): void;
+  arrancar(): void;
+  bautizar(nombre: string): void;
+  venderA(c: IdComprador): void;
+  priorizar(por: Giro | null): void;
+  /** Escoge por dónde sale lo que separa el filtro abierto. */
+  apartarPor(por: Giro): void;
+  soloExceso(si: boolean): void;
+  /** Hacia dónde entrega un brazo. */
+  doblar(por: Giro): void;
+  /** Lo que trae la tienda abierta; null la cierra. */
+  pedir(que: Insumo | null): void;
+  /** Sube un nivel de la pieza que está abierta. */
+  mejorar(p: Pista, todas: boolean): void;
+  comprar(id: IdMejora): boolean;
+  reiniciar(): void;
+  /** Guarda y abre otra finca. */
+  viajar(id: IdPartida): void;
+  /** Entra o sale del modo de pruebas. */
+  probar(si: boolean): void;
+  /** Cambia esta finca de pruebas por una ya armada. */
+  armar(): void;
+  /** Borra todas las fincas del modo en que se está. */
+  borrarTodo(): void;
+  /** Compra otra finca con la plata de esta. Devuelve false si no alcanza o no está en venta. */
+  comprarFinca(n: Nivel): boolean;
+  /** Qué tal le pareció la finca a quien juega. */
+  opinar(que: string): void;
+  datos: Datos;
+  /** Se cumplieron las metas de la finca. Devuelve true la primera vez. */
+  completar(): boolean;
+  velocidad(v: number): void;
+  /** Va a la escuelita y vuelve a esta finca. */
+  escuela(): void;
+  irA(x: number, y: number): void;
+  /** Hace destellar un lugar del mapa. */
+  senalar(a: Pick<Aviso, 'x' | 'y' | 'lado' | 'alto'>): void;
+  /** Guarda ya mismo la finca que se está jugando. */
+  guardar(): void;
+  /** Vuelve a abrir el juego sin guardar encima de lo que se acaba de traer. */
+  reabrir(): void;
+}
+
+const hecho = (m: Mundo, t: TipoBase, n = 1) => m.totalDe(m.producido, t) >= n;
+const vende = (m: Mundo, t: TipoBase) => m.totalDe(m.vendido, t) > 0;
+const vendeDe = (m: Mundo, v: Variedad) => (Object.keys(m.vendido) as TipoObjeto[]).some((t) => VARIEDAD_DE[t] === v);
+interface Meta { texto: string; lista: (m: Mundo) => boolean; /** Con campos ya arados o con lotes sueltos. */ campos?: boolean; meta?: MetaNivel; /** Piezas que pide, en orden: se resaltan en el menú. */ piezas?: readonly TipoEdificio[] }
+const CORTO_COMPRADOR: Record<IdComprador, string> = { federacion: 'Federación', intermediario: 'Intermediario', tostadora: 'Tostadora', exportador: 'Exportador' };
+/** Primeros pasos que se enseñan en la primera finca de la historia. */
+const PASOS_HISTORIA = 3;
+const METAS: Meta[] = [
+  { texto: 'Siembra lotes de café: los 3 primeros son gratis', lista: (m) => m.lotes.size > 0, campos: false },
+  { texto: 'Toca la tierra arada junto a la casa y siémbrala de Castillo: es gratis', lista: (m) => m.campos.some((c) => c.variedad), campos: true },
+  { texto: 'Pon un Recibo cerca: ahí se pesa la cereza', lista: (m) => m.recibos.size > 0, piezas: ['recibo'] },
+  { texto: 'Construye una casa de trabajadores: 2 recolectores salen a coger lo maduro', lista: (m) => m.casas.size > 0, piezas: ['casa'] },
+  { texto: 'Pon una ensacadora y llévale cereza con brazos y banda', lista: (m) => hecho(m, 'costalCereza'), piezas: ['ensacadora', 'brazo'] },
+  { texto: 'Pon el Despacho y pásale el costal con un brazo: el burro lo lleva y te pagan', lista: (m) => Object.keys(m.vendido).length > 0, piezas: ['muelle', 'brazo'] },
+  { texto: 'Toca una casa de trabajadores, el Recibo u otra pieza y mejórala', lista: (m) => [...m.entidades.values()].some((e) => e.invertido > 0) },
+  { texto: 'Desbloquea una pieza: toca una gris para ver cómo', lista: (m) => m.mejoras.size > 0 },
+  { texto: 'Vende un costal de pergamino húmedo: paga 3 veces más', lista: (m) => vende(m, 'costalHumedo') },
+  { texto: 'Vende un costal de pergamino seco', lista: (m) => vende(m, 'costalSeco') },
+  { texto: 'Vende un costal de café verde, el que mejor paga', lista: (m) => vende(m, 'costalVerde') },
+  { texto: 'Desbloquea honey y véndelo: lleva baba directo a la marquesina', lista: (m) => vende(m, 'costalHoney') },
+  { texto: 'Desbloquea natural y véndelo: seca la cereza entera', lista: (m) => vende(m, 'costalNatural') },
+  { texto: 'Seca en camas africanas la cereza del biorreactor y véndela', lista: (m) => vende(m, 'costalBio') },
+  { texto: 'Vende cofermentado: cereza con fruta de la Tienda y a la secadora', lista: (m) => vende(m, 'costalCofer') },
+  { texto: 'Lleva pulpa y cisco a una compostera: sale abono premium', lista: (m) => hecho(m, 'abonoPremium') },
+  { texto: 'Abona el café con abono premium: pon un brazo mirando al cultivo', lista: (m) => [...m.lotes, ...m.campos].some((l) => l.efecto > 0 && l.mejora > LOTE.mejoraAbono) },
+  { texto: 'Compra Caturra y vende un costal: abónalo, que le da roya', lista: (m) => vendeDe(m, 'caturra') },
+  { texto: 'Vende un costal de Geisha, el café más caro', lista: (m) => vendeDe(m, 'geisha') },
+];
+
+const ESTADOS: Record<Estado, string> = {
+  trabajando: 'Trabajando',
+  'falta-insumo': 'Espera café', 'salida-llena': 'Está llena: saca lo que produjo', 'sin-lotes': 'No hay café sembrado cerca', 'sin-gente': 'No tiene gente: construye una casa',
+};
+/** Qué tanto trabajó en el último minuto y qué la frena. */
+const eficiencia = (u: Eficiencia | null, falta: string, llena: string, maximo: string) => {
+  if (!u) return '';
+  const p = Math.round(u.trabaja * 100), color = p >= 90 ? 'alta' : u.llena > u.falta ? 'baja' : 'media';
+  const dice = p >= 90 ? maximo : u.falta >= u.llena ? `${falta} el ${Math.round(u.falta * 100)} % del tiempo.` : `${llena} el ${Math.round(u.llena * 100)} % del tiempo.`;
+  return `<div class="eficiencia ${color}"><span>Eficiencia</span><strong>${p} %</strong><div class="tramos"><i style="width:${u.trabaja * 100}%"></i><i class="llena" style="width:${u.llena * 100}%"></i></div><small>${dice}</small></div>`;
+};
+/** Lo que pide de más una variedad. */
+const PIDE: Partial<Record<Variedad, string>> = { sl28: 'solo recibe abono premium', geisha: 'pide abono premium y fertilizante' };
+/** Lo que hay de cada abono que recibe el cultivo. */
+const abonosDe = (c: Record<Abono, number>, v: Variedad, tope: number, premium: boolean) => [...VARIEDADES[v].abonos].reverse().filter((a) => a !== 'abonoPremium' || premium || !VARIEDADES[v].abonos.includes('abono')).map((a) => medidor(NOMBRE_OBJETO[a], c[a], tope, false)).join('');
+const cura = (v: Variedad) => v === 'geisha' ? 'llévale abono premium y fertilizante, o fumígalo' : v === 'sl28' ? 'llévale abono premium o fumígalo' : 'llévale abono o fumígalo';
+const sinFruta = (e: { entrada: Inventario }) => !(['naranja', 'maracuya', 'lulo'] as const).some((t) => (e.entrada[t] ?? 0) >= (t === 'naranja' ? 6 : 4));
+/** Nombres que caben en el árbol. */
+const CORTO: Partial<Record<IdMejora, string>> = { reparto: 'Divisor', gancho: 'Gancho', tienda: 'Tienda', cofer: 'Cofermentado', caturra: 'Caturra', sl28: 'SL28', geisha: 'Geisha', garrucha: 'Garrucha', seleccion: 'Selección', tostado: 'Tostado', marca: 'Marca propia', trilla: 'Exportar', honey: 'Honey', natural: 'Natural', camas: 'Camas', bio: 'Reactor' };
+const CUANTOS: Record<number, string> = { 2: 'Dos', 6: 'Seis', 12: 'Doce', 14: 'Catorce' };
+const HACIA = ['la derecha', 'abajo', 'la izquierda', 'arriba'] as const;
+const AGUA: Record<Region, string> = { escuela: 'Agua', valle: 'Río Cauca', vallecito: 'Agua del río Cauca', cauca: 'Río encañonado', huila: 'Río Magdalena', sierra: 'Agua de la Sierra' };
+/** Igual que en los estilos: celular en vertical o en horizontal. */
+const MAC = /Mac/.test(navigator.platform);
+const CELULAR = matchMedia('(max-width: 760px), (max-height: 500px)');
+/** En el celular la ayuda se quita sola para no tapar la finca. */
+const TIEMPO_AYUDA = 4500, TIEMPO_DESTELLO = 1900;
+const trazos = (d: string, ancho = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+/** Marca lo que hay que desbloquear antes de construirlo. */
+const CANDADO = () => { const c = crear('i', 'candado', trazos('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', 3)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Por desbloquear'); return c; };
+/** Qué le falta a un brazo que no une dos piezas. */
+const sinPuntas = (m: Mundo, b: Entidad) => { if (!esBrazo(b)) return ''; const { origen, destino } = puntas(m, b); return !origen && !destino ? 'No toca nada: ponlo entre dos piezas' : !origen ? 'No tiene nada atrás de dónde tomar' : !destino ? 'No tiene dónde soltar: ponle algo adelante' : ''; };
+const numero = (n: number) => Math.round(n).toLocaleString('de-DE');
+/** El tostado ya empacado: por cada proceso, en kilo y de 250 g. */
+const EN_BOLSA = ['cajaTostado', 'bolsaTostado', 'cajaHoney', 'bolsaHoney', 'cajaNatural', 'bolsaNatural', 'cajaBio', 'bolsaBio', 'cajaCofer', 'bolsaCofer'] as const;
+const cantidad = (t: TipoObjeto, n: number) => `${numero(n)}${esCostal(t) ? '' : ' kg'}`;
+const decimal = (n: number) => (Math.round(n * 10) / 10).toLocaleString('de-DE');
+/** Un almacén, un sombrero, una taza y un barco. */
+const ICONO_COMPRADOR: Record<IdComprador, string> = {
+  federacion: 'M3 10l9-6 9 6M5 10v10M19 10v10M3 20h18M10 20v-6h4v6',
+  intermediario: 'M2 15c3 3 17 3 20 0M6 15l1.5-8c.3-1.500 2.500-1 4.500 0 2-1 4.200-1.500 4.500 0L18 15M6.500 12.500h11',
+  tostadora: 'M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2.500 2.500 0 0 1 0 5h-2M8 7c-1-1.500 1-2 0-4M12 7c-1-1.500 1-2 0-4',
+  exportador: 'M3 14h18l-3 6H6zM7 14V9h10v5M12 9V4M12 4l4 2-4 1.500',
+};
+const MINUTO = 60 * TPS;
+const fila = (a: string, b: string | number) => `<dt>${a}</dt><dd>${b}</dd>`;
+/** En qué se empaca cada producto para venderlo. */
+const EMPAQUE: Partial<Record<TipoBase, TipoBase>> = Object.fromEntries([...RECETAS.ensacadora, ...RECETAS.empacadora].filter((r) => !Object.keys(r.sale)[0]!.includes('_')).map((r) => [Object.keys(r.entra)[0]!, Object.keys(r.sale)[0]!]));
+/** Barra de llenado. `alerta`: llenarse es un problema, porque detiene la producción. */
+const medidor = (nombre: string, n: number, maximo: number, alerta = true, unidad = '') => {
+  const parte = Math.min(100, Math.round(n / maximo * 100));
+  const nivel = !alerta ? 'entra' : parte >= 95 ? 'lleno' : parte >= 70 ? 'casi' : '';
+  return `${fila(nombre, `${numero(n)} de ${numero(maximo)}${unidad}`)}<div class="medidor ${nivel}"><i style="width:${parte}%"></i></div>`;
+};
+
+function crear<K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase = '', html = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (html) e.innerHTML = html; // Solo recibe texto fijo del código.
+  return e;
+}
+
+/** «al Cauca», «a la Sierra Nevada». */
+const aDonde = (n: Nivel) => n.donde.replace('en el', 'al').replace('en la', 'a la');
+/** «del Cauca», «de la Sierra Nevada». */
+const deDonde = (n: Nivel) => n.donde.replace('en el', 'del').replace('en la', 'de la');
+
+export class Interfaz {
+  private readonly botones = new Map<Herramienta, HTMLButtonElement>();
+  private readonly velocidades = new Map<number, HTMLButtonElement>();
+  private readonly aviso = crear('div', 'aviso');
+  private readonly info = crear('section', 'info panel');
+  private readonly metas: HTMLLIElement[] = [];
+  private readonly pasos: Meta[];
+  /** Los que se enseñan al empezar la historia, antes de las metas de la finca. */
+  readonly primeros: readonly Meta[];
+  private logradas: boolean[] = [];
+  private readonly seguir = crear('button', 'seguir', 'Ver las otras fincas');
+  private readonly fin = crear('p', 'fin', '¡Ya vendes café de exportación! Ahora busca el cuello de botella.');
+  private readonly rendimiento = crear('div', 'rendimiento panel');
+  private readonly mini = crear('canvas');
+  private readonly fondoMini = document.createElement('canvas');
+  private readonly acciones = crear('div', 'acciones');
+  private readonly contador = crear('ul', 'contador');
+  private readonly cifras = new Map<TipoBase, { fila: HTMLLIElement; nuevo: HTMLElement; pin: HTMLButtonElement; ritmo: HTMLElement; paga: HTMLElement; precio: number; activo: number; desde: number }>();
+  private readonly pestanas = new Map<Pestana, HTMLButtonElement>();
+  private readonly botonDeshacer = crear('button', 'icono', trazos('M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9'));
+  private readonly botonRehacer = crear('button', 'icono', trazos('M16 5l4 4-4 4M20 9H10a5 5 0 000 10h5'));
+  private grupo: Pestana = 'campo';
+  private huecos: HTMLElement[] = [];
+  private readonly tienda = crear('section', 'tienda panel');
+  private readonly arbol = crear('div', 'arbol');
+  private readonly nodos = new Map<IdMejora, HTMLButtonElement>();
+  private readonly ramas = new Map<IdMejora, SVGPathElement>();
+  private readonly detalle = crear('div', 'detalle');
+  private readonly botonMonedas = crear('button', 'monedas panel');
+  private readonly saldo = crear('strong', '', '0');
+  /** Lo que acaba de entrar, junto al saldo: así no tapa los avisos. */
+  private readonly entra = crear('b', 'entra');
+  private readonly lugar = crear('p');
+  private readonly pestanasTienda = crear('div', 'pestanas-tienda');
+  private readonly verArbol = crear('button', '', 'Árbol');
+  private readonly verViajes = crear('button', '', 'Mapa');
+  private readonly verGuia = crear('button', '', 'Guía');
+  /** La guía del café, encima del juego. */
+  private readonly marcoGuia = crear('div', 'marco-guia');
+  private readonly casa: CasaAbierta;
+  private readonly verAjustes = crear('button', '', 'Ajustes');
+  private readonly panelViajes = crear('div', 'viajes');
+  private readonly panelAjustes = crear('div', 'viajes');
+  /** Lo que frena la finca, con un toque para ir hasta allá. */
+  private readonly avisos: Avisos;
+  private readonly mayordomo = crear('section', 'mayordomo panel');
+  private readonly botonAvisos = crear('button', '');
+  private readonly listaAvisos = crear('div', 'lista-avisos');
+  private avisosDe = '';
+  private revisado = 0;
+  /** Campo que se siembra gratis para empezar. */
+  private primero: Campo | undefined;
+  private brillo = 0;
+  /** Cartel para presentar una finca o celebrar que se completó. */
+  private readonly cartel = crear('div', 'cartel');
+  /** La que se está mirando en el árbol. */
+  private ofrecida: Mejora | undefined;
+  private monedas = 0;
+  /** Mejoras que ya se reflejaron en el menú. */
+  private compradas = -1;
+  private textoInfo = '';
+  private infoDesde = 0;
+  /** Se acaba de tocar algo en el mapa. */
+  tocado() { this.infoDesde = performance.now(); }
+  private readonly barra = crear('nav', 'barra panel');
+  private readonly piezas = crear('div', 'piezas');
+  private readonly marcoMini = crear('div', 'minimapa panel');
+  private panelMetas!: HTMLElement;
+  private finDesde: number | null = null;
+  private completo = false;
+  private readonly paso = crear('span', 'paso');
+  /** Iconos que muestran la dirección actual, con el ángulo acumulado para girar siempre por el lado corto. */
+  private readonly rumbos = new Map<Dirigible, { icono: HTMLCanvasElement; dir: Dir; angulo: number }>();
+  private readonly nombres = new Map<Herramienta, HTMLElement>();
+  /** Brazo que se acomodará según lo que tenga al lado. */
+  private adivina: Herramienta = null;
+  private readonly ficha = crear('div');
+  private readonly selector = crear('div', 'selector');
+  private readonly opciones = new Map<Filtro | null, HTMLButtonElement>();
+  private readonly variedades = new Map<Variedad, HTMLButtonElement>();
+  private readonly filaVariedades = crear('div', 'variedades');
+  /** Variedad cuyos productos se ven en el selector. */
+  private variedad: Variedad = 'castillo';
+  private giro!: HTMLButtonElement;
+  private piezaAbierta: Entidad | null = null;
+  /** Lo que pasa por la pieza abierta, con su nombre: casi siempre se escoge de ahí. */
+  private readonly rapidos = crear('div', 'rapidos');
+  private readonly verResto = crear('button', 'resto', 'Ver los demás productos');
+  private productos = new Set<TipoObjeto>();
+  private readonly botonFumigar = crear('button', 'fumigar', `Fumigar por ${ROYA.fumigar} monedas`);
+  /** Cultivos de un campo o compradores de un despacho. */
+  private readonly opcionesPieza = crear('div', 'opciones-pieza');
+  private opcionesDe = '';
+  private readonly mejorasPieza = crear('div', 'mejoras-pieza');
+  /** Pieza y niveles que muestran los botones: solo se rehacen si cambian. */
+  private mejorasDe = '';
+  /** Precio de poner otra, sobre cada pieza disponible. */
+  private readonly costos = new Map<TipoEdificio, HTMLElement>();
+  private escogio = false;
+  private tactil = false;
+  private avisoDesde = 0;
+  private urgente: { texto: string; hasta: number; bueno: boolean } | null = null;
+  /** Se llama cuando cambia lo que los menús le tapan al mapa por cada lado. */
+  alCambiarBarra: (abajo: number, arriba: number, izquierda: number, derecha: number) => void = () => {};
+
+  constructor(raiz: HTMLElement, atlas: Atlas, private readonly mundo: Mundo, private readonly camara: Camara, private readonly accionesFinca: Acciones, private readonly partida: IdPartida, medir: boolean) {
+    const { region } = mundo.mapa, acciones = accionesFinca;
+    this.monedas = mundo.monedas; // Lo que ya se tenía no es una ganancia.
+    this.avisos = new Avisos(mundo);
+    this.primero = mundo.campos.find((c) => !mundo.costoSiembra(c, 'castillo'));
+    const { nivel } = mundo, pasos = METAS.map((m) => (m.campos && this.primero ? { ...m, texto: `Toca ${this.primero.nombre}, la tierra arada que brilla, y siémbrala de Castillo: es gratis` } : m)).filter((m) => m.campos === undefined || m.campos === mundo.mapa.campos.length > 0);
+    this.primeros = nivel && nivel === NIVELES[0] ? pasos.slice(0, PASOS_HISTORIA) : [];
+    this.pasos = nivel ? [...this.primeros, ...nivel.metas.map((meta): Meta => ({ texto: meta.texto, lista: (m) => meta.lleva(m) >= meta.total, meta, piezas: meta.piezas }))] : pasos;
+    this.logradas = this.pasos.map(() => false);
+    const titulo = crear('header', 'titulo panel', `<h1>Tintorio <small>v${version}</small></h1>`);
+    this.lugar.textContent = REGIONES[region].nombre; titulo.append(conLapiz(this.lugar, () => mundo.nombre, (n) => { acciones.bautizar(n); this.actualizar(); }));
+    const cuentas = crear('section', 'cuentas panel');
+    this.contador.append(crear('li', 'cabecera', '<span></span><em>Por minuto</em><em>Te paga</em><i></i>'));
+    const plegar = crear('button', 'plegar', '×'); plegar.setAttribute('aria-label', 'Cerrar el detalle');
+    plegar.onclick = (e) => { e.stopPropagation(); this.plegarCuentas(); };
+    document.getElementById('mundo')?.addEventListener('pointerdown', () => this.plegarCuentas());
+    for (const t of ['cereza', 'baba', 'fermentada', 'humedo', 'seco', 'verde', 'verdeHoney', 'verdeNatural', 'verdeBio', 'verdeCofer', 'selHoney', 'selNatural', 'selBio', 'excelso', 'supremo', 'pasilla', 'corriente', 'cajaCorriente', 'tostado', 'tostHoney', 'tostNatural', 'tostBio', 'tostCofer', ...EN_BOLSA, 'abono', 'abonoPremium'] as const) {
+      const fila = crear('li'), nuevo = crear('mark', '', 'Nuevo'), ritmo = crear('strong'), paga = crear('b'), pin = crear('button', 'pin', trazos('M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5', 2));
+      // En la lista lo que distingue a una bolsa es el tamaño: va corto para que no se corte.
+      const nombre = crear('span'); nombre.append(crear('i', '', NOMBRE_OBJETO[t].replace(/^Café (tostado|corriente) (?=en kilo|de 250)/, (_, q: string) => `${q[0]!.toUpperCase()}${q.slice(1)} `)), nuevo); nombre.title = NOMBRE_OBJETO[t];
+      fila.append(atlas.icono(t, 48), nombre, ritmo, paga, pin);
+      pin.onclick = (e) => { e.stopPropagation(); this.fijar(t); pin.blur(); };
+      // El primer clic abre la lista; ya abierta, cada fila dice cuánto va y quién compra.
+      fila.onclick = (e) => { if (cuentas.classList.contains('abierta')) { e.stopPropagation(); this.verCompradores(t, fila); } };
+      this.cifras.set(t, { fila, nuevo, pin, ritmo, paga, precio: 0, activo: -Infinity, desde: -1 });
+      this.contador.append(fila);
+    }
+    cuentas.setAttribute('aria-label', 'Café producido');
+    cuentas.append(plegar, this.contador, this.verTodo); this.cuentas = cuentas;
+
+    this.botonMonedas.append(atlas.icono('moneda', 56), this.saldo, crear('span', '', 'Mejoras'), this.entra);
+    this.entra.setAttribute('aria-hidden', 'true');
+    this.botonMonedas.setAttribute('aria-expanded', 'false');
+    this.botonMonedas.onclick = () => { this.abrirTienda(!!this.tienda.hidden); this.botonMonedas.blur(); };
+    const cerrar = crear('button', 'cerrar', '×');
+    cerrar.setAttribute('aria-label', 'Cerrar');
+    cerrar.onclick = () => this.abrirTienda(false);
+    const cabeza = crear('div', 'cabeza');
+    this.verArbol.onclick = () => { this.enArbol(); this.irAMejora(); this.verArbol.blur(); };
+    this.verViajes.onclick = () => { this.enViajes(); this.verViajes.blur(); };
+    this.verAjustes.onclick = () => { this.enAjustes(); this.verAjustes.blur(); };
+    this.verGuia.onclick = () => { this.verGuia.blur(); this.abrirGuia(); };
+    this.pestanasTienda.append(this.verArbol, this.verViajes, this.verGuia, this.verAjustes);
+    cabeza.append(this.pestanasTienda, cerrar);
+    // El toque que la abrió desde la casa no debe comprar nada.
+    this.tienda.addEventListener('click', (e) => { if (performance.now() - this.infoDesde < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+    this.panelViajes.hidden = this.panelAjustes.hidden = true;
+    this.tienda.append(cabeza, this.panelViajes, this.panelAjustes, this.arbol, this.detalle);
+    this.tienda.hidden = true;
+    this.comprar = (id) => { if (acciones.comprar(id)) this.actualizar(); };
+    this.dibujo = (t) => {
+      if (t !== 'puente') return simple(t);
+      const c = atlas.icono('banda-recta-6', 64); c.getContext('2d')!.drawImage(atlas.icono('tapa-puente', 64), 0, 0); return c;
+    };
+    const simple = (t: string) => t in DISENOS ? figura(t as TipoEdificio, 0, 64) : atlas.icono({ subterraneo: 'tapa-entra', puente: 'tapa-puente', garrucha: 'tapa-garrucha-entra', divisor: 'tapa-divisor', filtro: 'tapa-filtro', lote: 'lote-3', loteCaturra: 'loteCaturra-3', loteSl28: 'loteSl28-3', loteGeisha: 'loteGeisha-3', largo: 'largo-base', gancho: 'gancho-base' }[t as string] ?? t, 64);
+    this.grano = (t) => atlas.icono(t, 64);
+    document.getElementById('mundo')?.addEventListener('pointerdown', () => { this.abrirTienda(false); if (CELULAR.matches) this.abrirAvisos(false); });
+
+    const metas = crear('section', 'metas panel', `<h2>${nivel ? `Metas: ${nivel.nombre}` : 'Primeros pasos'}</h2>`);
+    const lista = crear('ol');
+    for (const m of this.pasos) { const li = crear('li', '', `<span>${m.texto}</span>`); this.metas.push(li); lista.append(li); }
+    this.fin.hidden = true;
+    this.panelMetas = metas;
+    metas.append(this.paso, lista, this.fin, this.seguir);
+    this.seguir.hidden = true;
+    this.seguir.onclick = (e) => { e.stopPropagation(); const n = NIVELES.find(enVenta); if (n) this.mirada = n.id; this.abrirTienda(true); this.enViajes(); this.seguir.blur(); };
+    this.cartel.hidden = true; raiz.append(this.cartel);
+    // En el celular se tocan para plegar los pasos o ver todos los productos.
+    metas.onclick = () => metas.classList.toggle('plegada');
+    cuentas.onclick = () => { if (cuentas.classList.contains('abierta')) this.plegarCuentas(); else { cuentas.classList.add('abierta'); this.verTodo.setAttribute('aria-expanded', 'true'); } };
+
+    const derecha = crear('div', 'derecha');
+    const tiempo = crear('div', 'tiempo panel');
+    // Solo entre las que tienen botón: en la pública no hay 10×.
+    const siguiente = (v: number) => { const hay = [...this.velocidades.keys()].filter(Boolean); return hay[hay.indexOf(v) + 1] ?? hay[0]!; };
+    for (const [v, texto] of [[0, 'Pausa'], [1, '1×'], [3, '3×'], [10, '10×']] as const) {
+      if (v === 10 && PUBLICO) continue; // Es para probar: a esa velocidad se salta el juego.
+      const b = crear('button', '', v ? texto : `${trazos('M8 5v14M16 5v14', 4)}<span>${texto}</span>`);
+      b.setAttribute('aria-label', v ? `Velocidad ${texto}` : texto);
+      b.onclick = () => {
+        // En el celular se ve un solo botón de velocidad, que alterna. Pausa también reanuda.
+        const activa = b.getAttribute('aria-pressed') === 'true';
+        acciones.velocidad(activa && !v ? this.vigente : activa && CELULAR.matches ? siguiente(v) : v);
+        b.blur();
+      };
+      this.velocidades.set(v, b); tiempo.append(b);
+    }
+    const verMapa = crear('button', 'ver-mapa', trazos('M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13', 2.2));
+    verMapa.setAttribute('aria-label', 'Mapa');
+    verMapa.setAttribute('aria-pressed', 'false');
+    verMapa.onclick = () => { verMapa.setAttribute('aria-pressed', String(this.marcoMini.classList.toggle('abierto'))); verMapa.blur(); };
+    tiempo.append(verMapa);
+    const { ancho, alto } = mundo.mapa;
+    this.mini.width = this.fondoMini.width = ancho; this.mini.height = this.fondoMini.height = alto;
+    this.mini.style.aspectRatio = `${ancho} / ${alto}`;
+    this.mini.setAttribute('aria-label', 'Minimapa');
+    const saltar = (e: PointerEvent) => {
+      if (!(e.buttons & 1)) return;
+      const r = this.mini.getBoundingClientRect();
+      acciones.irA((e.clientX - r.left) / r.width * ancho, (e.clientY - r.top) / r.height * alto);
+    };
+    this.mini.onpointerdown = saltar; this.mini.onpointermove = saltar;
+    this.marcoMini.append(this.mini);
+    this.rendimiento.hidden = !medir;
+    this.botonAvisos.setAttribute('aria-expanded', 'false');
+    this.botonAvisos.onclick = () => { this.abrirAvisos(!this.mayordomo.classList.contains('abierto')); this.botonAvisos.blur(); };
+    this.mayordomo.setAttribute('aria-label', 'Lo que frena la finca');
+    this.mayordomo.hidden = true; this.mayordomo.append(this.botonAvisos, this.listaAvisos);
+    derecha.append(tiempo, this.marcoMini, this.mayordomo, this.rendimiento);
+
+    const { barra, piezas } = this;
+    barra.setAttribute('aria-label', 'Construir');
+    const arriba = crear('div', 'pestanas');
+    for (const g of Object.keys(PESTANAS) as Pestana[]) {
+      const b = crear('button', g === 'planos' ? 'planos' : '', PESTANAS[g]);
+      b.onclick = () => { this.verGrupo(g); acciones.escoger(null); b.blur(); };
+      this.pestanas.set(g, b); arriba.append(b);
+    }
+    this.botonDeshacer.title = 'Deshacer (Cmd+Z)'; this.botonDeshacer.setAttribute('aria-label', 'Deshacer');
+    this.botonRehacer.title = 'Rehacer (Cmd+Shift+Z)'; this.botonRehacer.setAttribute('aria-label', 'Rehacer');
+    this.botonDeshacer.onclick = () => { acciones.deshacer(); this.botonDeshacer.blur(); };
+    this.botonRehacer.onclick = () => { acciones.rehacer(); this.botonRehacer.blur(); };
+    this.pestanas.get('planos')!.append(this.cuentaPlanos);
+    this.botonDeshacer.classList.add('primero');
+    arriba.append(this.botonDeshacer, this.botonRehacer);
+
+    const fila = crear('div', 'fila');
+    const iconos: Partial<Record<TipoEdificio, string>> = { lote: 'lote-3' };
+    const boton = (h: Exclude<Herramienta, null>, nombre: string, tecla: string) => {
+      const b = crear('button', '', `<kbd>${tecla}</kbd>`);
+      b.onclick = () => { if (h !== 'demoler' && !this.enPlano && !mundo.disponible(h)) this.ofrecer(h); else { this.abrirTienda(false); acciones.tocarPieza(h); } b.blur(); };
+      this.botones.set(h, b);
+      b.append(crear('span', '', nombre));
+      return b;
+    };
+    const cuenta: Record<Grupo, number> = { mover: 0, campo: 0, cafe: 0, vender: 0 };
+    for (const h of (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => mundo.existe(t) && this.enMenu(t))) {
+      const f = EDIFICIOS[h], b = boton(h, f.corto ?? f.nombre, String(++cuenta[f.grupo]));
+      const icono = f.gira ? this.iconoConRumbo(atlas, h as Dirigible) : h in DISENOS ? figura(h) : atlas.icono(iconos[h] ?? h);
+      this.nombres.set(h, b.lastElementChild as HTMLElement);
+      const costo = crear('span', 'costo', '<b></b>');
+      costo.prepend(CANDADO(), atlas.icono('moneda', 32));
+      b.append(costo); this.costos.set(h, costo);
+      if (f.gira) b.append(crear('span', 'giro', trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5', 3.2)));
+      b.querySelector('kbd')!.after(icono);
+      b.title = `${f.nombre}, ${f.lado}×${f.lado}. ${f.descripcion}`;
+      b.dataset.grupo = f.grupo;
+      piezas.append(b);
+    }
+    UTILES.forEach(({ id, nombre, dice, dibujo }, i) => {
+      const b = crear('button', 'util', `<kbd>${i + 1}</kbd>${trazos(dibujo, 1.9)}<span>${nombre}</span>`);
+      b.title = dice;
+      if (id === 'todo') { this.costoPlanos.prepend(atlas.icono('moneda', 32)); b.append(this.costoPlanos); }
+      // Con el ratón se explica de una; el letrero del navegador se demora.
+      b.onpointerenter = (e) => { if (e.pointerType === 'mouse') this.explica = b.title; };
+      b.onpointerleave = () => { this.explica = ''; };
+      b.onclick = () => {
+        this.abrirTienda(false);
+        if (b.getAttribute('aria-disabled') === 'true') { this.destello(`${nombre}: no hay borradores. Lo que no alcances a pagar queda en azul`); b.blur(); return; }
+        if (id === 'todo') acciones.comprarPlanos(); else if (id === 'dibujar') acciones.plano(); else if (id === 'solo') acciones.alternarSolo(); else if (id === 'borrar') acciones.borrarPlano(); else acciones.usar(id);
+        this.revisarPlano(); b.blur();
+      };
+      this.utiles.set(id, b); piezas.append(b);
+    });
+    const quitar = boton('demoler', 'Quitar', 'X');
+    quitar.lastElementChild!.insertAdjacentHTML('beforebegin', '<svg viewBox="0 0 42 42" fill="none" stroke="#c8352b" stroke-width="6" stroke-linecap="round"><path d="M11 11l20 20M31 11L11 31"/></svg>');
+    fila.append(piezas, quitar);
+    barra.append(arriba, fila);
+    piezas.onscroll = () => this.verSiHayMas();
+    // Con el ratón, la rueda desliza la fila.
+    piezas.addEventListener('wheel', (e) => { if (!e.deltaX) piezas.scrollLeft += e.deltaY; }, { passive: true });
+    const medirBarra = () => {
+      const alto = innerHeight - barra.getBoundingClientRect().top;
+      raiz.style.setProperty('--barra', `${Math.round(alto)}px`);
+      // El mapa se corre lo que tapa cada menú y un poco más, para que la cerca se vea entera por los cuatro lados.
+      const cel = CELULAR.matches, a = izquierda.getBoundingClientRect(), b = derecha.getBoundingClientRect();
+      this.alCambiarBarra(alto + (cel ? 0 : 28), cel ? Math.min(a.height, innerHeight * 0.3) + 24 : 100, cel ? 28 : a.right + 28, cel ? 28 : innerWidth - b.left + 28);
+      this.llenarHuecos();
+      this.verSiHayMas();
+    };
+    addEventListener('resize', medirBarra);
+
+    const ayuda = crear('details', 'ayuda panel', `<summary>Controles</summary><dl>
+      <dt><kbd>W A S D</kbd></dt><dd>Mover la cámara, o las flechas</dd>
+      ${MAC ? `<dt><kbd>Dos dedos</kbd></dt><dd>Mover el mapa</dd>
+      <dt><kbd>Pellizcar</kbd></dt><dd>Acercar y alejar, o <kbd>+</kbd> <kbd>-</kbd></dd>
+      <dt><kbd>Clic 2 dedos</kbd></dt><dd>Quitar una pieza o soltar la que llevas</dd>` : `<dt><kbd>Rueda</kbd></dt><dd>Acercar y alejar, o <kbd>+</kbd> <kbd>-</kbd></dd>
+      <dt><kbd>Clic der.</kbd></dt><dd>Arrastrar el mapa; sobre una pieza, la quita</dd>`}
+      <dt><kbd>0</kbd></dt><dd>Volver a la casa</dd>
+      <dt><kbd>1</kbd> a <kbd>9</kbd></dt><dd>Escoger una pieza</dd>
+      <dt><kbd>E</kbd></dt><dd>Cambiar de pestaña</dd>
+      <dt><kbd>R</kbd></dt><dd>Girar antes de poner</dd>
+      <dt><kbd>Doble clic</kbd></dt><dd>Girar una banda o un brazo</dd>
+      <dt><kbd>V</kbd></dt><dd>Mover lo que señalas a otro sitio</dd>
+      <dt><kbd>C</kbd></dt><dd>Copiar un pedazo; <kbd>${MAC ? 'Cmd' : 'Ctrl'} X</kbd> lo corta</dd>
+      <dt><kbd>B</kbd></dt><dd>Comprar solo los borradores que toques</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Comprar todos los borradores</dd>
+      <dt><kbd>${MAC ? 'Cmd C' : 'Q'}</kbd></dt><dd>Copiar lo que señalas</dd>
+      <dt><kbd>${MAC ? 'Borrar' : 'Supr'}</kbd></dt><dd>Quitar lo que señalas</dd>
+      <dt><kbd>X</kbd></dt><dd>Quitar varias</dd>
+      <dt><kbd>${MAC ? 'Cmd' : 'Ctrl'} Z</kbd></dt><dd>Deshacer; con <kbd>Shift</kbd>, rehacer</dd>
+      <dt><kbd>Shift</kbd></dt><dd>Hundido al poner: queda en borrador, sin gastar</dd>
+      <dt><kbd>P</kbd></dt><dd>Dibujar siempre en borrador</dd>
+      <dt><kbd>M</kbd></dt><dd>Mejoras</dd>
+      <dt><kbd>F</kbd></dt><dd>Pantalla completa</dd>
+      <dt><kbd>Espacio</kbd></dt><dd>Pausar</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Cerrar o soltar</dd></dl>`);
+    this.aviso.setAttribute('role', 'status');
+    this.aviso.hidden = true;
+    const soltar = crear('button', 'panel', `${trazos('M4 13l5 5L20 6', 3.4)}<span>Listo</span>`);
+    soltar.onclick = () => acciones.escoger(null);
+    this.acciones.append(soltar);
+    this.acciones.hidden = true;
+    const izquierda = crear('div', 'izquierda');
+    const mira = new ResizeObserver(medirBarra); for (const x of [barra, izquierda, derecha]) mira.observe(x);
+    izquierda.append(titulo, this.botonMonedas, cuentas, metas);
+    this.marcoGuia.hidden = true;
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'cerrar-guia') this.cerrarGuia(); });
+    this.casa = new CasaAbierta(mundo, { cerrar: () => this.salirDeCasa(), bautizar: (n) => { acciones.bautizar(n); this.actualizar(); }, guardar: () => acciones.guardar(), moneda: () => atlas.icono('moneda', 40) });
+    this.gano.hidden = true; this.gano.onclick = () => { this.gano.hidden = true; this.casa.irAfuera(); this.abrirFinca(); };
+    raiz.append(this.gano, this.casa.marco, this.marcoGuia, this.acciones, izquierda, this.tienda, derecha, barra, ayuda, this.info, this.aviso);
+    this.info.hidden = true;
+    this.info.onclick = () => acciones.cerrarInfo();
+    // La ficha puede salir justo bajo el dedo: ese mismo toque no la cierra ni oprime sus botones.
+    this.info.addEventListener('click', (e) => { if (performance.now() - this.infoDesde < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+    this.info.append(this.ficha, this.selector);
+    this.selector.onclick = (e) => e.stopPropagation();
+    const giro = this.giro = crear('button', 'girar', `${trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5')}<span>Girar</span>`);
+    giro.onclick = () => { acciones.girar(); giro.blur(); };
+    const productos = crear('div', 'productos');
+    for (const v of Object.keys(VARIEDADES) as Variedad[]) {
+      const b = crear('button', '', VARIEDADES[v].nombre);
+      b.onclick = () => { this.verVariedad(v); b.blur(); };
+      this.variedades.set(v, b); this.filaVariedades.append(b);
+    }
+    this.botonFumigar.onclick = (e) => { e.stopPropagation(); acciones.fumigar(); this.botonFumigar.blur(); };
+    this.botonFumigar.hidden = true;
+    this.mejorasPieza.onclick = (e) => e.stopPropagation();
+    this.mejorar = (p, todas) => acciones.mejorar(p, todas);
+    this.sembrar = (v) => acciones.sembrar(v);
+    this.arrancar = () => acciones.arrancar();
+    this.venderA = (c) => acciones.venderA(c);
+    this.priorizar = (por) => acciones.priorizar(por);
+    this.apartarPor = (por) => acciones.apartarPor(por);
+    this.doblar = (por) => acciones.doblar(por);
+    this.soloExceso = (si) => acciones.soloExceso(si);
+    this.pedir = (q) => acciones.pedir(q);
+    this.opcionesPieza.onclick = (e) => e.stopPropagation();
+    this.botonCopiar.onclick = (e) => { e.stopPropagation(); acciones.copiar(); this.botonCopiar.blur(); };
+    this.botonCopiar.hidden = this.botonMover.hidden = true;
+    this.botonMover.onclick = (e) => { e.stopPropagation(); acciones.mover(); this.botonMover.blur(); };
+    const pieza = crear('div', 'con-pieza'); pieza.append(this.botonGirar, this.botonMover, this.botonCopiar, this.botonVaciar);
+    this.botonVaciar.title = 'Bota lo que lleva encima, sin quitar la pieza';
+    this.botonVaciar.onclick = (e) => { e.stopPropagation(); acciones.vaciar(false); this.botonVaciar.blur(); };
+    this.botonVaciarLinea.onclick = (e) => { e.stopPropagation(); acciones.vaciar(true); this.botonVaciarLinea.blur(); };
+    this.botonVaciar.hidden = this.botonVaciarLinea.hidden = true;
+    this.botonGirar.onclick = (e) => { e.stopPropagation(); acciones.girar(); this.botonGirar.blur(); };
+    this.botonCifras.onclick = (e) => { e.stopPropagation(); this.info.classList.toggle('completa'); this.decirCifras(); this.botonCifras.blur(); };
+    this.info.append(this.botonFumigar, this.opcionesPieza, this.mejorasPieza, pieza, this.botonVaciarLinea, this.botonCifras);
+    this.decirCifras();
+    for (const t of [null, 'todo_castillo', 'todo_caturra', 'todo_sl28', 'todo_geisha', ...Object.keys(NOMBRE_OBJETO)] as (Filtro | null)[]) {
+      const b = crear('button', '', t ? '' : 'Todo');
+      if (t) b.append(atlas.icono(t, 56));
+      b.title = t ? nombreFiltro(t).replace(/^t/, 'T') : 'Cualquier producto';
+      b.setAttribute('aria-label', b.title);
+      b.onclick = () => { acciones.filtrar(t); b.blur(); };
+      this.opciones.set(t, b); productos.append(b);
+    }
+    this.verResto.onclick = (e) => { e.stopPropagation(); this.selector.classList.remove('corto'); this.verResto.blur(); };
+    this.selector.append(this.rapidos, this.verResto, this.filaVariedades, productos, giro);
+    raiz.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.verGrupo('campo');
+    this.pintarFondoMini();
+  }
+
+  /** Las variedades no son piezas del menú: se escogen al tocar el cultivo. */
+  private enMenu(t: TipoEdificio) { return !(t in SIEMBRA) || (t === 'lote' && !this.mundo.campos.length); }
+
+  private verGrupo(g: Pestana) {
+    this.grupo = g;
+    for (const [k, b] of this.pestanas) b.setAttribute('aria-pressed', String(k === g));
+    for (const b of this.botones.values()) if (b.dataset.grupo) b.hidden = b.dataset.grupo !== g;
+    for (const b of this.utiles.values()) b.hidden = g !== 'planos';
+    this.piezas.dataset.grupo = g;
+    this.llenarHuecos();
+    this.piezas.scrollLeft = 0;
+    this.verSiHayMas();
+  }
+
+  private comprar: (id: IdMejora) => void;
+  private mejorar: (p: Pista, todas: boolean) => void;
+  private sembrar: (v: Variedad) => void;
+  private arrancar: () => void;
+  private venderA: (c: IdComprador) => void;
+  private priorizar: (por: Giro | null) => void;
+  private apartarPor: (por: Giro) => void;
+  private doblar: (por: Giro) => void;
+  private soloExceso: (si: boolean) => void;
+  private pedir: (que: Insumo | null) => void;
+  private dibujo: (t: TipoEdificio) => HTMLCanvasElement;
+  private grano: (t: TipoObjeto) => HTMLCanvasElement;
+
+  /** Explica cómo abrir una pieza bloqueada. */
+  ofrecer(t: TipoEdificio) { this.abrirTienda(true, MEJORAS.find((x) => x.abre.includes(t))); }
+
+  /** Hace saltar una mejora en el árbol, para encontrarla de una. */
+  private senalar(x: Mejora) {
+    this.nodos.get(x.id)!.animate([{ transform: 'none' }, { transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 480, iterations: 3, easing: 'ease-in-out' });
+  }
+
+  /** Lo próximo por desbloquear para cumplir las metas, empezando por la de ahora. */
+  private paraLaMeta(): Mejora | undefined {
+    const m = this.mundo, libres = m.ofertas();
+    for (const [i, p] of this.pasos.entries()) {
+      if (this.logradas[i] || !p.meta?.pide) continue;
+      for (let x = MEJORAS.find((o) => o.id === p.meta!.pide); x && !m.mejoras.has(x.id); x = MEJORAS.find((o) => o.id === x!.pide)) if (libres.includes(x)) return x;
+    }
+    return undefined;
+  }
+
+  /** Con `solo`, el árbol se abre en esa mejora. */
+  private abrirTienda(si: boolean, solo?: Mejora) {
+    if (!si && this.tienda.hidden) return;
+    this.tienda.hidden = !si;
+    this.botonMonedas.setAttribute('aria-expanded', String(si));
+    if (!si) return;
+    if (CELULAR.matches) { this.accionesFinca.cerrarInfo(); this.abrirAvisos(false); } // No caben las dos.
+    this.enArbol();
+    if (!this.nodos.size) this.crearArbol();
+    // Si no se pide una, la que piden las metas; si no, la primera que ya alcanza o la próxima por comprar.
+    const libres = this.mundo.ofertas();
+    this.verMejora(solo ?? this.paraLaMeta() ?? libres.find((o) => o.precio <= this.mundo.monedas) ?? libres[0]);
+    this.irAMejora();
+    if (solo) this.senalar(solo);
+  }
+  private irAMejora() { if (this.ofrecida) this.nodos.get(this.ofrecida.id)!.scrollIntoView({ block: 'center' }); }
+
+  /** Desde la casa cafetera. */
+  abrirFinca() {
+    this.abrirTienda(false); this.casa.abrir(); this.tocado();
+    for (const e of this.casa.marco.parentElement!.children) if (e !== this.casa.marco) (e as HTMLElement).inert = true;
+  }
+  private salirDeCasa() {
+    this.casa.cerrar();
+    for (const e of this.casa.marco.parentElement!.children) (e as HTMLElement).inert = false;
+  }
+  /** Adentro de la casa la finca sigue trabajando, pero las teclas no construyen. */
+  get enCasa() { return this.casa.abierta; }
+
+  private enArbol() {
+    this.arbol.hidden = this.detalle.hidden = false; this.panelViajes.hidden = this.panelAjustes.hidden = true;
+    this.verViajes.setAttribute('aria-pressed', 'false'); this.verAjustes.setAttribute('aria-pressed', 'false'); this.verArbol.setAttribute('aria-pressed', 'true');
+  }
+
+  /** La guía muestra solo lo que ya se puede usar en esta finca. */
+  private abrirGuia() {
+    this.abrirTienda(false);
+    const f = crear('iframe'); f.title = 'Guía del café'; f.src = `guia.html?finca=${this.mundo.nivel?.id ?? 'sierra'}`;
+    f.onload = () => f.contentWindow?.focus();
+    this.marcoGuia.replaceChildren(f); this.marcoGuia.hidden = false;
+    for (const e of this.marcoGuia.parentElement!.children) if (e !== this.marcoGuia) (e as HTMLElement).inert = true;
+  }
+  private cerrarGuia() {
+    this.marcoGuia.hidden = true; this.marcoGuia.replaceChildren();
+    for (const e of this.marcoGuia.parentElement!.children) (e as HTMLElement).inert = false;
+  }
+
+  /** Lo que se sabe de una finca sin abrirla: lo guardado y lo que habrá hecho sola. */
+  private deLejos(clave: string) { try { const g = localStorage.getItem(clave); return g ? resumen(g) : null; } catch { return null; } }
+  private mirada: IdNivel | null = null;
+
+  /** El mapa de Colombia con las fincas de la historia. */
+  private enViajes() {
+    this.enArbol(); this.arbol.hidden = this.detalle.hidden = true; this.panelViajes.hidden = false;
+    this.verArbol.setAttribute('aria-pressed', 'false'); this.verViajes.setAttribute('aria-pressed', 'true');
+    this.accionesFinca.guardar();
+    const listas = pasados(), aqui = this.partida, orden = NIVELES.map((n) => n.id), abiertas = new Set(NIVELES.filter(abierta).map((n) => n.id)), reloj = leerReloj();
+    const actual = PARTIDAS.find((p) => p.id === aqui)!.nivel?.id ?? null;
+    const vende = NIVELES.find(enVenta);
+    this.mirada ??= actual ?? orden[0]!;
+    const mapa = crear('div', 'colombia', dibujarColombia(orden, abiertas, actual)), carta = crear('div', 'carta');
+    const ver = (id: IdNivel) => {
+      this.mirada = id;
+      for (const b of mapa.querySelectorAll<HTMLElement>('[data-id]')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
+      const n = NIVELES.find((x) => x.id === id)!, p = PARTIDAS.find((x) => x.nivel === n)!, abre = abiertas.has(id), estoy = p.id === aqui, g = estoy ? null : this.deLejos(p.clave), antes = NIVELES[NIVELES.indexOf(n) - 1];
+      const campos = `${CUANTOS[camposDe(p.region)] ?? camposDe(p.region)} cafetales`, sola = g ? Math.floor(atraso(reloj, g.reloj) / 1200) : 0;
+      const falta = n.vale - this.mundo.monedas, venta = n === vende, puede = venta && !!this.mundo.nivel && falta <= 0;
+      const dice = venta ? `En venta por ${numero(n.vale)} monedas. ${!this.mundo.nivel ? 'Se compra desde una finca de la historia.' : falta > 0 ? `Te faltan ${numero(falta)} en esta finca.` : n.cuento}` : !abre ? `Se puede comprar al completar ${antes!.nombre}.` : estoy ? `${campos}. ${this.mundo.gana() ? `Entran unas ${numero(this.mundo.gana())} monedas por minuto.` : 'Todavía no vende.'}` : g ? `${PRUEBAS ? '' : `${numero(g.monedas)} monedas. `}${g.gana ? `${sola ? `Lleva ${sola} min trabajando sola, a` : 'Trabaja sola y gana'} unas ${numero(g.gana)} por minuto.` : 'No estaba vendiendo cuando te fuiste.'}` : n.cuento;
+      const b = crear('button', '', estoy ? 'Estás aquí' : venta ? `Comprar · ${numero(n.vale)}` : !abre ? 'Cerrada' : g ? `Ir ${aDonde(n)}` : 'Empezar aquí');
+      b.disabled = estoy || (!abre && !puede); b.onclick = () => (venta ? this.comprarFinca(n) : this.accionesFinca.viajar(p.id));
+      const t = crear('div'); t.append(crear('strong', '', `${n.nombre}${listas.has(id) ? ' ✓' : ''}`), crear('small', '', dice));
+      carta.replaceChildren(t, b);
+    };
+    for (const n of NIVELES) {
+      const l = LETREROS[n.id], b = crear('button', `letrero al-${l.lado}`), abre = abiertas.has(n.id);
+      b.append(crear('b', '', String(NIVELES.indexOf(n) + 1)), crear('span', '', n.nombre.replace('Valle del Cauca', 'Valle').replace('Sierra Nevada', 'Sierra')));
+      b.style.top = `${l.y / ALTO * 100}%`; b.dataset.id = n.id; b.classList.toggle('cerrada', !abre); b.classList.toggle('aqui', n.id === actual);
+      b.setAttribute('aria-label', `${n.nombre}${abre ? '' : ', cerrada'}`);
+      b.onclick = () => ver(n.id);
+      mapa.append(b);
+    }
+    mapa.style.aspectRatio = `${ANCHO} / ${ALTO}`;
+    this.panelViajes.replaceChildren(mapa, carta);
+    ver(this.mirada);
+    this.panelViajes.append(crear('p', '', 'Mientras juegas en una finca, las otras siguen trabajando, hasta una hora. Cada una tiene su propia plata.'));
+    // La del Huila es de antes: solo se muestra a quien ya la tenía.
+    for (const [id, dice] of [['libre-sierra', 'Una finca de la Sierra Nevada sin metas, con todo por desbloquear'], ['libre-huila', 'Tu finca libre de antes, en el Huila']] as const) {
+      const libre = PARTIDAS.find((p) => p.id === id)!, b = crear('button'), t = crear('span');
+      if (id === 'libre-huila' && !empezada(libre)) continue;
+      t.append(crear('strong', '', id === 'libre-huila' ? 'Juego libre del Huila' : 'Juego libre'), crear('small', '', dice));
+      b.append(t, crear('span', 'precio', aqui === id ? 'Estás aquí' : empezada(libre) ? 'Volver' : 'Empezar')); b.disabled = aqui === id; b.classList.toggle('aqui', aqui === id);
+      b.onclick = () => this.accionesFinca.viajar(id);
+      this.panelViajes.append(b);
+    }
+    this.tienda.scrollTop = 0;
+  }
+
+  /** Copias de la partida y lo que no se usa todos los días. */
+  private enAjustes() {
+    this.enArbol(); this.arbol.hidden = this.detalle.hidden = true; this.panelAjustes.hidden = false;
+    this.verArbol.setAttribute('aria-pressed', 'false'); this.verAjustes.setAttribute('aria-pressed', 'true');
+    const p = this.panelAjustes, boton = (nombre: string, dice: string, hacer: () => void, clase = '') => {
+      const b = crear('button', clase), t = crear('span');
+      t.append(crear('strong', '', nombre), crear('small', '', dice)); b.append(t);
+      b.onclick = () => { b.blur(); hacer(); };
+      p.append(b);
+    };
+    p.replaceChildren();
+    if (!PUBLICO) p.append(crear('h3', '', 'Pruebas'));
+    if (PUBLICO) { /* Sin atajos para probar. */ } else if (!PRUEBAS) boton('Entrar al modo de pruebas', 'Plata sin fin y todas las fincas abiertas. Se guarda aparte: tu historia no cambia', () => this.accionesFinca.probar(true));
+    else {
+      if (this.mundo.nivel) boton('Ver esta finca ya armada', 'La cambia por una de muestra que hace todo lo que aquí se aprende', () => this.mostrarCartel('¿Cambiar por la finca de muestra?', 'Se quita lo que tengas construido en esta finca de pruebas. Las demás no cambian.', [], [['No, dejar la mía', () => {}], ['Ver la de muestra', () => this.accionesFinca.armar()]], 0));
+      boton('Salir del modo de pruebas', 'Vuelves a tu historia, tal como la dejaste', () => this.accionesFinca.probar(false));
+    }
+    p.append(crear('h3', '', 'Copia de la partida'));
+    boton('Guardar las escrituras', 'Descarga un archivo con todas tus fincas', () => {
+      this.accionesFinca.guardar();
+      const a = crear('a'), hoy = new Date(), dia = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+      a.href = URL.createObjectURL(new Blob([crearRespaldo(localStorage, hoy)], { type: 'application/json' }));
+      a.download = `tintorio-${dia}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    });
+    const archivo = crear('input'); archivo.type = 'file'; archivo.accept = '.json,application/json'; archivo.hidden = true;
+    archivo.onchange = async () => { const f = archivo.files?.[0]; archivo.value = ''; if (f) this.confirmarCopia(await f.text().catch(() => '')); };
+    p.append(archivo);
+    boton('Traer las escrituras', 'Abre un archivo guardado en este u otro aparato', () => archivo.click());
+    const antes = loDeAntes(localStorage);
+    if (antes) boton('Volver a lo de antes', 'Lo que tenías antes de traer la última copia', () => this.confirmarCopia(antes));
+    p.append(crear('p', '', 'Tus fincas viven solo en este navegador. Guarda una copia de vez en cuando, o para pasarlas a otro aparato.'), crear('h3', '', 'Esta finca'));
+    boton('Aprender paso a paso', 'La escuelita: lo básico en tres minutos. Tu finca te espera tal como está', () => this.accionesFinca.escuela());
+    if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Todo lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
+    if (this.mundo.nivel) boton('Ver la presentación', 'La historia de esta finca y lo que se aprende en ella', () => this.presentar('Seguir'));
+    boton('Empezar de nuevo', 'Borra esta finca; las demás no cambian', () => this.mostrarCartel(`¿Borrar ${this.mundo.nombre}?`, 'Se pierde todo lo construido y las monedas de esta finca. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar y empezar', () => this.accionesFinca.reiniciar()]], 0), 'borrar');
+    boton('Borrar todas las fincas', PRUEBAS ? 'Empieza de cero en el modo de pruebas; tu historia no cambia' : 'Empieza la historia de cero, desde el Valle', () => this.mostrarCartel('¿Borrar todas las fincas?', 'Se pierde todo lo construido, las monedas y el avance. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar todo', () => this.accionesFinca.borrarTodo()]], 0), 'borrar');
+    p.append(crear('h3', '', 'El juego'));
+    if (PUBLICO) boton('Términos', 'Qué datos recogemos y para qué', () => this.verTerminos());
+    p.append(crear('p', '', `Tintorio, versión ${version}`));
+    this.tienda.scrollTop = 0;
+  }
+
+  /** Dice qué trae la copia antes de reemplazar lo que hay. */
+  private confirmarCopia(texto: string) {
+    const r = leerRespaldo(texto);
+    if (!r) return this.mostrarCartel('Ese archivo no sirve', 'No es una copia de Tintorio o está dañada. Tus fincas siguen igual.', [], [['Entendido', () => {}]]);
+    const nombre = (id: IdPartida) => { const p = PARTIDAS.find((x) => x.id === id)!; return p.nivel ? p.nivel.nombre : `${REGIONES[p.region].nombre}, juego libre`; };
+    this.mostrarCartel('¿Traer estas fincas?', 'Reemplazan todas las que tienes ahora, y lo que no venga en la copia se quita. Después puedes volver a lo de antes desde Ajustes.', r.fincas.map((f) => `${nombre(f.id)}: ${f.nombre}, ${numero(f.monedas)} monedas`), [
+      ['No, dejar las mías', () => {}],
+      ['Traerlas', () => {
+        this.accionesFinca.guardar();
+        if (traerRespaldo(localStorage, texto)) this.accionesFinca.reabrir();
+        else this.mostrarCartel('No se pudo traer la copia', 'El navegador no tiene espacio. Tus fincas siguen igual.', [], [['Entendido', () => {}]]);
+      }],
+    ], 0);
+  }
+
+  /** Con un cartel abierto el juego espera. */
+  get enCartel() { return !this.cartel.hidden || !this.marcoGuia.hidden; }
+  private alSalir = 0;
+  /** `Esc`: cierra el cartel o el panel abierto. Devuelve false si no había ninguno. */
+  alternarMejoras() { this.abrirTienda(!!this.tienda.hidden); }
+
+  cerrarPanel(): boolean {
+    if (!this.marcoGuia.hidden) { this.cerrarGuia(); return true; }
+    if (this.casa.abierta && !this.enCartel) { this.salirDeCasa(); return true; }
+    if (this.enCartel) { this.cartel.querySelectorAll<HTMLButtonElement>('.pie button')[this.alSalir]?.click(); return true; }
+    if (!this.tienda.hidden) { this.abrirTienda(false); return true; }
+    if (this.cuentas.classList.contains('abierta')) { this.plegarCuentas(); return true; }
+    if (this.mayordomo.classList.contains('abierto')) { this.abrirAvisos(false); return true; }
+    return false;
+  }
+
+  /** `salir` es el botón que oprime `Esc`; si no se dice, el último. */
+  private mostrarCartel(titulo: string, texto: string, lista: string[], botones: [string, () => void][], salir = botones.length - 1, abuelo: { finca: IdNivel; gesto: Cara; extra?: HTMLElement } | null = null) {
+    this.alSalir = salir;
+    const caja = crear('section', 'panel'), ul = crear('ul'), pie = crear('div', 'pie');
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
+    for (const t of lista) { const li = crear('li'); li.textContent = t; ul.append(li); }
+    for (const [t, hacer] of botones) { const b = crear('button', '', t); b.onclick = () => { this.cartel.hidden = true; this.detras(false); hacer(); }; pie.append(b); }
+    if (abuelo) { caja.classList.add('del-abuelo'); caja.append(crear('div', '', escena(abuelo.finca, abuelo.gesto))); }
+    // Aquí llegan nombres escritos por quien juega o traídos en una copia: van como texto, nunca como HTML.
+    const h = crear('h2'), q = crear('p'); h.textContent = titulo; q.textContent = texto;
+    caja.append(h, q, ...(abuelo?.extra ? [abuelo.extra] : []), ul, pie);
+    caja.setAttribute('aria-modal', 'true');
+    this.cartel.replaceChildren(caja); this.cartel.hidden = false;
+    this.detras(true);
+    pie.querySelector('button')!.focus();
+  }
+  /** Lo que queda detrás del cartel no se puede enfocar ni oprimir. */
+  private detras(si: boolean) { for (const e of this.cartel.parentElement!.children) if (e !== this.cartel) (e as HTMLElement).inert = si; }
+
+  /** La partida guardada no abrió. `apartar` la deja a un lado y vuelve a guardar; es null si no se pudo ni leer. */
+  avisarMudanza() { this.mostrarCartel('La casa principal tiene patio', 'Ahora puedes entrar y ver tus mejoras, y arreglarla por fuera. Lo que construiste sigue en su sitio; si algo quedaba donde va el patio, te lo devolvimos en monedas.', [], [['Entrar a la casa', () => this.abrirFinca()], ['Seguir en la finca', () => {}]]); }
+  avisarDanada(apartar: (() => boolean) | null, seguir: () => void) {
+    if (!apartar) return this.mostrarCartel('No se puede guardar', 'El navegador no deja leer las partidas guardadas. Puedes jugar, pero lo que hagas se pierde al salir.', [], [['Jugar sin guardar', seguir]]);
+    this.mostrarCartel('No se pudo abrir tu partida', 'No la borramos: sigue en este navegador. Puedes empezar esta finca de nuevo, y la dañada queda aparte, o jugar sin guardar y dejarla donde está.', ['Las otras fincas no cambian'], [
+      ['Empezar de nuevo', () => { if (apartar()) seguir(); else this.mostrarCartel('No se pudo apartar la partida', 'El navegador no tiene espacio. La partida dañada sigue ahí, pero lo que hagas ahora no se guarda.', [], [['Jugar sin guardar', seguir]]); }],
+      ['Jugar sin guardar', seguir],
+    ]);
+  }
+
+  /** El abuelo cuenta una carta tras otra. `Saltar` va directo a lo que sigue. */
+  private leer(cartas: readonly { finca: IdNivel; carta: Carta }[], luego: () => void, i = 0) {
+    const c = cartas[i];
+    if (!c) return luego();
+    const { nombre } = historia(), seguir = () => this.leer(cartas, luego, i + 1);
+    let extra: HTMLElement | undefined, anotar = () => {};
+    if (c.carta.pregunta) {
+      const campo = crear('label', 'nombre-finca', '<span>Tu nombre o apodo</span>'), n = crear('input');
+      n.maxLength = LARGO_PERSONA; n.autocomplete = 'off'; n.spellcheck = false; n.enterKeyHint = 'done'; n.value = nombre;
+      anotar = () => anotarHistoria({ nombre: limpiarPersona(n.value) });
+      n.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.cartel.querySelector<HTMLButtonElement>('.pie button')?.click(); } };
+      campo.append(n); extra = campo;
+    }
+    this.mostrarCartel(conNombre(c.carta.titulo, nombre), conNombre(c.carta.texto, nombre), [], [['Seguir', () => { anotar(); seguir(); }], ...(cartas.length > 1 && i < cartas.length - 1 ? [['Saltar', () => { anotar(); luego(); }] as [string, () => void]] : [])], undefined, { finca: c.finca, gesto: c.carta.gesto, extra });
+  }
+  /** Al llegar por primera vez a una finca de la historia. */
+  estrenar() {
+    const { id } = this.mundo.nivel!;
+    if (id === 'valle' && vieneDeEscuela()) return this.presentar(); // La marca se borra al volver a abrir una finca ya empezada: así aguanta una recarga.
+    // Sin dónde guardar no se puede ir y volver de la escuelita.
+    this.leer(HISTORIA[id].llega.map((carta) => ({ finca: id, carta })), () => (id === 'valle' && !sinGuardado ? this.ofrecerEscuela() : this.presentar()));
+  }
+  /** Antes de la primera finca: a quien nunca ha jugado algo así se le enseña paso a paso. */
+  private ofrecerEscuela() {
+    const { datos } = this.accionesFinca;
+    this.mostrarCartel('¿Te enseño a jugar?', 'Son tres minutos, paso a paso y sin afán. Aprendes a sembrar, a mover el café y a venderlo.\n\nNo hace falta haber jugado nada parecido.', [], [['Sí, enséñame', () => { datos.aceptar(); this.accionesFinca.escuela(); }], ['Ya sé jugar', () => { datos.aceptar(); this.presentar(); }]], 1, { finca: 'valle', gesto: 'saluda' });
+    this.notaTerminos('Al seguir', () => this.ofrecerEscuela());
+  }
+  private notaTerminos(cuando: string, volver: () => void) {
+    if (!this.accionesFinca.datos.falta) return;
+    const nota = crear('p', 'terminos', `${cuando} aceptas los términos: recogemos datos anónimos de cómo juegas para mejorar el juego. `), ver = crear('button', '', 'Leer los términos');
+    ver.onclick = () => this.verTerminos(volver); nota.append(ver);
+    this.cartel.querySelector('.pie')!.before(nota);
+  }
+  presentar(boton = 'Empezar') {
+    const n = this.mundo.nivel!, trae = n !== NIVELES[0];
+    this.mostrarCartel(`${NIVELES.indexOf(n) + 1}. ${n.nombre}`, n.cuento, [`Arrancas con ${numero(n.monedas)} monedas`, ...(trae ? ['Ya sabes todo lo que aprendiste en las otras fincas'] : []), ...(n.adentro ? ['Aquí ya se mejoran las máquinas, y la casa por dentro'] : []), `Aquí aprendes: ${n.ensena.map((id) => (CORTO[id] ?? MEJORAS.find((x) => x.id === id)!.nombre).replace('Reactor', 'Biorreactor')).join(', ')}`], [[boton, () => this.accionesFinca.datos.aceptar()]]);
+    this.notaTerminos(`Al oprimir «${boton}»`, () => this.presentar(boton));
+  }
+  /** Quien ya venía jugando los acepta aquí; quien llega nuevo, en «Empezar». */
+  avisarTerminos() {
+    const { datos } = this.accionesFinca;
+    if (datos.falta) this.mostrarCartel('Antes de seguir', 'Al jugar aceptas los términos. Recogemos datos anónimos de cómo juegas para mejorar el juego.', [], [['Aceptar y jugar', () => datos.aceptar()], ['Leer los términos', () => this.verTerminos(() => this.avisarTerminos())]]);
+  }
+  private verTerminos(luego: () => void = () => {}) {
+    this.mostrarCartel('Términos del juego', 'Tintorio es un juego gratis. Al jugar aceptas esto:', [
+      'Qué recogemos: pasos y metas, tiempo de juego, qué construyes, vendes y mejoras, monedas, qué botones usas, tus opiniones sobre el juego y los errores',
+      'También: cuántas veces vienes, desde qué sitio llegaste, versión, tamaño de pantalla y qué tan fluido va el juego',
+      'Para qué: saber dónde la gente se enreda o se aburre, y mejorar el juego',
+      'Qué no: tu nombre, el de tu finca, tu correo ni tu ubicación. No guardamos tu dirección de internet (IP)',
+      'Este navegador se reconoce por un número al azar. «Borrar todas las fincas» también borra ese número de aquí',
+      'Quién los guarda: PostHog, un servicio de estadísticas en Estados Unidos',
+      'Es parte de jugar y no se puede apagar. Si no estás de acuerdo, no sigas jugando',
+      'Tus fincas viven solo en tu navegador y se pueden perder. Guarda una copia desde Ajustes',
+      'El juego se ofrece como está y puede cambiar. Si cambian estos términos, te los volvemos a mostrar',
+      'Última actualización: 29 de diciembre de 2026',
+    ], [['Volver', luego]]);
+  }
+  /** Lo más útil para mejorar: qué le pareció. Solo en la versión pública. */
+  private opinar(luego: () => void) {
+    if (!this.accionesFinca.datos.comparte) return luego();
+    const di = (t: string, que: string): [string, () => void] => [t, () => { this.accionesFinca.opinar(que); luego(); }];
+    this.mostrarCartel(`¿Qué tal estuvo ${this.mundo.nivel!.nombre}?`, 'Tu respuesta es anónima y nos ayuda a mejorar.', [], [di('Me encantó', 'encantó'), di('Estuvo bien', 'bien'), di('Me aburrió', 'aburrió'), ['Prefiero no decir', luego]]);
+  }
+
+  /** Lo que hizo la finca mientras se jugaba en otra. */
+  contarAusencia(minutos: number, gano: number) { this.destello(gano > 0 ? `En ${minutos} min que no estuviste, la finca ganó ${numero(gano)} monedas` : `La finca trabajó ${minutos} min sin ti`, true); }
+
+  private celebrar() {
+    const n = this.mundo.nivel!, otra = siguienteNivel(n), { logra } = HISTORIA[n.id], { nombre } = historia(), abuelo = { finca: n.id, gesto: logra.gesto };
+    const cuentas = [`Costales y cajas vendidos: ${numero(costalesVendidos(this.mundo))}`, `Trabajadores: ${numero([...this.mundo.recibos].reduce((a, r) => a + r.recolectores.length, 0))}`], titulo = conNombre(logra.titulo, nombre), texto = conNombre(logra.texto, nombre);
+    if (!otra) return this.mostrarCartel(titulo, texto, ['Completaste las cuatro fincas', ...cuentas], [['Seguir jugando', () => {}]], undefined, abuelo);
+    if (abierta(otra)) return this.mostrarCartel(titulo, texto, cuentas, [[`Ir ${aDonde(otra)}`, () => this.accionesFinca.viajar(`historia-${otra.id}`)], ['Quedarme un rato', () => {}]], undefined, abuelo);
+    const falta = otra.vale - this.mundo.monedas, lista = [...cuentas, `La finca ${deDonde(otra)} vale ${numero(otra.vale)} monedas${falta > 0 ? `. Te faltan ${numero(falta)}: cuando las juntes, cómprala desde las metas o el mapa` : ''}`, 'Esta queda tuya y sigue trabajando'];
+    this.mostrarCartel(titulo, texto, lista, falta > 0 ? [['Seguir aquí', () => {}]] : [[`Comprarla por ${numero(otra.vale)}`, () => this.comprarFinca(otra)], ['Quedarme un rato', () => {}]], undefined, abuelo);
+  }
+  private comprarFinca(n: Nivel) { if (this.accionesFinca.comprarFinca(n)) this.accionesFinca.viajar(`historia-${n.id}`); else this.enViajes(); }
+
+  private crearArbol() {
+    // Lo que se aprende en otra finca no se muestra.
+    const visibles = MEJORAS.filter((x) => this.mundo.permite(x.id));
+    const COLUMNAS = 5, FILAS = Math.max(...visibles.map((x) => ARBOL[x.id][1])) + 1, ALTO = 92, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${COLUMNAS * 100} ${FILAS * ALTO}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    const raiz = crear('div', 'raiz');
+    raiz.append(this.dibujo('casa'), crear('span', '', 'Tu finca'));
+    raiz.style.gridArea = '1 / 3';
+    this.arbol.append(svg, raiz);
+    this.arbol.style.setProperty('--filas', String(FILAS));
+    for (const x of visibles) {
+      const [c, f] = ARBOL[x.id], [pc, pf] = x.pide ? ARBOL[x.pide] : [2, 0];
+      const linea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const x0 = pc * 100 + 50, y0 = pf * ALTO + 60, x1 = c * 100 + 50, y1 = f * ALTO + 20, medio = f * ALTO - 3;
+      linea.setAttribute('d', `M${x0} ${y0}V${medio}H${x1}V${y1}`);
+      svg.append(linea); this.ramas.set(x.id, linea);
+      const b = crear('button', 'nodo'), t = x.abre[0];
+      b.append(t && !(t in SIEMBRA) ? this.dibujo(t) : this.grano(x.id === 'caturra' || x.id === 'sl28' || x.id === 'geisha' ? `mata-${x.id}-maduro` as TipoObjeto : x.id === 'honey' ? 'secoHoney' : 'secoNatural'), crear('span', '', CORTO[x.id] ?? x.nombre), crear('small'));
+      b.style.gridArea = `${f + 1} / ${c + 1}`;
+      b.dataset.id = x.id;
+      b.onclick = () => { this.verMejora(x); b.blur(); };
+      this.nodos.set(x.id, b); this.arbol.append(b);
+    }
+  }
+
+  /** Muestra abajo qué hace una mejora y el botón para comprarla. */
+  private verMejora(x: Mejora | undefined) {
+    this.ofrecida = x;
+    const boton = crear('button', 'comprar');
+    this.detalle.replaceChildren(...(x ? [crear('strong', '', x.nombre), crear('p', '', x.efecto), boton] : [crear('p', '', this.mundo.nivel && siguienteNivel(this.mundo.nivel) ? `Ya sabes todo lo de aquí. Lo demás se aprende ${siguienteNivel(this.mundo.nivel)!.donde}.` : 'Ya tienes todas las mejoras.')]));
+    if (x) boton.onclick = () => this.comprar(x.id);
+    this.revisarPrecios();
+  }
+
+  /** Rehace el menú y la tienda cuando cambia lo que se tiene. */
+  private revisarMejoras() {
+    const m = this.mundo;
+    if (m.monedas !== this.monedas) {
+      if (m.monedas > this.monedas && !m.sinFondo) { this.entra.textContent = `+${numero(m.monedas - this.monedas)}`; this.entra.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 1500); this.saldo.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], 260); }
+      this.monedas = m.monedas;
+    }
+    this.saldo.textContent = m.sinFondo ? 'Sin fin' : numero(m.monedas);
+    this.revisarPlano();
+    const sigue = this.paraLaMeta();
+    this.botonMonedas.classList.toggle('alcanza', (sigue ? [sigue] : m.ofertas()).some((o) => o.precio <= m.monedas));
+    if (this.compradas !== m.mejoras.size) {
+      const ultima = this.compradas >= 0 ? MEJORAS.find((x) => x.id === [...m.mejoras].at(-1)) : undefined;
+      this.compradas = m.mejoras.size;
+      this.verGrupo(ultima ? (ultima.abre[0] ? EDIFICIOS[ultima.abre[0]].grupo : 'cafe') : this.grupo);
+      if (ultima) { this.destello(`Ya tienes: ${ultima.abre.filter((t) => m.existe(t) && !(t in SIEMBRA)).map((t) => EDIFICIOS[t].nombre).join(', ') || ultima.nombre}`, true); if (!this.tienda.hidden) this.nodos.get(ultima.id)?.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 320); }
+      for (const t of this.costos.keys()) this.botones.get(t)!.classList.toggle('cerrada', !m.disponible(t));
+      const productos = new Set<TipoObjeto>(['cereza', 'cereza_caturra', 'cereza_sl28', 'cereza_geisha']);
+      for (const t of Object.keys(RECETAS) as (keyof typeof RECETAS)[]) if (m.disponible(t)) for (const r of RECETAS[t]) if (!m.sabe(r)) continue; else if (Object.keys(r.entra).every((x) => productos.has(x as TipoObjeto)) || !esEmpaque(t)) for (const x of Object.keys(r.sale)) productos.add(x as TipoObjeto);
+      if (m.disponible('tienda') && m.permite('geisha')) productos.add('fertilizante');
+      // Solo se ofrecen las variedades compradas.
+      const tiene = (v: Variedad | null | undefined) => !v || !VARIEDADES[v].mejora || m.mejoras.has(VARIEDADES[v].mejora);
+      this.productos = new Set([...productos].filter((t) => tiene(VARIEDAD_DE[t])));
+      for (const v of FINAS) if (tiene(v)) this.productos.add(`cereza_${v}`);
+      for (const [v, b] of this.variedades) b.hidden = !tiene(v);
+      this.filaVariedades.hidden = !FINAS.some(tiene);
+      this.verVariedad(this.variedad);
+    }
+    if (!this.tienda.hidden) this.revisarPrecios();
+  }
+
+  /** Pone al día el precio de cada pieza del menú. */
+  private revisarCostos() {
+    const m = this.mundo;
+    for (const [t, c] of this.costos) {
+      // Bloqueada, solo un candado: con el precio de construir o el de desbloquear encima se confundían. En el plano sí cuenta el de construir.
+      const cerrada = !this.enPlano && !m.disponible(t), n = m.precioDe(t), texto = cerrada ? '' : n ? numero(n) : Number.isFinite(m.porRegalar(t)) ? `${m.porRegalar(t)}× gratis` : 'Gratis';
+      c.classList.toggle('bloqueado', cerrada);
+      if (c.lastElementChild!.textContent !== texto) c.lastElementChild!.textContent = texto;
+      c.classList.toggle('regalo', !n && !cerrada); c.classList.toggle('caro', n > m.monedas && m.disponible(t));
+    }
+  }
+
+  /** La Tienda más cercana a una pieza. */
+  tiendaDe({ x, y }: { x: number; y: number }) { return [...this.mundo.tiendas].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null; }
+  /** Cultivos para escoger en un campo, o a quién venderle en un despacho. */
+  private mostrarOpciones(e: Entidad | null, campo: Campo | null) {
+    const m = this.mundo, lote = esLote(e) ? e : null, cultivo = lote ?? (e ? null : campo), muelle = e?.tipo === 'muelle' ? e : null, cofer = e?.tipo === 'cofermentador' ? e : null, tienda = e?.tipo === 'tienda' ? e : cofer ? this.tiendaDe(cofer) : null;
+    this.opcionesPieza.hidden = !cultivo && !muelle && !tienda && !esBrazo(e);
+    if (e && esBanda(e) && (e.tipo === 'divisor' || e.tipo === 'filtro')) {
+      // Se escoge entre las salidas que tiene puestas. En un filtro, además, por cuál de las tres va el producto.
+      const filtra = e.tipo === 'filtro', aparta = e.aparta ?? 0, rumbo = (g: Giro) => ['la derecha', 'abajo', 'la izquierda', 'arriba'][girar(e.dir, g)]!;
+      const hay = ([0, 1, 3] as Giro[]).filter((g) => (!filtra || g !== aparta) && (e.primero === g || e.salidas.some((s) => s.dir === girar(e.dir, g))));
+      const reparte = hay.length > 1 && (!filtra || !!e.filtro);
+      this.opcionesPieza.hidden = !filtra && !reparte;
+      const cual = `p${e.id} ${e.primero ?? ''} ${aparta} ${e.dir} ${hay.join()} ${reparte}`;
+      if (cual === this.opcionesDe) return;
+      this.opcionesDe = cual;
+      const flecha = (g: Giro) => { const b = crear('button', 'rumbo', trazos('M4 12h15M13 6l6 6-6 6', 3)); b.style.setProperty('--gira', `${girar(e.dir, g) * 90}deg`); return b; };
+      const salida = crear('div', 'cuantas');
+      if (filtra) {
+        salida.append(crear('h3', '', 'Lo escogido sale'));
+        for (const g of [3, 0, 1] as Giro[]) {
+          const b = flecha(g); b.title = `Lo escogido sale hacia ${rumbo(g)}`; b.setAttribute('aria-label', b.title);
+          b.setAttribute('aria-pressed', String(aparta === g)); b.onclick = () => { this.apartarPor(g); b.blur(); }; salida.append(b);
+        }
+      }
+      const fila = crear('div', 'cuantas'); fila.append(crear('h3', '', filtra ? 'Lo demás, primero' : 'Primero'));
+      for (const g of [null, ...hay]) {
+        const b = g === null ? crear('button', '', 'Parejo') : flecha(g), a = g === null ? '' : rumbo(g);
+        b.title = g === null ? 'Reparte por igual' : `Llena primero hacia ${a}; lo que no quepa va por las otras`; b.setAttribute('aria-label', g === null ? 'Parejo' : `Primero hacia ${a}`);
+        b.setAttribute('aria-pressed', String((filtra && e.primero === aparta ? null : e.primero ?? null) === g)); b.onclick = () => { this.priorizar(g); b.blur(); }; fila.append(b);
+      }
+      this.opcionesPieza.replaceChildren(...(filtra ? [salida] : []), ...(reparte ? [fila] : []));
+      return;
+    }
+    if (esBrazo(e)) {
+      const dobla = e.dobla ?? 0, cual = `b${e.id} ${!!e.exceso} ${dobla} ${e.dir}`;
+      if (cual === this.opcionesDe) return;
+      this.opcionesDe = cual;
+      const fila = crear('div', 'cuantas'); fila.append(crear('h3', '', 'Saca'));
+      for (const [si, dice, ayuda] of [[false, 'Siempre', 'Apenas haya algo que llevar'], [true, 'Solo lo que sobre', 'Espera a que se llene de donde toma']] as const) { const b = crear('button', '', dice); b.title = ayuda; b.setAttribute('aria-pressed', String(!!e.exceso === si)); b.onclick = () => { this.soloExceso(si); b.blur(); }; fila.append(b); }
+      const sale = crear('div', 'cuantas'); sale.append(crear('h3', '', 'Entrega'));
+      for (const g of [3, 0, 1] as Giro[]) {
+        const b = crear('button', 'rumbo', trazos(g ? 'M4 18h9V6M8 11l5-5 5 5' : 'M4 12h15M13 6l6 6-6 6', 3)), por = ['la derecha', 'abajo', 'la izquierda', 'arriba'][girar(e.dir, g)]!;
+        // La esquina está dibujada subiendo: hacia el otro lado, en espejo.
+        b.style.setProperty('--gira', `${e.dir * 90}deg`); if (g === 1) b.style.setProperty('--espejo', '-1');
+        b.title = g ? `Dobla y entrega hacia ${por}` : `Entrega derecho, hacia ${por}`; b.setAttribute('aria-label', b.title);
+        b.setAttribute('aria-pressed', String(dobla === g)); b.onclick = () => { this.doblar(g); b.blur(); }; sale.append(b);
+      }
+      this.opcionesPieza.replaceChildren(sale, fila);
+      return;
+    }
+    if (!cultivo && !muelle && !tienda) { this.opcionesDe = ''; return; }
+    const actual = lote ? SIEMBRA[lote.tipo] : cultivo ? (cultivo as Campo).variedad : null, fama = m.fama();
+    const cual = tienda ? `t${tienda.id} ${tienda.pide} ${tienda.nivel.ritmo} ${!!cofer}` : muelle ? `v${muelle.id} ${muelle.comprador} ${Math.min(fama, 99)} ${this.vendibles().map((t) => `${t}${this.atienden().map((c) => m.precioDeVenta(c, t))}`).join()}` : `c${cultivo!.tipo}${cultivo!.id} ${actual} ${cultivo!.pagado} ${m.mejoras.size} ${m.campos.some((c) => c.variedad)}`;
+    if (cual !== this.opcionesDe) {
+      this.opcionesDe = cual;
+      const fila = (dibujo: HTMLCanvasElement | null, nombre: string, dice: string, lado: string, puesta: boolean, precio: number, hacer: () => void) => {
+        const b = crear('button'), textos = crear('span');
+        textos.append(crear('strong', '', nombre), crear('small', '', dice));
+        if (dibujo) b.append(dibujo);
+        b.append(textos, crear('span', 'precio', lado));
+        b.setAttribute('aria-pressed', String(puesta)); b.dataset.precio = String(precio);
+        b.onclick = () => { hacer(); b.blur(); };
+        return b;
+      };
+      if (cofer && tienda) this.opcionesPieza.replaceChildren(crear('h3', '', 'Fermentar con'), ...(['naranja', 'maracuya', 'lulo'] as const).map((t) => fila(this.grano(t), NOMBRE_OBJETO[t], INSUMOS[t].dice, tienda.pide === t ? '✓' : `${decimal(precioInsumo(tienda, t))}/kg`, tienda.pide === t, -Infinity, () => this.pedir(t))), crear('p', 'pie', 'Cambia lo que pide la Tienda más cercana. La fruta que ya llegó se gasta primero.'));
+      else if (tienda) {
+        const que = crear('div', 'pedidos');
+        for (const t of [...(Object.keys(INSUMOS) as Insumo[]).filter((x) => x !== 'fertilizante' || m.permite('geisha')), null]) {
+          const b = crear('button');
+          if (t) b.append(this.grano(t), crear('strong', '', NOMBRE_OBJETO[t]), crear('small', '', `${decimal(precioInsumo(tienda, t))}/kg`)); else b.append(crear('strong', '', 'Cerrar'), crear('small', '', 'No pide nada'));
+          b.setAttribute('aria-pressed', String(tienda.pide === t)); b.onclick = () => { this.pedir(t); b.blur(); }; que.append(b);
+        }
+        this.opcionesPieza.replaceChildren(crear('h3', '', `Qué traer de ${cadenaDe(tienda).nombre}`), que, crear('p', 'pie', tienda.pide ? INSUMOS[tienda.pide].dice : 'Está cerrada. Lo que ya trajo se queda.'));
+      }
+      else if (muelle) this.opcionesPieza.replaceChildren(...this.tablaPrecios(muelle.comprador));
+      else {
+        const lotes = Object.keys(SIEMBRA) as TipoLote[];
+        const botones = (Object.keys(VARIEDADES) as Variedad[]).filter((v) => !VARIEDADES[v].mejora || m.permite(VARIEDADES[v].mejora)).map((v) => {
+          const f = VARIEDADES[v], tiene = !f.mejora || m.mejoras.has(f.mejora), costo = (lote ? COSTO[lotes.find((t) => SIEMBRA[t] === v)!] : m.costoSiembra(campo!, v)) - cultivo!.pagado;
+          const da = lote ? 60 * TPS / LOTE.ticksPorKilo * f.rinde * m.rinde() : daria(campo!, v, m);
+          const b = fila(this.grano(`mata-${v}-maduro` as TipoObjeto), f.nombre, `${decimal(da)} kg/min · el costal de cereza a ${numero(PRECIO[deVariedad('costalCereza', v) as TipoCostal])} · ${f.roya ? 'le da roya' : 'sin roya'}${PIDE[v] ? ` · ${PIDE[v]}` : ''}`, v === actual ? '✓' : !tiene ? 'Ver en Mejoras' : costo > 0 ? numero(costo) : costo ? `+${numero(-costo)}` : 'Gratis', v === actual, v === actual || !tiene ? -Infinity : costo,
+            () => { if (v === actual) return; if (tiene) this.sembrar(v); else this.abrirTienda(true, MEJORAS.find((x) => x.id === f.mejora)); });
+          b.classList.toggle('cerrada', !tiene);
+          return b;
+        });
+        const pie = crear('div', 'pie');
+        if (actual) {
+          if (!lote) { const r = crear('button', '', 'Reiniciar cultivo'); r.title = 'Matas nuevas y sin roya: vuelven a crecer desde cero'; r.onclick = () => { this.sembrar(actual); r.blur(); }; pie.append(r); }
+          const q = crear('button', '', `Arrancar${cultivo!.pagado ? ` · +${numero(cultivo!.pagado)}` : ''}`); q.onclick = () => { this.arrancar(); q.blur(); }; pie.append(q);
+        }
+        this.opcionesPieza.replaceChildren(crear('h3', '', actual ? 'Cambiar cultivo' : 'Escoge qué sembrar'), ...botones, pie);
+      }
+    }
+    for (const b of this.opcionesPieza.querySelectorAll<HTMLButtonElement>('[data-precio]')) b.disabled = Number(b.dataset.precio) > m.monedas;
+  }
+
+  /** Botones para mejorar la pieza abierta. */
+  /** Se mejoran de una vez todas las del mismo tipo que van en el mismo nivel. */
+  private enTodas = false;
+  /** Las bandas se mejoran por líneas, salvo que se pida una sola. */
+  private enLinea = true;
+  private mostrarMejoras(e: Entidad | null) {
+    // Donde no se mejora ninguna pieza, ni se menciona.
+    const pistas = e && this.mundo.topePiezas ? pistasDe(e.tipo) : [];
+    this.mejorasPieza.hidden = !pistas.length;
+    if (!e || !pistas.length) { this.mejorasDe = ''; return; }
+    const banda = esBanda(e), hermanas = this.mundo.hermanas(e).length, todas = (banda ? this.enLinea : this.enTodas) && hermanas > 1, van = (p: Pista) => this.mundo.suben(e, p, todas).length;
+    const cual = `${e.id} ${todas} ${hermanas > 1} ${pistas.map((p) => `${e.nivel[p] ?? 0}x${van(p)}`).join()}`;
+    if (cual !== this.mejorasDe) {
+      this.mejorasDe = cual;
+      const titulo = crear('div', 'cuantas');
+      titulo.append(crear('h3', '', 'Mejorar'));
+      if (hermanas > 1) for (const [si, dice] of [[false, e.tipo === 'garrucha' ? 'Este cable' : 'Esta'], [true, banda ? 'Toda la línea' : 'Las iguales']] as const) {
+        const b = crear('button', '', dice);
+        b.setAttribute('aria-pressed', String(todas === si));
+        b.onclick = () => { if (banda) this.enLinea = si; else this.enTodas = si; this.mostrarMejoras(e); b.blur(); };
+        titulo.append(b);
+      }
+      this.mejorasPieza.replaceChildren(titulo, ...pistas.map((p) => {
+        const { nombre: suele } = PISTAS[p], n = e.nivel[p] ?? 0, topada = this.mundo.piezaTopada(e, p), nombre = ETAPAS[e.tipo] ? `${ETAPAS[e.tipo]![n]}${n < 2 && !topada ? ` → ${ETAPAS[e.tipo]![n + 1]![e.tipo === 'tienda' ? 'toString' : 'toLowerCase']().replace('willys', 'Willys')}` : ''}` : suele, ve = (k: number) => (p === 'paso' ? `${mueve(e.tipo as TipoBanda | TipoBrazo, k)}/min` : verNivel(e.tipo, p, k)), uno = this.mundo.precioMejora(e, p), precio = uno === null ? null : this.mundo.suben(e, p, todas).reduce((a, o) => a + this.mundo.precioMejora(o, p)!, 0), b = crear('button');
+        b.append(crear('span', '', todas && uno !== null ? `${nombre} en ${van(p)}` : nombre), crear('strong', '', precio === null ? ve(n) : `${ve(n)} → ${ve(n + 1)}`), crear('span', 'precio', topada ? `Sigue ${NIVELES.find((x) => x.piezas > n)!.donde}` : precio === null ? 'Al máximo' : numero(precio)));
+        if (precio !== null) b.lastElementChild!.prepend(this.grano('moneda' as TipoObjeto));
+        b.dataset.precio = precio === null ? 'Infinity' : String(precio);
+        b.onclick = () => { this.mejorar(p, todas); b.blur(); };
+        return b;
+      }));
+    }
+    for (const b of this.mejorasPieza.querySelectorAll<HTMLButtonElement>('[data-precio]')) b.disabled = Number(b.dataset.precio) > this.mundo.monedas;
+  }
+
+  private get paraGirar() { return this.tactil ? 'Toca otra vez' : 'Doble clic'; }
+
+  /** Por qué no se puede comprar todavía, o null si se puede. */
+  private motivo(x: Mejora): string | null {
+    const m = this.mundo;
+    if (x.pide && !m.mejoras.has(x.pide)) return `${numero(x.precio)} monedas. Primero: ${MEJORAS.find((o) => o.id === x.pide)!.nombre}`;
+    return x.precio > m.monedas ? `${numero(x.precio)} monedas, te faltan ${numero(x.precio - m.monedas)}${this.enCuanto(x.precio - m.monedas)}` : null;
+  }
+
+  /** Cuánto se demora en entrar esa plata al ritmo de ahora. */
+  private enCuanto(faltan: number) {
+    const n = this.mundo.demora(faltan);
+    return n === null || n > 120 ? '' : n < 1 ? ' (menos de 1 min)' : ` (unos ${Math.round(n)} min)`;
+  }
+
+  private revisarPrecios() {
+    const m = this.mundo;
+    // Lo que falta comprar para llegar a la que se está mirando.
+    const camino = new Set<IdMejora>();
+    for (let x = this.ofrecida; x && !m.mejoras.has(x.id); x = MEJORAS.find((o) => o.id === x!.pide)) camino.add(x.id);
+    for (const x of MEJORAS) {
+      if (!this.nodos.has(x.id)) continue;
+      const tiene = m.mejoras.has(x.id), abierta = !x.pide || m.mejoras.has(x.pide), b = this.nodos.get(x.id)!;
+      const estado = tiene ? 'tiene' : !abierta ? 'lejos' : x.precio <= m.monedas ? 'alcanza' : 'falta';
+      if (b.dataset.estado !== estado) { b.dataset.estado = estado; b.lastElementChild!.textContent = tiene ? '✓' : numero(x.precio); b.setAttribute('aria-label', `${x.nombre}, ${tiene ? 'ya la tienes' : `${numero(x.precio)} monedas`}`); this.ramas.get(x.id)!.setAttribute('class', tiene ? 'tiene' : abierta ? 'abierta' : ''); }
+      b.setAttribute('aria-pressed', String(x === this.ofrecida));
+      b.classList.toggle('camino', camino.has(x.id)); const rama = this.ramas.get(x.id)!;
+      if (rama.classList.contains('camino') !== camino.has(x.id)) { rama.classList.toggle('camino', camino.has(x.id)); if (camino.has(x.id)) rama.parentNode!.append(rama); } // Encima de las demás.
+    }
+    const x = this.ofrecida, b = this.detalle.querySelector('button');
+    if (!x || !b) return;
+    const tiene = m.mejoras.has(x.id), no = tiene ? 'Ya la tienes' : this.motivo(x), texto = no ?? `Desbloquear por ${numero(x.precio)}`;
+    b.disabled = no !== null;
+    if (b.textContent !== texto) b.textContent = texto;
+  }
+
+  private verVariedad(v: Variedad) {
+    this.variedad = v;
+    for (const [k, b] of this.variedades) b.setAttribute('aria-pressed', String(k === v));
+    for (const [f, b] of this.opciones) {
+      const todo = f && deTodo(f);
+      // Pulpa, abono y cisco no tienen variedad: se ven siempre.
+      b.hidden = !!f && (todo ? this.filaVariedades.hidden || todo !== v : !this.productos.has(f as TipoObjeto) || ![null, v].includes(VARIEDAD_DE[f as TipoObjeto]));
+    }
+  }
+
+  private readonly botonCifras = crear('button', 'cifras');
+  private decirCifras() { const t = this.info.classList.contains('completa') ? 'Ver menos' : 'Ver las cifras'; if (this.botonCifras.textContent !== t) this.botonCifras.textContent = t; }
+  /** Lo que ocupa la ficha abierta, para que no tape la pieza. */
+  marcoInfo() { return this.info.hidden ? null : this.info.getBoundingClientRect(); }
+
+  private abrirAvisos(si: boolean) { this.mayordomo.classList.toggle('abierto', si); this.botonAvisos.setAttribute('aria-expanded', String(si)); }
+  /** Una vez por segundo reúne lo que frena la finca. */
+  private revisarAvisos() {
+    const ahora = performance.now();
+    if (ahora - this.revisado < 1000) return;
+    this.revisado = ahora;
+    const lista = this.avisos.revisar(), cual = JSON.stringify(lista);
+    if (cual === this.avisosDe) return;
+    this.avisosDe = cual;
+    this.mayordomo.hidden = !lista.length;
+    if (!lista.length) this.abrirAvisos(false);
+    this.botonAvisos.innerHTML = `${trazos('M12 4L2.5 20h19zM12 10v4M12 17v.5', 2.4)}<b>${lista.length}</b><span>${lista.length === 1 ? 'cosa frena' : 'cosas frenan'} la finca</span>`;
+    this.botonAvisos.setAttribute('aria-label', `${lista.length} ${lista.length === 1 ? 'cosa frena' : 'cosas frenan'} la finca`);
+    this.listaAvisos.replaceChildren(...lista.map((a) => {
+      const b = crear('button', '', a.texto); // Los nombres de los campos son fijos.
+      b.onclick = () => { b.blur(); if (CELULAR.matches) this.abrirAvisos(false); this.accionesFinca.irA(a.x + a.lado / 2, a.y + a.alto / 2); this.accionesFinca.senalar(a); };
+      return b;
+    }));
+  }
+
+  /** Resalta en el menú la pieza del paso actual, y hace brillar el campo que se siembra primero. */
+  /** Lo que dice la meta cuando lo suyo ya está puesto y solo falta que llegue café. */
+  private mientras = '';
+  /** Lo que sigue en la primera línea y dónde va. */
+  iman: Sugerencia | null = null;
+  private traido = '';
+  /** Si lo que toca hacer queda fuera de la vista, el mapa va hasta allá una sola vez: después manda quien juega. */
+  private traerA(x: number, y: number, w: number, h: number) {
+    const k = `${x},${y},${w}`, c = this.camara;
+    if (k === this.traido) return;
+    this.traido = k;
+    const a = c.aMundo(c.margenIzquierda, c.margenArriba), b = c.aMundo(c.ancho - c.margenDerecha, c.alto - c.margenAbajo);
+    const falta = (desde: number, largo: number, p: number, q: number) => (largo + 1 > q - p ? desde + largo / 2 - (p + q) / 2 : Math.min(0, desde - 0.5 - p) + Math.max(0, desde + largo + 0.5 - q));
+    const dx = falta(x, w, a.x, b.x), dy = falta(y, h, a.y, b.y), t0 = performance.now();
+    let hecho = 0;
+    if (dx || dy) requestAnimationFrame(function va(t) { const u = Math.max(0, Math.min(1, (t - t0) / 450)), n = u * u * (3 - 2 * u); c.mover(dx * (n - hecho), dy * (n - hecho)); hecho = n; if (u < 1) requestAnimationFrame(va); });
+  }
+  private guiarPaso(paso: Meta | undefined) {
+    // En la primera finca se dice también dónde va cada pieza de la primera línea, y no se espera a que madure el café para seguir.
+    const m = this.mundo, va = paso?.piezas?.find((t) => t !== 'brazo' && t !== 'ensacadora'), enLinea = !!paso?.meta && !!va && ['despulpadora', 'tanque', 'lavadora', 'muelle'].includes(va) && !m.vendido.costalHumedo;
+    const sigue = !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
+    const { nombre } = EDIFICIOS[sigue?.tipo ?? 'recibo'];
+    this.mientras = !this.primeros.length || !enLinea || loQueSigue(m, va!) ? '' : !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? '¡Bien! Ahora pon un brazo donde brilla, para que pase el café' : `¡Bien! Mientras llega el café, pon ${nombre === 'Despacho' ? 'el Despacho' : `lo que sigue: ${nombre.toLowerCase()}`}, donde brilla`;
+    this.iman = sigue;
+    if (sigue?.sitio && !this.enCartel) this.traerA(sigue.sitio.x, sigue.sitio.y, sigue.sitio.lado, sigue.sitio.lado);
+    else if (this.primeros.length && paso?.campos && this.primero && !this.enCartel) this.traerA(this.primero.x, this.primero.y, this.primero.w, this.primero.h);
+    if (sigue?.sitio && !this.enCartel && performance.now() - this.brillo > 1400) { this.brillo = performance.now(); this.accionesFinca.senalar({ ...sigue.sitio, alto: sigue.sitio.lado }); }
+    const falta = sigue?.tipo ?? paso?.piezas?.find((t, i, l) => (!paso.meta && i === l.length - 1) || ![...this.mundo.entidades.values()].some((e) => e.tipo === t));
+    for (const [h, b] of this.botones) b.classList.toggle('sugerida', h === falta);
+    for (const [g, b] of this.pestanas) b.classList.toggle('sugerida', !!falta && EDIFICIOS[falta].grupo === g && g !== this.grupo);
+    const ahora = performance.now(), c = this.primero;
+    if (paso?.campos && c && !c.variedad && !this.enCartel && ahora - this.brillo > 1400) { this.brillo = ahora; this.accionesFinca.senalar({ x: c.x, y: c.y, lado: c.w, alto: c.h }); }
+    const casa = paso?.meta?.casa && this.mundo.mapa.adornos.find((a) => a.tipo === 'casa');
+    if (casa && !this.enCartel && !this.casa.abierta && ahora - this.brillo > 1400) { this.brillo = ahora; this.accionesFinca.senalar({ x: casa.x, y: casa.y, lado: casa.w, alto: casa.h }); }
+  }
+
+  /** Completa la fila con puestos vacíos, para que el menú se vea igual en todas las pestañas. */
+  private llenarHuecos() {
+    const p = this.piezas, puestas = [...p.querySelectorAll<HTMLElement>('button:not([hidden])')], ancho = puestas[0]?.offsetWidth;
+    if (!ancho) return;
+    const paso = ancho + (parseFloat(getComputedStyle(p).columnGap) || 0), faltan = Math.max(0, Math.floor((p.clientWidth + paso - ancho + 1) / paso) - puestas.length);
+    if (this.huecos.length === faltan) return;
+    for (const h of this.huecos) h.remove();
+    this.huecos = Array.from({ length: faltan }, () => crear('div', 'hueco'));
+    p.append(...this.huecos);
+  }
+
+  /** Difumina el lado por el que la fila de piezas sigue. */
+  private verSiHayMas() {
+    const p = this.piezas, falta = p.scrollWidth - p.clientWidth - p.scrollLeft;
+    p.classList.toggle('mas-izquierda', p.scrollLeft > 4);
+    p.classList.toggle('mas-derecha', falta > 4);
+  }
+
+  /** Las piezas con dirección se dibujan mirando a la derecha y se giran con la dirección actual. */
+  private iconoConRumbo(atlas: Atlas, tipo: Dirigible) {
+    const icono = crear('canvas'), g = icono.getContext('2d')!;
+    icono.width = icono.height = 96;
+    const flecha = atlas.icono('flecha', 64), f = flecha.getContext('2d')!;
+    f.globalCompositeOperation = 'multiply'; f.fillStyle = '#ffc83d'; f.fillRect(0, 0, 64, 64);
+    f.globalCompositeOperation = 'destination-in'; f.drawImage(atlas.icono('flecha', 64), 0, 0);
+    if (tipo === 'subterraneo') {
+      // Las dos bocas, con el tramo enterrado en medio.
+      g.fillStyle = 'rgba(51,36,26,.28)'; for (const x of [38, 49]) g.fillRect(x, 40, 6, 16);
+      g.save(); g.beginPath(); g.rect(0, 0, 36, 96); g.rect(60, 0, 36, 96); g.clip();
+      for (const [boca, x] of [['tapa-entra', -20], ['tapa-sale', 60]] as const) { g.drawImage(atlas.icono('banda-recta-6', 56), x, 20); g.drawImage(atlas.icono(boca, 56), x, 20); }
+      g.restore();
+      g.drawImage(flecha, 0, 0, 64, 64, 26, 26, 44, 44);
+    } else if (tipo === 'garrucha') {
+      // Dos torres, el cable y la canasta que va colgando.
+      for (const [boca, x] of [['entra', -4], ['sale', 52]] as const) g.drawImage(atlas.icono(`tapa-garrucha-${boca}`, 48), x, 38);
+      g.strokeStyle = '#25211f'; g.lineWidth = 4; g.beginPath(); g.moveTo(22, 46); g.lineTo(72, 46); g.stroke();
+      g.drawImage(atlas.icono('canasta', 40), 27, 42); g.drawImage(flecha, 0, 0, 64, 64, 28, 4, 40, 40);
+    } else if (tipo === 'puente') {
+      g.fillStyle = '#4a94a0'; g.beginPath(); g.roundRect(0, 26, 96, 44, 6); g.fill();
+      g.drawImage(atlas.icono('banda-recta-6', 76), 10, 10); g.drawImage(atlas.icono('tapa-puente', 76), 10, 10); g.drawImage(flecha, 16, 16);
+    } else if (tipo === 'divisor' || tipo === 'filtro') {
+      g.drawImage(atlas.icono(`tapa-${tipo}`), 0, 0);
+      if (tipo === 'filtro') g.drawImage(atlas.icono('cereza', 44), 26, 25);
+    } else if (tipo === 'banda') {
+      g.drawImage(atlas.icono(`${tipo}-recta-6`), 0, 0);
+      g.drawImage(flecha, 16, 16);
+    } else {
+      // Como en la finca: la pinza está donde toma y la flecha, donde suelta.
+      g.drawImage(atlas.icono(`${tipo}-base`, esLargo(tipo) ? 50 : 64), esLargo(tipo) ? 28 : 14, esLargo(tipo) ? 19 : 12);
+      g.save(); g.translate(esLargo(tipo) ? 53 : 46, 44); g.rotate(Math.PI);
+      if (esLargo(tipo)) g.drawImage(atlas.icono(`${tipo}-brazo`, 58), -5, -28); else g.drawImage(atlas.icono(`${tipo}-brazo`, 58), -8, -28);
+      g.restore();
+      if (esGancho(tipo)) { const l = esLargo(tipo), k = l ? 50 : 64; g.drawImage(atlas.icono('aro-gancho', k), l ? 28 : 14, l ? 19 : 12); g.drawImage(atlas.icono('cereza', l ? 22 : 28), l ? 42 : 32, l ? 33 : 30); }
+      g.drawImage(flecha, 0, 0, 64, 64, 46, 17, 54, 54);
+    }
+    this.rumbos.set(tipo, { icono, dir: 0, angulo: 0 });
+    return icono;
+  }
+
+  /** `adivina`: el brazo se acomodará según lo que tenga al lado. */
+  mostrarDir(dirs: Record<Dirigible, Dir>, adivina: Herramienta) {
+    for (const [tipo, dir] of Object.entries(dirs) as [Dirigible, Dir][]) {
+      const r = this.rumbos.get(tipo);
+      if (!r || r.dir === dir) continue; // Las de otras fincas no están en el menú.
+      const paso = (dir - r.dir + 4) % 4;
+      r.angulo += (paso === 3 ? -1 : paso) * 90;
+      r.dir = dir;
+      r.icono.style.transform = `rotate(${r.angulo}deg)`;
+      if (this.botones.get(tipo)!.getAttribute('aria-pressed') !== 'true') continue;
+      this.escogio = true;
+      if (!adivina) this.avisoDesde = performance.now();
+    }
+    if (adivina === this.adivina) return;
+    this.adivina = adivina;
+    for (const t of ['brazo', 'largo', 'gancho', 'ganchoLargo'] as const) if (this.nombres.has(t)) this.nombres.get(t)!.textContent = (EDIFICIOS[t].corto ?? EDIFICIOS[t].nombre) + (adivina === t ? ' · auto' : '');
+  }
+
+  sobreBarra(px: number, py: number) {
+    const r = this.barra.getBoundingClientRect();
+    return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+  }
+
+  private enPlano = false;
+  /** Lo que se tiene en la mano, si se copió con mejoras. */
+  copiado = '';
+  private explica = '';
+  private readonly utiles = new Map<Util, HTMLButtonElement>();
+  /** Cuántos borradores hay, en la pestaña, y lo que cuestan, sobre «Comprar todo». */
+  private readonly cuentaPlanos = crear('i', 'cuenta');
+  private readonly costoPlanos = crear('span', 'costo', '<b></b>');
+
+  /** Usa una herramienta por su número, si la pestaña abierta es Planos. */
+  usarUtil(n: number): boolean {
+    if (this.grupo !== 'planos') return false;
+    const b = this.utiles.get(UTILES[n - 1]?.id ?? 'todo');
+    if (b && UTILES[n - 1]) b.click();
+    return true;
+  }
+
+  marcarPlano(si: boolean) {
+    this.enPlano = si;
+    this.utiles.get('dibujar')!.setAttribute('aria-pressed', String(si));
+    document.body.classList.toggle('en-plano', si);
+    this.revisarPlano();
+  }
+
+  /** Pone al día la pestaña Planos con lo que está por comprar. */
+  private revisarPlano() {
+    const { planos: p, monedas } = this.mundo, n = p.lista.length, costo = Math.max(0, p.costo()), alcanza = costo <= monedas;
+    const poner = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
+    this.cuentaPlanos.hidden = this.costoPlanos.hidden = !n;
+    poner(this.cuentaPlanos, String(n)); this.cuentaPlanos.classList.toggle('alcanza', alcanza);
+    poner(this.costoPlanos.querySelector('b')!, numero(costo)); this.costoPlanos.classList.toggle('caro', !alcanza);
+    for (const id of ['todo', 'comprar', 'borrar'] as const) this.utiles.get(id)!.setAttribute('aria-disabled', String(!n));
+    this.utiles.get('todo')!.title = n ? `${n} ${n === 1 ? 'pieza' : 'piezas'} por ${numero(costo)} monedas${alcanza ? '' : `, te faltan ${numero(costo - monedas)}${this.enCuanto(costo - monedas)}`} (Enter)` : 'Compra de una vez todos los borradores que alcancen (Enter)';
+    this.utiles.get('solo')!.setAttribute('aria-pressed', String(p.activo));
+  }
+
+  marcarGesto(g: Gesto | null) {
+    for (const k of ['comprar', 'copiar', 'mover', 'cortar'] as const) this.utiles.get(k)!.setAttribute('aria-pressed', String(k === g));
+    if (!g) return;
+    if (this.grupo !== 'planos') this.verGrupo('planos');
+    this.acciones.hidden = false; this.avisoDesde = performance.now();
+  }
+  private readonly botonMover = crear('button', 'copiar', `${trazos('M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', 2.2)}<span>Reubicar</span>`);
+  private readonly botonGirar = crear('button', 'copiar', `${trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5', 2.4)}<span>Girar</span>`);
+  private readonly botonVaciar = crear('button', 'copiar', `${trazos('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', 2.2)}<span>Vaciar</span>`);
+  private readonly botonVaciarLinea = crear('button', 'copiar', 'Vaciar toda la línea');
+  private readonly botonCopiar = crear('button', 'copiar', `${trazos('M9 9h11v11H9zM5 15H4V4h11v1')}<span>Copiar</span>`);
+
+  siguienteGrupo() {
+    const g = Object.keys(PESTANAS) as Pestana[];
+    this.verGrupo(g[(g.indexOf(this.grupo) + 1) % g.length]!);
+  }
+
+  porTecla(tecla: string): TipoEdificio | null {
+    const lista = (Object.keys(EDIFICIOS) as TipoEdificio[]).filter((t) => EDIFICIOS[t].grupo === this.grupo && this.mundo.existe(t) && this.enMenu(t));
+    return /^[1-9]$/.test(tecla) ? lista[Number(tecla) - 1] ?? null : null;
+  }
+
+  usarTacto(si: boolean) {
+    this.tactil = si;
+    document.body.classList.toggle('tactil', si);
+  }
+
+  marcarHerramienta(h: Herramienta) {
+    this.copiado = '';
+    this.acciones.hidden = !h;
+    this.avisoDesde = performance.now();
+    this.escogio = false;
+    this.urgente = null;
+    document.body.classList.toggle('construyendo', !!h);
+    if (h && h !== 'demoler' && EDIFICIOS[h].grupo !== this.grupo) this.verGrupo(EDIFICIOS[h].grupo);
+    for (const [k, b] of this.botones) b.setAttribute('aria-pressed', String(k === h));
+    if (h) this.botones.get(h)!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** Última velocidad distinta de pausa. */
+  private vigente = 1;
+
+  marcarVelocidad(v: number) {
+    if (v) this.vigente = v;
+    for (const [k, b] of this.velocidades) {
+      b.setAttribute('aria-pressed', String(k === v));
+      b.classList.toggle('vigente', k === this.vigente);
+    }
+  }
+
+  avisar(h: Herramienta, error: string | null, sugerencia: string | null) {
+    const ahora = performance.now();
+    if (this.urgente && ahora > this.urgente.hasta) { this.urgente = null; this.avisoDesde = 0; }
+    const urgente = error ?? this.urgente?.texto;
+    if (this.explica && !urgente) sugerencia = this.explica;
+    if (!h && !urgente && !sugerencia) { this.aviso.hidden = true; return; }
+    this.aviso.classList.toggle('error', !!error || (!!this.urgente && !this.urgente.bueno));
+    const texto = (this.urgente && !this.urgente.bueno ? urgente : null) ?? sugerencia ?? urgente ?? this.ayudaDe(h);
+    if (this.aviso.textContent !== texto) { this.aviso.textContent = texto; if (this.avisoDesde) this.avisoDesde = ahora; }
+    this.aviso.hidden = this.tactil && !urgente && ahora - this.avisoDesde > TIEMPO_AYUDA;
+  }
+
+  /** Aviso corto que se quita solo. */
+  destello(texto: string, bueno = false, dura = TIEMPO_DESTELLO) { this.urgente = { texto, hasta: performance.now() + dura, bueno }; }
+
+  /** El costal en que se vende un producto, en la variedad que más se está sacando. */
+  private costalDe(t: TipoBase): TipoCostal | null {
+    const { producido } = this.mundo, empacado = esCostal(t);
+    // Con el tostado ya en bolsa, el precio va en la fila de la bolsa y no en la del café suelto.
+    if (!empacado && [...RECETAS.empacadora, ...RECETAS.dosificadora].some((r) => r.entra[t] && this.mundo.totalDe(producido, Object.keys(r.sale)[0] as TipoBase))) return null;
+    const base = empacado ? t : EMPAQUE[t];
+    if (!base) return null;
+    const v = (Object.keys(VARIEDADES) as Variedad[]).reduce((a, b) => ((producido[deVariedad(t, b)] ?? 0) > (producido[deVariedad(t, a)] ?? 0) ? b : a));
+    return deVariedad(base, v) as TipoCostal;
+  }
+  /** Lo que paga hoy por él el mejor de los despachos; sin despacho, la Federación. */
+  private decirPaga(t: TipoBase, en: HTMLElement): number {
+    const c = this.costalDe(t), m = this.mundo;
+    // El mejor de los compradores que ya atiendes, con su nombre.
+    const mio = c && (m.muelles.size ? [...m.muelles].map((d) => ({ quien: d.comprador, p: m.precioDeVenta(d.comprador, c) * valorDe(d, 'trato') })) : [{ quien: 'federacion' as IdComprador, p: m.precioDeVenta('federacion', c) }]).reduce((a, b) => (b.p > a.p ? b : a));
+    const p = Math.round((mio ? mio.p : 0) * (1 + m.mejorEmpaque())), otro = c && !p && this.mejorPara(c), por = p ? mio!.quien : '';
+    const cual = `${p}${por}${otro ?? ''}`;
+    if (en.dataset.cual !== cual) {
+      en.dataset.cual = cual; en.classList.toggle('no', !p);
+      en.innerHTML = p ? `${numero(p)}${trazos(ICONO_COMPRADOR[mio!.quien], 2)}` : '–';
+      en.title = p ? `Lo compra: ${COMPRADORES[mio!.quien].nombre}` : otro ? `Tu comprador no lo recibe; ${COMPRADORES[otro].nombre} sí` : c ? 'Nadie lo compra' : 'No se vende así: sigue procesándolo';
+    }
+    return p;
+  }
+  /** Lo que se puede vender hoy, lo mejor pago primero. */
+  private vendibles() {
+    const m = this.mundo, tope = (t: TipoCostal) => Math.max(0, ...this.atienden().map((c) => m.precioDeVenta(c, t)));
+    return (Object.keys(PRECIO) as TipoCostal[]).filter((t) => t === 'costalCereza' || m.producido[t]).sort((a, b) => tope(b) - tope(a)).slice(0, 8);
+  }
+  private atienden() { return (Object.keys(COMPRADORES) as IdComprador[]).filter((c) => this.mundo.compra(c)); }
+  /** Una columna por comprador y una fila por producto: se compara de un vistazo y se escoge tocando la columna. */
+  private tablaPrecios(puesto: IdComprador): HTMLElement[] {
+    const m = this.mundo, fama = m.fama(), quienes = this.atienden(), tabla = crear('div', 'precios'), pie = crear('p', 'dice');
+    const cerrado = (c: IdComprador) => fama < COMPRADORES[c].pide, cuenta = (c: IdComprador) => (cerrado(c) ? `${COMPRADORES[c].nombre}: te compra cuando vendas ${COMPRADORES[c].pide} costales de café verde. Llevas ${fama}.` : COMPRADORES[c].dice);
+    const suelto = () => { pie.textContent = cuenta(puesto); };
+    const decir = (e: HTMLElement, texto: string) => { e.title = texto; e.onpointerenter = () => { pie.textContent = texto; }; e.onpointerleave = (o) => { if (o.pointerType === 'mouse') suelto(); }; };
+    tabla.style.setProperty('--columnas', String(quienes.length));
+    tabla.append(crear('span'), ...quienes.map((c) => {
+      const b = crear('button', cerrado(c) ? 'cerrado' : '', trazos(ICONO_COMPRADOR[c], 2));
+      b.append(crear('span', '', cerrado(c) ? `${fama} de ${COMPRADORES[c].pide}` : CORTO_COMPRADOR[c]));
+      b.setAttribute('aria-label', `Venderle a ${COMPRADORES[c].nombre}`); b.setAttribute('aria-pressed', String(c === puesto)); b.setAttribute('aria-disabled', String(cerrado(c)));
+      decir(b, cuenta(c)); b.onclick = () => { if (cerrado(c)) pie.textContent = cuenta(c); else this.venderA(c); b.blur(); };
+      return b;
+    }));
+    for (const t of this.vendibles()) {
+      const van = quienes.map((c) => m.precioDeVenta(c, t)), mejor = Math.max(...quienes.map((c, i) => (cerrado(c) ? 0 : van[i]!)));
+      const de = Object.keys(RECETAS.ensacadora.find((r) => r.sale[t])?.entra ?? {})[0] as TipoObjeto | undefined, icono = crear('span', 'que');
+      icono.append(this.grano(de ?? t)); icono.setAttribute('role', 'img'); icono.setAttribute('aria-label', NOMBRE_OBJETO[t]);
+      const dice = `${NOMBRE_OBJETO[t]}, ${pesoDe(t)} kg. ${mejor ? `Lo paga mejor: ${quienes.filter((c, i) => !cerrado(c) && van[i] === mejor).map((c) => COMPRADORES[c].nombre).join(' y ')}.` : 'Por ahora nadie lo compra.'}`;
+      decir(icono, dice); icono.onclick = () => { pie.textContent = dice; };
+      tabla.append(icono, ...quienes.map((c, i) => {
+        const x = crear('span', `${c === puesto ? 'suya' : ''}${van[i] && van[i] === mejor && !cerrado(c) ? ' mejor' : ''}${cerrado(c) || !van[i] ? ' no' : ''}`, van[i] ? numero(van[i]!) : '–');
+        decir(x, dice); x.onclick = () => { if (cerrado(c)) pie.textContent = cuenta(c); else if (c !== puesto) this.venderA(c); };
+        return x;
+      }));
+    }
+    suelto();
+    return [crear('h3', '', 'A quién le vendes'), tabla, pie];
+  }
+  private mejorPara(c: TipoCostal) { return (Object.keys(COMPRADORES) as IdComprador[]).filter((x) => this.mundo.compra(x) && this.mundo.precioDeVenta(x, c)).sort((a, b) => this.mundo.precioDeVenta(b, c) - this.mundo.precioDeVenta(a, c))[0]; }
+  private cuentas!: HTMLElement;
+  private readonly compradores = crear('li', 'quien');
+  private readonly verTodo = crear('button', 'ver-todo');
+  private plegarCuentas() {
+    if (!this.cuentas.classList.contains('abierta')) return;
+    this.cuentas.classList.remove('abierta'); this.compradores.remove(); this.verTodo.setAttribute('aria-expanded', 'false');
+    // Al cerrar la lista, lo nuevo ya se vio.
+    for (const [t, c] of this.cifras) if (!c.fila.hidden) this.mundo.vistos.add(t);
+    this.actualizar();
+  }
+  /** Los que se ven con la lista cerrada, sin contar los nuevos: los fijados o, si no se ha fijado nada, la cereza y los tres que mejor se pagan de lo que está saliendo. */
+  private escogidos(): TipoBase[] {
+    const m = this.mundo, hay = [...this.cifras].filter(([, c]) => !c.fila.hidden);
+    if (m.fijados) return m.fijados.filter((t) => hay.some(([x]) => x === t));
+    const vale = (c: { precio: number; activo: number }) => (m.tick - c.activo < 3 * MINUTO ? 1e6 : 0) * +(c.precio > 0) + c.precio;
+    return ['cereza', ...hay.map(([t, c], i) => ({ t, v: vale(c) || i / 100 })).filter(({ t }) => t !== 'cereza').sort((a, b) => b.v - a.v).slice(0, 3).map(({ t }) => t)];
+  }
+  private fijar(t: TipoBase) {
+    const van = this.escogidos();
+    this.mundo.fijados = van.includes(t) ? van.filter((x) => x !== t) : [...van, t];
+    this.actualizar();
+  }
+  /** Debajo del producto, lo que ofrece cada comprador. Otro toque lo quita. */
+  private verCompradores(t: TipoBase, junto: HTMLElement) {
+    if (junto.nextSibling === this.compradores) return this.compradores.remove();
+    const c = this.costalDe(t), m = this.mundo;
+    const pagan = (Object.keys(COMPRADORES) as IdComprador[]).filter((x) => c && m.compra(x) && m.precioDeVenta(x, c)).sort((a, b) => m.precioDeVenta(b, c!) - m.precioDeVenta(a, c!));
+    const lleva = `<p>Llevas ${cantidad(t, m.totalDe(m.producido, t))}${esCostal(t) ? ` ${m.totalDe(m.producido, t) === 1 ? 'paca' : 'pacas'}, ${numero(m.totalDe(m.producido, t) * pesoDe(t))} kg` : ''} en total.</p>`;
+    this.compradores.innerHTML = lleva + (!c ? '<p>Así no se vende: sigue procesándolo.</p>' : `<p>Cada ${envaseDe(c)}, sin mejoras de despacho ni empaque:</p>${pagan.map((x, i) => `<span${i ? '' : ' class="mejor"'}>${COMPRADORES[x].nombre}<b>${numero(m.precioDeVenta(x, c))}</b></span>`).join('')}`);
+    this.compradores.onclick = (e) => { e.stopPropagation(); this.compradores.remove(); };
+    junto.after(this.compradores);
+  }
+
+  private ayudaDe(h: Herramienta) {
+    if (!h) return '';
+    if (this.copiado) return this.copiado;
+    if (h === 'demoler') return 'Toca o arrastra para quitar: te devuelve todo lo que costó';
+    if (h === 'subterraneo') return 'Arrastra de la entrada a la salida: cruza hasta 5 casillas';
+    if (h === 'garrucha') return `Arrastra de torre a torre: en diagonal arma la L, y si es largo pone torres. Torre ${COSTO.garrucha}, cable ${CABLE} por casilla`;
+    if (h === 'puente') return 'Arrastra de orilla a orilla. También sale solo al trazar una banda sobre el agua';
+    if (this.tactil && esTipoBrazo(h)) {
+      return this.adivina ? `Se acomoda solo. Toca ${EDIFICIOS[h].corto ?? EDIFICIOS[h].nombre} otra vez para girarlo.` : `Suelta hacia ${HACIA[this.rumbos.get(h)!.dir]}`;
+    }
+    if (this.tactil && h === 'banda') return this.escogio ? `Va hacia ${HACIA[this.rumbos.get(h)!.dir]}` : 'Arrastra para trazar. Tócala otra vez en el menú para girarla.';
+    return EDIFICIOS[h].traza ? `Arrastra para trazar. ${this.mundo.porRegalar(h) ? `Te quedan ${this.mundo.porRegalar(h)} gratis; después, ` : ''}${COSTO[h] === 1 ? '1 moneda' : `${COSTO[h]} monedas`} por casilla.` : EDIFICIOS[h].descripcion + (this.mundo.precioDe(h) ? ` Cuesta ${this.mundo.precioDe(h)}; al quitarla se devuelve.` : ' Esta es gratis.');
+  }
+
+  medir(texto: string) { this.rendimiento.textContent = texto; }
+
+  /** Va en cada cuadro: si se demora, el toque siguiente cae en un botón todavía apagado. */
+  marcarHistorial() {
+    const h = this.mundo.historial;
+    if (this.botonDeshacer.disabled === h.puedeDeshacer) this.botonDeshacer.disabled = !h.puedeDeshacer;
+    if (this.botonRehacer.disabled === h.puedeRehacer) this.botonRehacer.disabled = !h.puedeRehacer;
+  }
+
+  private readonly gano = crear('button', 'gano panel');
+  private hitos = -1;
+  private callar = 0;
+  /** Avisa el orgullo que se acaba de ganar. Al tocarlo se entra a la casa a gastarlo. */
+  private avisarOrgullo() {
+    // Con una ficha o el árbol abiertos taparía los botones: espera a que se cierren.
+    const ocupado = !this.tienda.hidden || (!this.info.hidden && this.info.classList.contains('fija'));
+    if (ocupado) { if (!this.gano.hidden) { this.gano.hidden = true; clearTimeout(this.callar); this.pendiente = true; } return; }
+    if (this.pendiente) { this.pendiente = false; this.mostrarGano(); }
+    const m = this.mundo, { hitos } = m.casa, antes = this.hitos;
+    if (antes === hitos.length) return;
+    this.hitos = hitos.length;
+    if (antes < 0) return; // Lo que ya se tenía al abrir no se anuncia.
+    const dice = m.logros.filter((h) => h.dice && hitos.indexOf(h.id) >= antes).at(-1)?.dice;
+    const suma = m.logros.reduce((a, h) => a + (hitos.indexOf(h.id) >= antes ? h.vale : 0), 0);
+    if (!suma || this.casa.abierta || (m.sinFondo && !dice)) return;
+    const gana = m.sinFondo ? 'El abuelo' : `+${suma} de orgullo para arreglar la casa`;
+    this.gano.classList.toggle('dice', !!dice);
+    this.gano.innerHTML = dice ? `${retrato('orgullo')}<span><strong>«${dice}»</strong><small>${gana}</small></span>` : `${ORGULLO}<span><strong>+${suma} de orgullo</strong><small>Arregla la casa por fuera</small></span>`;
+    this.mostrarGano();
+  }
+  private pendiente = false;
+  private mostrarGano() { this.gano.hidden = false; clearTimeout(this.callar); this.callar = window.setTimeout(() => { this.gano.hidden = true; }, this.gano.classList.contains('dice') ? 9000 : 6000); }
+
+  actualizar() {
+    this.casa.actualizar();
+    this.avisarOrgullo();
+    this.revisarMejoras();
+    this.revisarCostos();
+    if (this.lugar.dataset.nombre !== this.mundo.nombre) { this.lugar.dataset.nombre = this.mundo.nombre; this.lugar.textContent = `${this.mundo.nombre} · ${REGIONES[this.mundo.mapa.region].nombre}`; }
+    let avanzado: TipoBase = 'baba';
+    for (const [t, c] of this.cifras) {
+      const total = this.mundo.totalDe(this.mundo.producido, t);
+      if (total && t !== 'cereza' && t !== 'abono' && t !== 'abonoPremium') avanzado = t;
+      c.fila.hidden = !total && t !== 'cereza';
+      if (c.fila.hidden) continue;
+      const van = this.mundo.porMinuto(t) * pesoDe(t), dice = `${numero(van)} kg`;
+      if (c.ritmo.textContent !== dice) c.ritmo.textContent = dice;
+      if (van) c.activo = this.mundo.tick;
+      c.fila.classList.toggle('quieta', !van);
+      c.precio = this.decirPaga(t, c.paga);
+      // Lo nuevo se queda a la vista hasta que se abra la lista, o tres minutos.
+      if (this.mundo.vistos.has(t)) c.desde = -1; else if (c.desde < 0) c.desde = this.mundo.tick; else if (this.mundo.tick - c.desde > 3 * MINUTO) this.mundo.vistos.add(t);
+    }
+    const cortos = this.escogidos(), nuevos = [...this.cifras].filter(([t, c]) => !c.fila.hidden && !this.mundo.vistos.has(t)).sort(([, a], [, b]) => b.desde - a.desde).map(([t]) => t), aLaVista = nuevos.slice(0, 2);
+    // En el celular solo caben la cereza y el producto más avanzado, o los tres primeros que se fijen.
+    const enCelular = this.mundo.fijados ? cortos.slice(0, 3) : ['cereza', avanzado];
+    let hay = 0;
+    for (const [t, c] of this.cifras) {
+      const fijo = cortos.includes(t), nuevo = nuevos.includes(t);
+      hay += +!c.fila.hidden;
+      c.fila.classList.toggle('corta', fijo || aLaVista.includes(t)); c.fila.classList.toggle('clave', enCelular.includes(t) || nuevos[0] === t); c.fila.classList.toggle('nuevo', nuevo);
+      c.nuevo.hidden = !nuevo;
+      if (c.pin.getAttribute('aria-pressed') !== String(fijo)) { c.pin.setAttribute('aria-pressed', String(fijo)); c.pin.title = fijo ? 'Quitar de la lista corta' : 'Dejar siempre a la vista'; c.pin.setAttribute('aria-label', `${fijo ? 'Soltar' : 'Fijar'} ${NOMBRE_OBJETO[t]}`); }
+    }
+    const todo = `Ver todo (${hay})`;
+    if (this.verTodo.textContent !== todo) this.verTodo.textContent = todo;
+    this.verTodo.hidden = hay < 2;
+    this.pasos.forEach((m, i) => { if (!this.logradas[i] && m.lista(this.mundo)) this.logradas[i] = true; });
+    const actual = this.logradas.indexOf(false);
+    this.guiarPaso(this.pasos[actual]);
+    this.revisarAvisos();
+    this.metas.forEach((li, i) => { li.className = this.logradas[i] ? 'lista' : i === actual ? 'actual' : i > actual && i < actual + 3 ? 'proxima' : ''; });
+    this.pasos.forEach(({ texto, meta }, i) => {
+      if (!meta) return;
+      const t = `${i === actual && this.mientras ? this.mientras : texto} (${Math.min(meta.total, meta.lleva(this.mundo))} de ${meta.total})`, s = this.metas[i]!.firstElementChild!;
+      if (s.textContent !== t) s.textContent = t;
+    });
+    if (this.mundo.nivel) {
+      // En la historia el panel se queda: desde ahí se sigue a la otra finca.
+      this.fin.hidden = this.seguir.hidden = actual !== -1;
+      if (actual < 0) { const v = NIVELES.find(enVenta), t = v ? `Comprar la finca ${deDonde(v)}` : 'Ver las otras fincas'; if (this.seguir.textContent !== t) this.seguir.textContent = t; }
+      if (actual < 0 && !this.completo) { this.completo = true; this.fin.textContent = '¡Finca completada!'; if (this.accionesFinca.completar()) this.opinar(() => this.celebrar()); }
+      const paso = actual < 0 ? 'Finca completada' : `Meta ${actual + 1} de ${this.pasos.length}`;
+      if (this.paso.textContent !== paso) this.paso.textContent = paso;
+      return;
+    }
+    this.fin.hidden = actual !== -1;
+    // Al terminar los pasos el panel felicita un momento y deja libre la finca.
+    if (actual < 0) this.finDesde ??= performance.now();
+    this.panelMetas.hidden = this.finDesde !== null && performance.now() - this.finDesde > 15_000;
+    const paso = actual < 0 ? 'Pasos listos' : `Paso ${actual + 1} de ${this.pasos.length}`;
+    if (this.paso.textContent !== paso) this.paso.textContent = paso;
+  }
+
+  /** Lo que puede llevar un gancho o un filtro según lo que tiene atrás; vacío si no se sabe. */
+  private pasan(e: Entidad): (TipoObjeto | null)[] {
+    if (e.tipo !== 'gancho' && e.tipo !== 'ganchoLargo' && e.tipo !== 'filtro') return [];
+    const m = this.mundo, van = new Set<TipoObjeto>(), { origen, destino } = esBrazo(e) ? puntas(m, e) : { origen: e, destino: null };
+    const de = (x: Entidad | Campo | null) => {
+      if (!x || x.tipo === 'campo') return;
+      if (esBanda(x)) for (const b of m.linea(x)) for (const o of b.objetos) van.add(o.tipo);
+      else if (x.tipo === 'bodega') { const g = m.guarda(x); if (g) van.add(g); }
+      else if (x.tipo === 'recibo' || x.tipo === 'tienda' || esMaquina(x)) {
+        for (const [t, n] of Object.entries(x.salida) as [TipoObjeto, number][]) if (n) van.add(t);
+        if (esMaquina(x) && !esEmpaque(x.tipo)) for (const t of Object.keys(x.receta.sale) as TipoObjeto[]) van.add(t);
+      }
+    };
+    de(origen);
+    // Sin café todavía, lo que recibe la máquina de adelante.
+    if (!van.size && destino && destino.tipo !== 'campo' && esMaquina(destino) && !esEmpaque(destino.tipo)) for (const r of RECETAS[destino.tipo]) if (m.sabe(r)) for (const t of Object.keys(r.entra) as TipoObjeto[]) if (this.productos.has(t)) van.add(t);
+    if (!van.size) return [];
+    const f = e.filtro as TipoObjeto | null; if (f) van.add(f);
+    return [null, ...[...van].slice(0, 7)];
+  }
+
+  /** Muestra el selector de producto si `fijo`: con el ratón, la ficha solo se alcanza cuando está quieta. */
+  private mostrarSelector(e: Entidad | null, fijo: boolean, campo: Campo | null) {
+    const conFiltro = fijo && (e?.tipo === 'gancho' || e?.tipo === 'ganchoLargo' || e?.tipo === 'filtro' || e?.tipo === 'bodega' || empaca(e)) ? e : null;
+    this.selector.hidden = !conFiltro;
+    this.giro.hidden = conFiltro?.tipo !== 'filtro';
+    if (conFiltro !== this.piezaAbierta) {
+      this.piezaAbierta = conFiltro;
+      const f = empaca(conFiltro) ? this.mundo.empacaDe(conFiltro) : conFiltro?.filtro;
+      if (f) this.verVariedad(deTodo(f) ?? VARIEDAD_DE[f as TipoObjeto] ?? this.variedad);
+      // Se arma al abrir la ficha, para que no se mueva bajo el dedo.
+      this.rapidos.replaceChildren(...(conFiltro ? this.pasan(conFiltro) : []).map((t) => {
+        const b = crear('button', '', t ? nombreFiltro(t).replace(/^./, (l) => l.toUpperCase()) : 'Todo');
+        if (t) b.prepend(this.grano(t));
+        b.dataset.de = t ?? ''; b.onclick = () => { this.accionesFinca.filtrar(t); b.blur(); };
+        return b;
+      }));
+      this.rapidos.hidden = this.verResto.hidden = !this.rapidos.childElementCount;
+      this.selector.classList.toggle('corto', !this.rapidos.hidden);
+    }
+    for (const b of this.rapidos.children as Iterable<HTMLElement>) b.setAttribute('aria-pressed', String(b.dataset.de === (conFiltro?.filtro ?? '')));
+    const cultivo = esLote(e) ? e : e ? null : campo, costo = campo && !e ? costoFumigar(campo) : ROYA.fumigar;
+    const enfermo = fijo && !!cultivo && cultivo.roya > ROYA.ticks * 0.05;
+    if (enfermo) this.botonFumigar.textContent = `Fumigar por ${costo} monedas`;
+    this.botonFumigar.hidden = !enfermo;
+    this.botonCopiar.hidden = !fijo || !e || esLote(e);
+    this.botonMover.hidden = this.botonCopiar.hidden || (!!e && vaEnPar(e.tipo));
+    const lleva = fijo && e && (esBanda(e) || esBrazo(e)) ? e : null;
+    const bodega = fijo && e?.tipo === 'bodega' ? e : null;
+    this.botonVaciar.hidden = !lleva && !bodega; this.botonVaciar.disabled = bodega ? !bodega.total && !bodega.filtro : !lleva || !this.mundo.lleva(lleva).length;
+    this.botonVaciarLinea.hidden = !lleva || !esBanda(lleva) || this.mundo.linea(lleva).length < 2;
+    // El filtro ya tiene su botón de girar en el selector.
+    this.botonGirar.hidden = this.botonCopiar.hidden || !(esBanda(e) || esBrazo(e)) || e.tipo === 'filtro';
+    const voltea = !!e && esBanda(e) && vaEnPar(e.tipo) && !!(e.par || e.otra) && !this.mundo.entregaPorLado(e), girarDice = voltea ? 'Invertir' : 'Girar', letrero = this.botonGirar.lastElementChild!;
+    if (letrero.textContent !== girarDice) { letrero.textContent = girarDice; this.botonGirar.title = voltea ? 'El café va en el otro sentido' : ''; }
+    this.botonFumigar.disabled = this.mundo.monedas < costo;
+    if (conFiltro) for (const [t, b] of this.opciones) {
+      b.setAttribute('aria-pressed', String(t === (conFiltro.filtro ?? null)));
+      if (!t) { const uno = bodega || empaca(conFiltro), dice = uno ? 'Lo que llegue' : 'Todo'; if (b.textContent !== dice) { b.textContent = dice; b.title = uno ? 'Lo primero que llegue' : 'Cualquier producto'; b.setAttribute('aria-label', b.title); } }
+      else b.classList.toggle('sobra', empaca(conFiltro) ? !(t in entradasDe(conFiltro.tipo)) : !!bodega && !!deTodo(t));
+    }
+  }
+
+  describir(x: number, y: number, fijo: boolean) {
+    const m = this.mundo.mapa;
+    let html = '';
+    const campo = this.mundo.campoEn(x, y);
+    this.mostrarSelector(m.dentro(x, y) ? this.mundo.en(x, y) : null, fijo, campo);
+    this.mostrarMejoras(fijo && m.dentro(x, y) ? this.mundo.en(x, y) : null);
+    this.mostrarOpciones(fijo && m.dentro(x, y) ? this.mundo.en(x, y) : null, fijo ? campo : null);
+    if (m.dentro(x, y)) {
+      const e = this.mundo.en(x, y);
+      const i = m.indice(x, y), f = franja(m.altura[i]!);
+      const inventario = (v: Partial<Record<TipoObjeto, number>>) => (Object.entries(v) as [TipoObjeto, number][]).filter(([, n]) => n > 0).map(([t, n]) => fila(NOMBRE_OBJETO[t], cantidad(t, n))).join('');
+      if (!e && campo) {
+        const n = areaDe(campo), v = campo.variedad && VARIEDADES[campo.variedad], roya = campo.roya / ROYA.ticks, crece = campo.edad / MATA.crece;
+        if (!v) html = `<h2>${campo.nombre}</h2><p>Zona de cultivo de ${campo.w}×${campo.h}: caben ${n} matas. ${f.nombre}.${fijo ? '' : ' Toca para sembrar.'}</p>`;
+        else {
+          const cerca = [...this.mundo.recibos].filter((r) => camposCerca(this.mundo, r).includes(campo)).reduce((a, r) => a + r.recolectores.length, 0), listas = maduras(campo);
+          const abono = campo.efecto > 0 ? (campo.mejora > LOTE.mejoraAbono ? ', con abono premium' : ', abonado') : '';
+          html = `<h2>${campo.nombre}</h2><p>${n} matas de ${v.nombre}${abono}. ${roya > 0.05 ? `Tiene roya: ${campo.efecto > 0 ? 'el abono la está curando.' : `${cura(campo.variedad!)}.`}` : crece < 1 ? 'Está creciendo.' : PIDE[campo.variedad!] && campo.efecto <= 0 && cerca ? `${PIDE[campo.variedad!]!.replace(/^./, (l) => l.toUpperCase())}.` : cerca ? '' : 'Nadie lo cosecha: ponle un Recibo y una casa cerca.'}</p><dl>${crece < 1 ? medidor('Crecimiento', crece * 100, 100, false, ' %') : medidor('Matas maduras', listas, n)}${medidor('Rendimiento', rindeCampo(campo, this.mundo), daria(campo, campo.variedad!, this.mundo) * LOTE.mejoraPremium, false, ' kg/min')}${fila('Vale en cereza', `${decimal(rindeCampo(campo, this.mundo) / 40 * PRECIO[deVariedad('costalCereza', campo.variedad!) as TipoCostal])} monedas/min`)}${fila('Cogido con este cultivo', `${numero(campo.cogido)} kg`)}${fila('Recolectores cerca', `${cerca} · pide ${Math.max(1, Math.ceil(rindeCampo(campo, this.mundo) / RECOLECTOR.rinde))}`)}${v.roya ? medidor('Roya', roya * 100, 100, true, ' %') : ''}${abonosDe(campo, campo.variedad!, abonoMaximo(campo), !!this.mundo.producido.abonoPremium)}</dl>`;
+        }
+      } else if (!e && m.zona[i]! > 100) html = `<h2>${NOMBRE_ADORNO[m.adornos[m.zona[i]! - 101]!.tipo]}</h2><p>${m.adornos[m.zona[i]! - 101]!.tipo === 'casa' ? 'Toca para entrar a la casa.' : m.adornos[m.zona[i]! - 101]!.tipo === 'pozo' ? 'Tanques y canales de lavado a 7 casillas o menos trabajan un 50 % más rápido.' : 'Parte de la finca.'}</p>`;
+      else if (!e) {
+        const suelo = m.suelo[i];
+        const nombre = m.arbol[i] ? ['', 'Árbol de sombra', 'Palma', 'Guadual', 'Eucalipto', 'Yarumo blanco', 'Frailejón'][m.arbol[i]!]! : suelo === Suelo.Agua ? AGUA[m.region] : suelo === Suelo.Barranco ? 'Barranco' : suelo === Suelo.Cana ? 'Cañaduzal' : suelo === Suelo.Camino ? 'Camino' : 'Potrero';
+        html = `<h2>${nombre}</h2><p>${suelo === Suelo.Agua ? 'Solo se cruza con un puente o por encima.' : suelo === Suelo.Camino ? 'La banda lo cruza a ras, y por su puente también pasa. Lo demás no va encima.' : suelo === Suelo.Barranco ? (this.mundo.permite('garrucha') ? 'Solo lo cruza la garrucha.' : 'Aquí no se construye.') : f.nombre}</p>`;
+      } else {
+        // El nivel es el que se ve en el dibujo. En el Valle todavía no se mejora nada, así que no se nombra.
+        const sube = this.mundo.topePiezas ? pistasDe(e.tipo) : [], nivel = !sube.length ? 0 : 1 + (e.tipo === 'recibo' ? nivelCara(e.tipo, e.nivel) : e.nivel[sube[0]!] ?? 0);
+        const nombre = `${EDIFICIOS[e.tipo].nombre}${nivel ? ` <small class="nivel">Nivel ${nivel}</small>` : ''}`;
+        if (esLote(e)) {
+          const v = VARIEDADES[SIEMBRA[e.tipo]], roya = e.roya / ROYA.ticks;
+          const abono = e.efecto > 0 ? (e.mejora > LOTE.mejoraAbono ? ', con abono premium' : ', abonado') : '';
+          html = `<h2>${nombre}</h2><p>${f.nombre}${abono}${[...this.mundo.recibos].some((r) => lotesCerca(this.mundo, r).includes(e)) ? '' : '. Nadie lo cosecha: ponle un Recibo cerca'}${roya > 0.05 ? `. Tiene roya: ${e.efecto > 0 ? 'el abono la está curando' : cura(SIEMBRA[e.tipo])}` : ''}</p><dl>${medidor('Cereza lista', e.kilos, LOTE.maximo, true, ' kg')}${fila('Produce', `${(60 * TPS / e.ticksPorKilo * vigor(e)).toFixed(1).replace('.', ',')} kg/min`)}${v.roya ? medidor('Roya', roya * 100, 100, true, ' %') : ''}${fila('Cogido con este cultivo', `${numero(e.cogido)} kg`)}${abonosDe(e, SIEMBRA[e.tipo], LOTE.abonoMaximo, !!this.mundo.producido.abonoPremium)}</dl>`;
+        }
+        else if (e.tipo === 'bodega') html = `<h2>${nombre}</h2><p>${(() => { const hay = this.mundo.guarda(e), f = e.filtro; return hay && f && hay !== f ? `Todavía tiene ${NOMBRE_OBJETO[hay].toLowerCase()}: cuando salga, o al vaciarla, guarda ${nombreFiltro(f)}.` : hay ? `Guarda solo ${NOMBRE_OBJETO[hay].toLowerCase()}.` : f ? `Vacía. Apartada para ${nombreFiltro(f)}.` : 'Vacía. Se queda con lo primero que llegue.'; })()}${fijo ? '' : ' Toca para escoger qué guarda.'}</p><dl class="siempre">${medidor('Ocupado', e.total, valorDe(e, 'cupo'), true, ' kg')}${inventario(e.contenido)}${fila('Entró en el último minuto', `${e.historial.reduce((a, b) => a + b, 0)} kg`)}</dl>`;
+        else if (e.tipo === 'tienda') {
+          const cuesta = e.pide ? pagoPedido(e, e.pide) : 0;
+          html = `<h2>${nombre}</h2><p>${e.viaje && e.trae ? `Vienen ${TIENDA.trae} kg de ${NOMBRE_OBJETO[e.trae].toLowerCase()} en ${Math.ceil(e.viaje / TPS)} s` : !e.pide ? 'Está cerrada' : (e.salida[e.pide] ?? 0) + TIENDA.trae > TIENDA.cupo ? 'Está surtida: pide más cuando se gaste' : 'No alcanza la plata para el pedido'}.${fijo ? '' : ' Toca para escoger qué traer.'}</p><dl class="siempre">${e.pide ? fila('Cada pedido', `${TIENDA.trae} kg por ${cuesta}, en ${Math.round(ticksPedido(e) / TPS)} s`) : ''}${inventario(e.salida)}</dl>`;
+        }
+        else if (esBrazo(e)) html = `<h2>${nombre}</h2><p>${e.fase === 'tomar' ? (esLote(this.mundo.en(e.x - DX[e.dir] * BRAZO[e.tipo].alcance, e.y - DY[e.dir] * BRAZO[e.tipo].alcance)) ? 'El café se coge a mano: pon un Recibo y saca la cereza de ahí' : sinPuntas(this.mundo, e) || (e.exceso ? 'Espera a que se llene de donde toma, y lleva lo que sobre' : 'Espera algo que sirva')) : e.fase === 'soltar' ? 'Espera espacio' : 'Trabajando'}. ${e.filtro ? `Lleva solo: ${nombreFiltro(e.filtro)}.` : esGancho(e.tipo) ? 'Lleva lo que sirva.' : ''}${!esGancho(e.tipo) ? ` ${this.paraGirar} para girarlo.` : fijo ? '' : ' Toca para escoger qué lleva.'}</p>`;
+        else if (e.tipo === 'filtro') {
+          const va = ['la derecha', 'abajo', 'la izquierda', 'arriba'], por = girar(e.dir, e.aparta ?? 0), hay = e.salidas.some((s) => s.dir === por), otras = e.salidas.filter((s) => s.dir !== por);
+          html = `<h2>${nombre}</h2><p>${!e.filtro ? 'Escoge qué producto separa; por ahora reparte igual.' : `${nombreFiltro(e.filtro).replace(/^./, (l) => l.toUpperCase())} sale hacia ${va[por]}. ${!hay ? 'Ponle ahí una banda, o se tapa.' : !otras.length ? 'Ponle otra banda para sacar lo demás, o se tapa.' : otras.length > 1 && e.primero != null && girar(e.dir, e.primero) !== por ? `Lo demás, primero hacia ${va[girar(e.dir, e.primero)]}.` : otras.length > 1 ? 'Lo demás, por las otras.' : `Lo demás, hacia ${va[otras[0]!.dir]}.`}`}${fijo ? '' : ' Toca para cambiarlo.'}</p>`;
+        }
+        else if (e.tipo === 'divisor') html = `<h2>${nombre}</h2><p>${e.primero != null && e.salidas.length > 1 ? `Llena primero hacia ${['la derecha', 'abajo', 'la izquierda', 'arriba'][girar(e.dir, e.primero)]}; lo que no quepa va por ${e.salidas.length > 2 ? 'las otras' : 'la otra'}.` : `Reparte entre ${e.salidas.length} ${e.salidas.length === 1 ? 'salida' : 'salidas'}.`} ${this.paraGirar} para girarlo.</p>`;
+        else if (e.tipo === 'subterraneo') html = `<h2>${nombre}</h2><p>${e.par ? `${e.boca === 'entra' ? 'Entrada' : 'Salida'} de un tramo de ${Math.max(Math.abs(e.par.x - e.x), Math.abs(e.par.y - e.y)) - 1} casillas.` : `Le falta la otra boca, en línea y a ${alcanceDe(e.tipo, e.nivel)} casillas o menos.`}${(e.nivel.paso ?? 0) < Math.min(2, this.mundo.topePiezas) ? ' Mejorarla la hace más rápida y más larga.' : ''}</p>`;
+        else if (e.tipo === 'garrucha') html = e.otra ? `<h2>${nombre}</h2><p>Torre de paso: recibe el cable y lo sigue ${Math.max(Math.abs(e.otra.x - e.x), Math.abs(e.otra.y - e.y))} casillas más. También le puedes arrimar café con una banda por detrás.</p>` : `<h2>${nombre}</h2><p>${e.par ? `${e.boca === 'entra' ? 'De aquí sale' : 'Aquí llega'} un cable de ${Math.max(Math.abs(e.par.x - e.x), Math.abs(e.par.y - e.y))} casillas. ${e.boca === 'entra' ? 'Tráele el café con una banda por detrás.' : 'Entrega a la banda o al brazo de ese lado: con Girar escoges cuál. O arrastra desde aquí otra garrucha para llevar el cable a otro lado.'}` : 'Le falta la otra torre, en línea y a 24 casillas o menos.'}</p>`;
+        else if (esBanda(e)) html = `<h2>${nombre}</h2><p>${e.siguiente ? 'Conectada' : 'Final de la línea'}. ${this.paraGirar} para girarla.</p>`;
+        else if (e.tipo === 'casa') { const r = this.mundo.reciboDe(e); html = `<h2>${nombre}</h2><p>${r ? (this.mundo.sinPuesto ? `Trabajan en el Recibo más cercano que tenga puesto. En la finca hay ${this.mundo.sinPuesto} sin puesto.` : 'Trabajan en el Recibo más cercano que tenga puesto.') : 'Todavía no tienen dónde pesar: pon un Recibo.'}</p><dl class="siempre">${fila('Viven aquí', `${this.mundo.vivenEn(e)} personas`)}</dl>`; }
+        else if (e.tipo === 'muelle') html = `<h2>${nombre}</h2><p>${e.viaje ? `El ${transporteDe(e).nombre} vuelve en ${Math.ceil(e.viaje / TPS)} s` : COMPRADORES[e.comprador].completo ? `Espera por lo menos ${MUELLE.carga} costales` : `El ${transporteDe(e).nombre} está listo para cargar`}</p><dl>${eficiencia(e.uso.eficiencia, 'Espera costales', '', e.total >= transporteDe(e).carga ? `Al máximo y con costales en fila: ${(e.nivel.trato ?? 0) < this.mundo.topePiezas ? 'mejora el transporte' : 'pon otro Despacho'}.` : 'Al máximo: cada viaje sale lleno.')}${medidor('Costales en espera', e.total, 2 * transporteDe(e).carga)}</dl>`;
+        else if (e.tipo === 'recibo') html = `<h2>${nombre}</h2><p>${e.estado === 'falta-insumo' ? 'Esperan que madure el café' : e.estado === 'sin-lotes' ? 'No hay campos sembrados cerca' : e.estado === 'trabajando' ? 'Cosechando a mano' : ESTADOS[e.estado]}${(() => { const l = camposAlOtroLado(this.mundo, e); return l.length ? `. A ${l.map((c) => c.nombre).join(' y ')} no pueden cruzar: pon otro Recibo de ese lado` : ''; })()}</p><dl>${fila('Recolectores', `${e.recolectores.length} de ${valorDe(e, 'puestos')}`)}${eficiencia(e.uso.eficiencia, 'No hay café maduro', 'El Recibo está lleno', 'Al máximo: para coger más, sube la rapidez o trae más gente.')}${fila('Cogen', `${Math.round(cosechaDe(this.mundo, e) * (e.uso.eficiencia?.trabaja ?? 0))} de ${Math.round(cosechaDe(this.mundo, e))} kg/min`)}${fila('En los canastos', `${e.recolectores.reduce((n, p) => n + p.carga, 0)} kg`)}${medidor('Cereza pesada', suma(e.salida), cupoRecibo(e), true, ' kg')}${inventario(e.salida)}</dl>`;
+        else if (esMaquina(e)) {
+          const saca = empaca(e) ? this.mundo.empacaDe(e) : null, receta = (saca && RECETAS[e.tipo].find((r) => r.entra[saca as TipoObjeto])) || e.receta;
+          const lista = (hay: typeof e.entrada, tope: typeof e.entrada, tandas: number, sale: boolean) => (Object.keys(tope) as TipoObjeto[])
+            .map((t) => medidor(NOMBRE_OBJETO[t], hay[t] ?? 0, tope[t]! * tandas, sale, esCostal(t) ? '' : ' kg')).join('');
+          const de = empaca(e) ? this.mundo.empacaDe(e) : null;
+          // Una barra por producto: varias recetas piden la misma cereza.
+          const entra: typeof e.entrada = !empaca(e) || saca ? { ...receta.entra } : {};
+          for (const r of RECETAS[e.tipo]) for (const [t, n] of Object.entries(r.entra) as [TipoObjeto, number][]) if (e.entrada[t]) entra[t] = Math.max(entra[t] ?? 0, n);
+          html = `<h2>${nombre}</h2><p>${!esEmpaque(e.tipo) ? '' : e.filtro ? `Empaca solo ${nombreFiltro(e.filtro).toLowerCase()}. ` : de ? `Está con ${nombreFiltro(de).toLowerCase()}: un producto a la vez. ` : 'Empaca lo primero que llegue. '}${e.estado === 'falta-insumo' && e.tipo === 'cofermentador' && sinFruta(e) ? 'Espera fruta: tráela de la Tienda' : ESTADOS[e.estado]}${e.avance >= 0 ? `, ${Math.floor(e.avance / receta.ticks * 100)} %` : ''}${this.mundo.conPozo(e) ? '. Usa agua del pozo: va un 50 % más rápido' : ''}${e.tipo === 'escogida' || esEmpaque(e.tipo) ? `. ${e.tipo === 'escogida' ? 'Escogen' : e.tipo === 'ensacadora' ? 'Empaca en' : 'Versión:'} ${ETAPAS[e.tipo]![e.nivel.ritmo ?? 0]!.toLowerCase()}${esEmpaque(e.tipo) && empacadoDe(e) ? `: cada ${e.tipo === 'ensacadora' ? 'costal' : 'paca'} paga ${Math.round(empacadoDe(e) * 100)} % más` : ''}` : ''}</p><dl>${eficiencia(e.uso.eficiencia, e.tipo === 'cofermentador' && sinFruta(e) ? 'Le falta fruta de la Tienda' : 'Le falta café', 'Está llena', 'Al máximo: para hacer más, mejórala o pon otra.')}${(() => { const t = Object.keys(receta.sale)[0] as TipoObjeto, tope = receta.sale[t]! * 60 * TPS * valorDe(e, 'ritmo') * this.mundo.efecto('mecanico') * (this.mundo.conPozo(e) ? POZO.rinde : 1) / receta.ticks; return fila('Hace', `${decimal(tope * (e.uso.eficiencia?.trabaja ?? 0))} de ${decimal(tope)}${esCostal(t) ? ' costales' : ' kg'}/min`); })()}${lista(e.entrada, entra, TANDAS.entrada, false)}${lista(e.salida, Object.fromEntries(Object.entries(topesDe(e.tipo)).filter(([t]) => (t in receta.sale && (e.tipo !== 'ensacadora' || !!saca)) || e.salida[t as TipoObjeto])), 1, true)}</dl>`;
+        }
+      }
+    }
+    const encima = html && m.dentro(x, y) ? this.mundo.en(x, y) : null;
+    if (fijo && encima && (esBanda(encima) || esBrazo(encima))) { const van = [...new Set(this.mundo.lleva(encima))]; html += `<p class="vale">${van.length ? `Lleva encima: ${van.map((t) => NOMBRE_OBJETO[t].toLowerCase()).join(', ')}.` : 'No lleva nada encima.'}</p>`; }
+    const puesta = html && m.dentro(x, y) ? this.mundo.en(x, y) : null, vale = puesta ? this.mundo.vale(puesta) : campo?.pagado ?? 0;
+    if (vale) html += `<p class="vale">Al quitarla recuperas ${numero(vale)} ${vale === 1 ? 'moneda' : 'monedas'}.</p>`.replace('quitarla', puesta ? 'quitarla' : 'arrancarlo');
+    if (puesta && !fijo && pistasDe(puesta.tipo).length) html += '<p class="vale">Toca para mejorarla.</p>';
+    this.info.classList.toggle('fija', fijo && !!html);
+    // En el celular las cifras se piden: primero va lo que se puede hacer.
+    this.botonCifras.hidden = !fijo || !html.includes('<dl>');
+    if (html === this.textoInfo) return;
+    this.textoInfo = html;
+    this.info.hidden = !html;
+    this.ficha.innerHTML = html;
+  }
+
+  pintarFondoMini() {
+    const { mapa } = this.mundo, g = this.fondoMini.getContext('2d')!;
+    const img = g.createImageData(mapa.ancho, mapa.alto);
+    for (let y = 0; y < mapa.alto; y++) for (let x = 0; x < mapa.ancho; x++) {
+      const [r, v, a] = colorMinimapa(mapa, x, y);
+      img.data.set([r, v, a, 255], (y * mapa.ancho + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+  }
+
+  pintarMinimapa() {
+    const g = this.mini.getContext('2d')!, c = this.camara;
+    g.drawImage(this.fondoMini, 0, 0);
+    const colores: Partial<Record<TipoEdificio, string>> = { banda: '#1d3f39', puente: '#1d3f39', garrucha: '#c8352b', subterraneo: '#1d3f39', divisor: '#1d3f39', filtro: '#1d3f39', largo: '#1d5f8a', muelle: '#fff1c4', brazo: '#1d5f8a', lote: '#7a2318', loteCaturra: '#b9791a', loteSl28: '#6b2f7a', loteGeisha: '#a8326f', bodega: '#fff1c4', tienda: '#fff1c4' };
+    for (const e of this.mundo.entidades.values()) {
+      const l = EDIFICIOS[e.tipo].lado;
+      g.fillStyle = colores[e.tipo] ?? '#f2b632'; g.fillRect(e.x, e.y, l, l);
+    }
+    const w = c.ancho / c.escala, h = c.alto / c.escala;
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(c.x - w / 2, c.y - h / 2, w, h);
+  }
+}
