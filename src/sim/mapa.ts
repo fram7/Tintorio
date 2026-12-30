@@ -1,11 +1,14 @@
+import type { MapaLibre } from '../data/libre';
+import { numeroDe, TAMANOS_LIBRES } from '../data/libre';
+import { formaLibre, type Forma } from './libre';
+
 export const enum Suelo { Pasto, Cana, Camino, Agua, Barranco }
 
 /** `valle` es el mapa viejo, con lotes sueltos: solo queda en el juego libre. */
-export type Region = 'escuela' | 'vallecito' | 'cauca' | 'huila' | 'sierra' | 'valle';
+export type Region = 'vallecito' | 'cauca' | 'huila' | 'sierra' | 'valle';
 /** `inicio` es donde empieza la partida: tierra plana junto al agua. */
 export const REGIONES: Record<Region, { nombre: string; ancho: number; alto: number; inicio: { x: number; y: number } }> = {
   valle: { nombre: 'Valle del Cauca', ancho: 128, alto: 128, inicio: { x: 31, y: 64 } },
-  escuela: { nombre: 'La escuelita', ancho: 32, alto: 32, inicio: { x: 15, y: 13 } },
   vallecito: { nombre: 'Valle del Cauca', ancho: 64, alto: 64, inicio: { x: 38, y: 48 } },
   cauca: { nombre: 'Cauca', ancho: 128, alto: 96, inicio: { x: 40, y: 62 } },
   huila: { nombre: 'Huila', ancho: 96, alto: 160, inicio: { x: 40, y: 78 } },
@@ -16,12 +19,20 @@ export const INICIO = REGIONES.valle.inicio;
 interface Zona { x: number; y: number; w: number; h: number }
 /** Zona cultivable: cada casilla lleva una mata de café. */
 export interface CampoMapa extends Zona { nombre: string }
-export type TipoAdorno = 'casa' | 'platanera' | 'estanque' | 'huerta' | 'corral' | 'gallinero' | 'colmenas' | 'almacigo' | 'trapiche' | 'saman' | 'capilla' | 'crater' | 'estatuas' | 'pozo' | 'terrazas';
+export type TipoAdorno = 'casa' | 'platanera' | 'estanque' | 'huerta' | 'corral' | 'gallinero' | 'colmenas' | 'almacigo' | 'trapiche' | 'saman' | 'capilla' | 'crater' | 'estatuas' | 'pozo' | 'terrazas' | 'hacienda' | 'humilladero' | 'hipogeo' | 'tatacoa' | 'lavapatas' | 'quinta' | 'pueblito';
 /** La vida de la finca, al lado de cada campo. No se construye encima. */
 export interface Adorno extends Zona { tipo: TipoAdorno }
 export const NOMBRE_ADORNO: Record<TipoAdorno, string> = {
   casa: 'Casa cafetera', platanera: 'Platanera', estanque: 'Estanque de tilapia', huerta: 'Huerta de maíz', corral: 'Potrero', gallinero: 'Gallinero', colmenas: 'Colmenas', almacigo: 'Almácigo de café',
-  trapiche: 'Trapiche panelero', saman: 'Samán centenario', capilla: 'Capilla blanca', crater: 'Cráter del Puracé', estatuas: 'Estatuas de piedra', pozo: 'Pozo de agua', terrazas: 'Terrazas de piedra',
+  trapiche: 'Trapiche panelero', saman: 'Samán centenario', capilla: 'Capilla blanca', crater: 'Cráter del Puracé', estatuas: 'Estatuas de San Agustín', pozo: 'Pozo de agua', terrazas: 'Ciudad Perdida',
+  hacienda: 'Hacienda El Paraíso', humilladero: 'Puente del Humilladero', hipogeo: 'Hipogeo de Tierradentro', tatacoa: 'Desierto de la Tatacoa', lavapatas: 'Fuente de Lavapatas', quinta: 'Quinta de San Pedro Alejandrino', pueblito: 'Pueblito Chairama',
+};
+/** Lo que se cuenta al tocar un sitio de la región. */
+export const CUENTO_ADORNO: Partial<Record<TipoAdorno, string>> = {
+  hacienda: 'En El Cerrito, Valle. Aquí ocurre «María», la novela de Jorge Isaacs.', trapiche: 'Aquí la caña se vuelve panela.', saman: 'Su sombra es el mejor sitio de la finca para un tinto.',
+  crater: 'Un volcán activo de la cordillera Central, con nieve de vez en cuando.', humilladero: 'El puente de ladrillo de Popayán, de 1873.', capilla: 'Encalada, como las iglesias de Popayán.', hipogeo: 'Tumbas talladas y pintadas bajo tierra hace más de mil años.',
+  estatuas: 'Las talló hace siglos un pueblo del que se sabe poco.', tatacoa: 'Tierra roja y gris, cactus y uno de los cielos más limpios del país.', lavapatas: 'Una fuente ceremonial tallada en la roca de una quebrada, en San Agustín.',
+  terrazas: 'Teyuna, la ciudad de piedra que los tayronas levantaron en la montaña.', quinta: 'En Santa Marta. Aquí murió Simón Bolívar, en 1830.', pueblito: 'Un poblado tayrona entre el mar y la selva, en el Parque Tayrona.',
 };
 type DatosZona<T> = [T, number, number, number, number][];
 // Cada finca trae cafetales más grandes que la anterior. El primero es siempre pequeño: es el regalado.
@@ -54,12 +65,11 @@ const ADORNOS_SIERRA: DatosZona<TipoAdorno> = [
 ];
 
 const ZONAS: Partial<Record<Region, { campos: DatosZona<string>; adornos: DatosZona<TipoAdorno> }>> = {
-  escuela: { campos: [['La escuelita', 9, 9, 6, 4]], adornos: [['casa', 18, 4, 6, 5], ['gallinero', 24, 18, 3, 3], ['platanera', 4, 5, 4, 4], ['huerta', 5, 18, 4, 4]] },
   vallecito: { campos: CAMPOS_VALLECITO, adornos: ADORNOS_VALLECITO }, cauca: { campos: CAMPOS_CAUCA, adornos: ADORNOS_CAUCA }, huila: { campos: CAMPOS_HUILA, adornos: ADORNOS_HUILA },
   sierra: { campos: CAMPOS_SIERRA, adornos: ADORNOS_SIERRA },
 };
 export const camposDe = (r: Region) => ZONAS[r]?.campos.length ?? 0;
-const SEMILLAS: Record<Region, number> = { escuela: 5, valle: 7, huila: 7, vallecito: 11, cauca: 23, sierra: 31 };
+const SEMILLAS: Record<Region, number> = { valle: 7, huila: 7, vallecito: 11, cauca: 23, sierra: 31 };
 
 /** Hash determinista a [0, 1). */
 export function azar(x: number, y: number, semilla: number): number {
@@ -91,13 +101,16 @@ export class Mapa {
   /** 0 = libre; 1 en adelante, el campo; 101 en adelante, el adorno. */
   readonly zona: Uint8Array;
 
-  constructor(readonly ancho: number, readonly alto: number, readonly semilla: number, readonly region: Region = 'valle') {
+  /** Solo en los mapas que salen de una semilla. */
+  readonly forma: Forma | null;
+  constructor(readonly ancho: number, readonly alto: number, readonly semilla: number, readonly region: Region = 'valle', readonly libre: MapaLibre | null = null) {
     const n = ancho * alto;
+    this.forma = libre && formaLibre(libre);
     this.zona = new Uint8Array(n);
     const zonas = ZONAS[region];
     if (zonas) {
-      this.campos = zonas.campos.map(([nombre, x, y, w, h]) => ({ nombre, x, y, w, h }));
-      this.adornos = zonas.adornos.map(([tipo, x, y, w, h]) => ({ tipo, x, y, w, h }));
+      this.campos = this.forma?.campos ?? zonas.campos.map(([nombre, x, y, w, h]) => ({ nombre, x, y, w, h }));
+      this.adornos = this.forma?.adornos ?? zonas.adornos.map(([tipo, x, y, w, h]) => ({ tipo, x, y, w, h }));
       const marcar = (z: Zona, k: number) => { for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) this.zona[this.indice(x, y)] = k; };
       this.campos.forEach((z, i) => marcar(z, i + 1));
       this.adornos.forEach((z, i) => marcar(z, i + 101));
@@ -109,6 +122,7 @@ export class Mapa {
   }
 
   static de(region: Region) { const { ancho, alto } = REGIONES[region]; return new Mapa(ancho, alto, SEMILLAS[region], region); }
+  static libre(l: MapaLibre) { const { lado } = TAMANOS_LIBRES[l.tamano]; return new Mapa(lado, lado, numeroDe(l.semilla), l.region, l); }
 
   indice(x: number, y: number) { return y * this.ancho + x; }
   dentro(x: number, y: number) { return x >= 0 && y >= 0 && x < this.ancho && y < this.alto; }
@@ -128,8 +142,8 @@ export class Mapa {
 
   /** Distancia a la orilla del agua, en casillas. Negativa dentro. */
   orilla(x: number, y: number): number {
+    if (this.forma) return this.forma.orilla(x, y);
     const s = this.semilla;
-    if (this.region === 'escuela') return 99;
     if (this.region === 'huila') {
       const eje = 64 + Math.sin(y * 0.05) * 2.6 + Math.sin(y * 0.13 + 1) * 1.1;
       return Math.abs(x - eje) - this.magdalena(y) - ruido(y * 0.2, 0, s + 1) * 0.5;
@@ -157,8 +171,8 @@ export class Mapa {
 
   /** Distancia al centro del camino más cercano. Donde cruza el agua hay puente. */
   camino(x: number, y: number): number {
+    if (this.forma) return this.forma.camino(x, y);
     switch (this.region) {
-      case 'escuela': return Math.abs(y - 25 - Math.sin(x * 0.2));
       case 'valle': return Math.abs(x - 50 - Math.sin(y * 0.06 + 1) * 3);
       case 'vallecito': return Math.abs(x - 49.5 - Math.sin(y * 0.09 + 1) * 1.2);
       case 'cauca': return Math.min(Math.abs(y - 87 - Math.sin(x * 0.07) * 2.5), y < 88 ? Math.abs(x - 59 - Math.sin(y * 0.06 + 1) * 0.4) : 99);
@@ -170,9 +184,9 @@ export class Mapa {
 
   /** Forma del terreno antes de suavizarlo, de 0 a 6. */
   private relieve(x: number, y: number): number {
+    if (this.forma) return this.forma.relieve(x, y);
     const s = this.semilla, onda = (ruido(x * 0.06, y * 0.06, s + 2) - 0.5);
     switch (this.region) {
-      case 'escuela': return Math.floor((Math.hypot(x - 15, y - 14) - 16 + onda * 5) / 3) + 1;
       case 'valle': return Math.floor((x - 70 + onda * 34) / 9) + 1;
       // Plan de caña y, al oriente, el piedemonte de la cordillera Central.
       case 'vallecito': return Math.floor((x - 53 + onda * 9) / 4) + 1;
@@ -195,13 +209,16 @@ export class Mapa {
   /** Dónde se corta el terreno: a los lados de los cañones, o en el borde de las terrazas altas. Quedan pasos por donde sí se sube. */
   private barranco(x: number, y: number): boolean {
     const s = this.semilla, h = this.altura[this.indice(x, y)]!;
-    if (this.region === 'cauca') return h < 5 && this.canon(x + 0.5, y + 0.5) < 3 + ruido(y * 0.25, x * 0.1, s + 21) * 0.9;
+    if (this.region === 'cauca') return h < 5 && (this.forma?.canon ?? this.canon.bind(this))(x + 0.5, y + 0.5) < 3 + ruido(y * 0.25, x * 0.1, s + 21) * 0.9;
     if (this.region !== 'huila' && this.region !== 'sierra') return false;
     if (h < 2 || (this.region === 'sierra' && h % 2)) return false;
     const borde = (this.region === 'sierra' ? [[1, 0], [-1, 0], [0, 1], [0, -1], [0, -2], [1, -1], [-1, -1]] as const : [[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([i, j]) => this.dentro(x + i, y + j) && this.altura[this.indice(x + i, y + j)]! < h);
     return borde && ruido(x * 0.13, y * 0.13, s + 22) > 0.36;
   }
-  private get inicio() { return REGIONES[this.region].inicio; }
+  /** Donde empieza la partida. */
+  get inicio() { return this.forma?.inicio ?? REGIONES[this.region].inicio; }
+  /** Hasta qué fila llega la playa de la Sierra. */
+  get playa() { return this.forma?.playa ?? 30; }
 
   /** Qué crece en cada sitio: cada región se reconoce por sus árboles. */
   private arbolEn(x: number, y: number, orilla: number): number {
@@ -209,13 +226,13 @@ export class Mapa {
     switch (this.region) {
       case 'valle': return a < (rio ? 0.4 : h === 0 ? 0.02 : bosque > 0.62 ? 0.36 : 0.035) ? (rio ? 3 : cual < 0.16 ? 2 : 1) : 0;
       // Guaduales en las orillas y palmas sueltas en el plan.
-      case 'escuela': case 'vallecito': return a < (rio ? 0.5 : h === 0 ? 0.018 : bosque > 0.55 ? 0.3 : 0.05) ? (rio ? 3 : cual < (h ? 0.12 : 0.6) ? 2 : 1) : 0;
+      case 'vallecito': return a < (rio ? 0.5 : h === 0 ? 0.018 : bosque > 0.55 ? 0.3 : 0.05) ? (rio ? 3 : cual < (h ? 0.12 : 0.6) ? 2 : 1) : 0;
       // Eucaliptos en hileras y manchas, monte en los cañones y frailejones en el páramo.
       case 'cauca': return h > 4 ? (a < 0.16 ? 6 : 0) : a < (rio || h < 2 ? 0.34 : bosque > 0.64 ? 0.42 : 0.03) ? (rio ? 3 : h < 2 ? 1 : cual < 0.72 ? 4 : 1) : 0;
       // Bosque de niebla cerrado en las laderas, con yarumos plateados.
       case 'huila': return a < (h === 0 ? 0.12 : h === 1 ? 0.035 : bosque > 0.42 ? 0.46 : 0.12) ? (rio && h < 2 ? 3 : h > 1 && cual < 0.3 ? 5 : cual > 0.95 ? 2 : 1) : 0;
       // Palmas en la playa, selva en la ladera, frailejones en el páramo y nada en la nieve.
-      case 'sierra': return h > 5 ? 0 : h > 4 ? (a < 0.14 ? 6 : 0) : y < 32 ? (a < 0.16 && orilla > 1 ? 2 : 0) : a < (rio ? 0.4 : bosque > 0.45 ? 0.44 : 0.07) ? (rio && h < 3 ? 3 : h > 2 && cual < 0.35 ? 5 : h < 2 && cual > 0.8 ? 2 : 1) : 0;
+      case 'sierra': return h > 5 ? 0 : h > 4 ? (a < 0.14 ? 6 : 0) : y < this.playa + 2 ? (a < 0.16 && orilla > 1 ? 2 : 0) : a < (rio ? 0.4 : bosque > 0.45 ? 0.44 : 0.07) ? (rio && h < 3 ? 3 : h > 2 && cual < 0.35 ? 5 : h < 2 && cual > 0.8 ? 2 : 1) : 0;
     }
   }
 
@@ -231,7 +248,7 @@ export class Mapa {
       // Cañaduzales en suertes rectangulares, separadas por callejones.
       const px = Math.floor(x / 11), py = Math.floor(y / 9);
       const enParcela = x % 11 !== 0 && y % 9 !== 0;
-      if (cana && !this.cercaDeZona(x, y) && this.altura[i] === 0 && orilla > (region === 'valle' ? 2 : 1.5) && x < 47 && Math.hypot(cx - inicio.x, cy - inicio.y) > (region === 'valle' ? 15 : 14) && enParcela && azar(px, py, s + 3) < (region === 'valle' ? 0.62 : 0.85)) {
+      if (cana && !this.cercaDeZona(x, y) && this.altura[i] === 0 && orilla > (region === 'valle' ? 2 : 1.5) && (this.forma ? this.forma.cana(x) : x < 47) && Math.hypot(cx - inicio.x, cy - inicio.y) > (region === 'valle' ? 15 : 14) && enParcela && azar(px, py, s + 3) < (region === 'valle' ? 0.62 : 0.85)) {
         this.suelo[i] = Suelo.Cana;
         continue;
       }
@@ -251,7 +268,7 @@ export class Mapa {
     }
     for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
       const i = this.indice(x, y);
-      if (this.suelo[i] === Suelo.Pasto && !this.cercaDeZona(x, y) && Math.hypot(x - inicio.x, y - inicio.y) > (region === 'sierra' ? 22 : 12) && this.barranco(x, y)) { this.suelo[i] = Suelo.Barranco; this.arbol[i] = 0; }
+      if (this.suelo[i] === Suelo.Pasto && !this.cercaDeZona(x, y) && Math.hypot(x - inicio.x, y - inicio.y) > (region === 'sierra' && !this.forma ? 22 : 12) && this.barranco(x, y)) { this.suelo[i] = Suelo.Barranco; this.arbol[i] = 0; }
     }
   }
 

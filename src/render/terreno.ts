@@ -12,7 +12,6 @@ const VALLE: RGB[] = [[139, 168, 84], [124, 160, 80], [108, 150, 78], [94, 140, 
 interface Paleta { niveles: RGB[]; talud: [oscuro: string, claro: string, lado: string, sombra: string]; agua: [orilla: RGB, hondo: RGB]; playa: RGB; camino: RGB }
 const TIERRA: Paleta['talud'] = ['#7a5a38', '#94714a', '#7f603d', '#65492e'];
 const PALETAS: Record<Region, Paleta> = {
-  escuela: { niveles: VALLE, talud: TIERRA, agua: [[118, 138, 112], [70, 112, 118]], playa: [196, 178, 128], camino: [198, 166, 116] },
   valle: { niveles: VALLE, talud: TIERRA, agua: [[118, 138, 112], [70, 112, 118]], playa: [196, 178, 128], camino: [188, 152, 104] },
   // Plan soleado y río Cauca café de sedimento.
   vallecito: { niveles: [[158, 174, 84], [138, 162, 76], [118, 150, 74], [100, 140, 74], [90, 130, 76], [80, 122, 80], [74, 114, 84]], talud: TIERRA, agua: [[168, 140, 92], [134, 104, 64]], playa: [206, 184, 126], camino: [198, 166, 116] },
@@ -32,13 +31,13 @@ function colorSuelo(m: Mapa, x: number, y: number): RGB {
   if (m.suelo[i] === Suelo.Camino && orilla < 0.55) return [138, 96, 58]; // Puente.
   if (orilla < 0) {
     // La quebrada baja clara de la montaña; el río Cauca viene cargado de tierra.
-    const clara = m.region === 'vallecito' ? Math.max(0, Math.min(1, (x - 11) / 7)) * +(y > 40) : 0, mezcla = (a: RGB, b: RGB): RGB => [0, 1, 2].map((k) => a[k]! + (b[k]! - a[k]!) * clara) as RGB;
+    const clara = m.forma ? m.forma.clara(x, y) : m.region === 'vallecito' ? Math.max(0, Math.min(1, (x - 11) / 7)) * +(y > 40) : 0, mezcla = (a: RGB, b: RGB): RGB => [0, 1, 2].map((k) => a[k]! + (b[k]! - a[k]!) * clara) as RGB;
     const a0 = mezcla(p.agua[0], [138, 176, 150]), a1 = mezcla(p.agua[1], [74, 138, 136]), f = Math.min(1, -orilla / 2.4), n = ruido(x * 0.5, y * 0.2, s + 9) * 10;
     return [a0[0] + (a1[0] - a0[0]) * f + n, a0[1] + (a1[1] - a0[1]) * f + n, a0[2] + (a1[2] - a0[2]) * f + n];
   }
   const v = (ruido(x * 0.35, y * 0.35, s + 7) - 0.5) * 22 + (ruido(x * 1.7, y * 1.7, s + 8) - 0.5) * 12;
   if (m.suelo[i] === Suelo.Barranco) { const o = tono(p.talud[3]), c = tono(p.talud[1]), f = ruido(x * 0.9, y * 0.9, s + 13) * 0.7; return [o[0] + (c[0] - o[0]) * f + v, o[1] + (c[1] - o[1]) * f + v, o[2] + (c[2] - o[2]) * f + v]; }
-  if (m.region === 'sierra' && y < 30 && orilla < 7 + v * 0.1) return [p.playa[0] + v, p.playa[1] + v, p.playa[2] + v]; // Playa ancha.
+  if (m.region === 'sierra' && y < m.playa && orilla < 7 + v * 0.1) return [p.playa[0] + v, p.playa[1] + v, p.playa[2] + v]; // Playa ancha.
   if (orilla < 0.55) return [p.playa[0] + v, p.playa[1] + v, p.playa[2] + v];
   const c = p.niveles[m.altura[i]!]!;
   const camino = m.camino(x, y) + (ruido(x * 2, y * 2, s + 10) - 0.5) * 0.6;
@@ -47,7 +46,7 @@ function colorSuelo(m: Mapa, x: number, y: number): RGB {
   if ((zona && zona < 101) || a === 'huerta') return [118 + v, 78 + v, 48 + v];
   // El patio de la casa principal viene con su dibujo; los demás tienen las esquinas gastadas.
   if (a) { const q = m.adornos[zona - 101]!, borde = Math.min(x - q.x, q.x + q.w - x), alto = Math.min(y - q.y, q.y + q.h - y), n = 0.35 + ruido(x * 1.6, y * 1.6, s + 21) * 0.5; if (q === m.adornos.find((z) => z.tipo === 'casa') || Math.hypot(Math.max(0, 1.1 - borde), Math.max(0, 1.1 - alto)) > 1.5 - n) return [c[0] + v, c[1] + v, c[2] + v * 0.7]; }
-  if (a === 'casa' || a === 'gallinero' || a === 'almacigo' || a === 'trapiche' || a === 'capilla' || a === 'pozo') return [176 + v, 142 + v, 98 + v];
+  if (a === 'casa' || a === 'gallinero' || a === 'almacigo' || a === 'trapiche' || a === 'capilla' || a === 'pozo' || a === 'hacienda' || a === 'quinta' || a === 'pueblito') return [176 + v, 142 + v, 98 + v];
   if (m.suelo[i] === Suelo.Cana) return [150 + v, 158 + v, 72 + v];
   return [c[0] + v, c[1] + v, c[2] + v * 0.7];
 }
@@ -122,7 +121,7 @@ function pintarBloque(m: Mapa, x0: number, y0: number): HTMLCanvasElement {
     if (suelo === Suelo.Barranco) { pena(g, m, x, y); continue; }
     const zona = m.zona[i]!;
     if (zona && zona < 101) { surcos(g, m, x, y); continue; }
-    if (zona && m.adornos[zona - 101] !== m.adornos.find((z) => z.tipo === 'casa') && !['corral', 'platanera', 'colmenas', 'saman', 'estatuas', 'terrazas'].includes(m.adornos[zona - 101]!.tipo)) continue;
+    if (zona && m.adornos[zona - 101] !== m.adornos.find((z) => z.tipo === 'casa') && !['corral', 'platanera', 'colmenas', 'saman', 'estatuas', 'terrazas', 'tatacoa', 'lavapatas', 'pueblito', 'hipogeo'].includes(m.adornos[zona - 101]!.tipo)) continue;
     if (suelo === Suelo.Cana) {
       for (let n = 0; n < 9; n++) {
         const px = x + 0.17 + (n % 3) * 0.33 + (azar(x * 9 + n, y, 41) - 0.5) * 0.12, py = y + 0.38 + Math.floor(n / 3) * 0.33;

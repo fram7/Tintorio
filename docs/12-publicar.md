@@ -17,6 +17,7 @@ Se mandan a PostHog al jugar, según los términos: se aceptan en «Empezar» (o
 | `paso` | Al dar cada uno de los 3 primeros pasos del Valle; hasta la 0.5.6 eran 5 | Dónde se enreda quien empieza y cuánto tarda |
 | `escuela` | Al cumplir cada lección de la escuelita: cuál y cuánto tardó | Qué lección no se entiende |
 | `escuela_salta`, `escuela_termina` | Al saltarla, con la lección en la que iba, o al acabarla | Si sirve o cansa |
+| `escuela_sigue` | Al salir del tutorial: si sigue con lo armado, empieza de nuevo o vuelve a su finca | Si sirve como inicio |
 | `meta` | Al cumplir una meta | En cuál se queda la gente y cuánto tarda |
 | `desbloquea`, `primera_pieza`, `siembra`, `primera_venta`, `comprador`, `mejora_pieza`, `mejora_finca`, `decora` | La primera vez de cada cosa en cada finca | Qué se usa y qué no |
 | `no_pudo` | La primera vez de cada motivo en la visita | Qué confunde al construir |

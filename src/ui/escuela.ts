@@ -1,22 +1,38 @@
 import type { Application } from 'pixi.js';
 import { EDIFICIOS, type TipoEdificio } from '../data/catalogo';
-import { LECCIONES, SOBRA, type Leccion } from '../data/escuela';
+import { DERECHO, LECCIONES, RECIBO, REVES, REVES2, SACA, SOBRA, type Leccion } from '../data/escuela';
 import type { Datos } from '../datos';
 import { CASILLA } from '../render/atlas';
 import { Camara } from '../render/camara';
 import { DISENOS, figura } from '../render/maquinas';
 import { Vista } from '../render/vista';
+import { NIVELES } from '../data/niveles';
+import { cargar, guardar } from '../save/partida';
 import { Mapa, REGIONES } from '../sim/mapa';
-import { Mundo, TPS, type Maquina } from '../sim/mundo';
+import { esBrazo, Mundo, TPS, type Maquina } from '../sim/mundo';
 import { escena, retrato } from './abuelo';
 
 const MANO = '<svg class="mano" viewBox="0 0 40 48" aria-hidden="true"><path d="M13 27V8a4 4 0 018 0v13l2-1a4 4 0 016 2 4 4 0 016 3v8c0 8-5 13-12 13-6 0-9-2-12-7L4 29c-2-4 3-7 6-4z" fill="#fff7de" stroke="#33241a" stroke-width="3" stroke-linejoin="round"/></svg>';
 const crear = <K extends keyof HTMLElementTagNameMap>(e: K, clase = '', html = '') => { const n = document.createElement(e); n.className = clase; n.innerHTML = html; return n; };
 
+/** Cómo se sale: con lo armado como finca del Valle, con el Valle desde cero, o de vuelta a la finca que ya se tenía. */
+export type Salida = { finca: string } | 'nueva' | 'vuelve';
+export interface Clase {
+  /** Todavía no se ha jugado el Valle: lo que se arme puede quedar como finca. */ estrena: boolean;
+  /** Dónde se iba, si se cerró a la mitad. */ apunte: string | null; anotar: (apunte: string) => void; salir: (s: Salida) => void;
+}
+/** Lo guardado a mitad de la clase, si todavía sirve. */
+function retomar(apunte: string | null): { n: number; m: Mundo } | null {
+  try {
+    const d = JSON.parse(apunte ?? 'null') as { id: string; finca: string } | null, n = LECCIONES.findIndex((x) => x.id === d?.id), m = new Mundo(Mapa.de(NIVELES[0]!.region), NIVELES[0]!);
+    return d && n > 0 && cargar(m, d.finca) ? { n, m } : null;
+  } catch { return null; }
+}
 /** Enseña a jugar sin dejar que nada salga mal: una instrucción a la vez, una sola pieza en el menú y el sitio marcado. */
-export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, salir: () => void) {
-  const { inicio } = REGIONES.escuela, m = new Mundo(Mapa.de('escuela')), camara = new Camara(inicio.x, inicio.y, m.mapa.ancho, m.mapa.alto), vista = new Vista(app, m, camara), campo = m.campos[0]!;
-  m.gratis = true; m.bautizar('La escuelita'); vista.verSentidos = true;
+export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, { estrena, apunte, anotar: apuntar, salir }: Clase) {
+  const valle = NIVELES[0]!, { inicio } = REGIONES[valle.region], original = Mapa.de(valle.region), iba = retomar(apunte), m = iba?.m ?? new Mundo(Mapa.de(valle.region), valle), camara = new Camara(inicio.x, inicio.y, m.mapa.ancho, m.mapa.alto), vista = new Vista(app, m, camara), campo = m.campos[0]!;
+  if (!iba) m.estrenar(valle);
+  vista.verSentidos = true;
   document.body.classList.add('en-escuela');
 
   const capa = crear('div', 'esc-capa'), blanco = crear('div', 'esc-blanco'), cartel = crear('section', 'esc-dice panel'), barra = crear('section', 'esc-barra panel');
@@ -24,7 +40,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   texto.append(dice, haz); avance.append(va); pie.append(avance, saltar); cartel.append(cara, texto, pie); texto.setAttribute('aria-live', 'polite');
   raiz.append(capa, blanco, cartel, barra);
 
-  let n = 0, elegida = false, lista = false, desde = performance.now(), sembrado = 0, puestas = 0, trazando = false, fin = false;
+  let n = iba?.n ?? 0, elegida = false, lista = false, desde = performance.now(), sembrado = 0, puestas = 0, trazando = false, fin = false;
   const anotar = (evento: string, mas: Record<string, string | number> = {}) => datos.anotar(evento, { finca: 'escuela', ...mas });
   const l = (): Leccion => LECCIONES[n]!;
   const cerca = (px: number, py: number) => { const s = l().sitio!, c = camara.aMundo(px, py), a = Math.max(0.8, 30 / camara.escala); return c.x >= s.x - a && c.x <= s.x + s.w + a && c.y >= s.y - a && c.y <= s.y + s.h + a; };
@@ -47,7 +63,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     for (let i = 0; i < (q.modo === 'traza' ? q.sitio!.w : 1); i++) {
       const g = dibujo(t, 192), celda = crear('span'); celda.append(g);
       // La flecha mira a donde debe ir, no a como va a quedar el brazo que se pone al revés a propósito.
-      if (q.dir !== undefined && q.id !== 'otro-brazo') celda.append(crear('b', '', '<svg viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="#ffc83d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'));
+      if (q.dir !== undefined && q.id !== 'otro-brazo' && q.id !== 'ultimo-brazo') celda.append(crear('b', '', '<svg viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="#ffc83d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'));
       c.append(celda);
     }
     return c;
@@ -74,13 +90,15 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     desde = performance.now(); elegida = lista = false; n++;
     if (n >= LECCIONES.length) { n = LECCIONES.length - 1; return terminar(); }
     if (l().id === 'quita') { m.construir('banda', SOBRA.x, SOBRA.y, 0); vista.pulso(SOBRA.x, SOBRA.y, 1, 0xf2b632); }
-    if (l().id === 'vende') { const e = m.en(18, 13); if (e && 'entrada' in e) (e as Maquina).entrada.cereza = Math.max(30, (e as Maquina).entrada.cereza ?? 0); } // Casi lleno: nadie espera dos minutos.
+    if (l().id === 'vende') { const e = m.en(SACA.x, SACA.y); if (e && 'entrada' in e) (e as Maquina).entrada.humedo = Math.max(36, (e as Maquina).entrada.humedo ?? 0); } // Casi lleno: nadie espera varios minutos.
+    if (sembrado) { sembrado = 0; campo.edad = Math.max(campo.edad, 1200); campo.matas = campo.matas.map(() => 1); }
+    apuntar(JSON.stringify({ id: l().id, finca: guardar(m, original) }));
     pintar();
   }
   function cumplir() {
     if (lista) return;
     lista = true; pintar(); reiniciar(cartel, 'bien');
-    if (l().modo) setTimeout(() => { if (!fin) siguiente(); }, l().id === 'siembra' ? 2300 : 1000);
+    if (l().modo) setTimeout(() => { if (!fin) siguiente(); }, l().id === 'siembra' ? 2300 : l().logra ? 2600 : 750);
   }
   function hacer(px: number, py: number) {
     const q = l(), s = q.sitio;
@@ -88,7 +106,10 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     if (q.pieza && !elegida) { reiniciar(barra, 'no'); return; }
     if (!cerca(px, py)) { reiniciar(blanco, 'aqui'); return; }
     if (q.id === 'siembra') { m.sembrar(campo, 'castillo'); sembrado = performance.now(); cumplir(); }
-    else if (q.id === 'gira') { m.rotar(s.x, s.y); vista.pulso(s.x, s.y, 1, 0xf2b632); const e = m.en(s.x, s.y); if (e && 'dir' in e && e.dir === 0) cumplir(); }
+    else if (q.id in DERECHO) { // Igual que en el juego: un toque y queda hacia donde sirve.
+      const e = m.en(s.x, s.y); if (!esBrazo(e)) return;
+      const pasos = (DERECHO[q.id]! - e.dir + 4) % 4; m.rotar(s.x, s.y, pasos); vista.animarGiro(e, pasos); cumplir();
+    }
     else if (q.modo === 'quita') { m.demoler(s.x, s.y); vista.pulso(s.x, s.y, 1, 0xf2b632); cumplir(); }
     else if (q.modo === 'pon' && q.pieza !== 'demoler' && m.construir(q.pieza!, s.x, s.y, q.dir)) { vista.pulso(s.x, s.y, s.w, 0xf2b632, s.h); cumplir(); }
   }
@@ -105,27 +126,37 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   capa.onpointermove = (e) => { if (trazando && l().modo === 'traza') trazar(e.clientX, e.clientY); };
   capa.onpointerup = capa.onpointercancel = () => { trazando = false; };
 
-  function terminar() {
-    fin = true; blanco.hidden = true; va.style.width = '100%'; anotar('escuela_termina', {});
-    const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), ir = crear('button', '', 'Ir a mi finca');
-    for (const t of ['Una máquina hace algo, un Brazo lo agarra y la Banda lo lleva. Todo el juego es eso', 'Arrastra para mover el mapa y pellizca o usa la rueda para acercar', 'Lo que brilla en el menú es lo que sigue, y arriba siempre dice qué hacer']) { const li = crear('li'); li.textContent = t; ul.append(li); }
-    ir.onclick = () => salir(); abajo.append(ir); caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', 'Ya sabes lo más difícil'), crear('p', '', 'Ahora sí, tu finca. Allá vas a lavar el café antes de venderlo, porque así pagan el triple.'), ul, abajo);
-    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Ya sabes lo más difícil'); fondo.append(caja); raiz.append(fondo); ir.focus();
+  /** Al final, o al saltar con algo ya armado: quien juega decide si esa es su finca. */
+  function terminar(completa = true) {
+    fin = true; blanco.hidden = true; if (completa) { va.style.width = '100%'; anotar('escuela_termina', {}); }
+    for (const [p, dir] of [[REVES, 1], [REVES2, 2]] as const) { const e = m.en(p.x, p.y); if (esBrazo(e)) m.orientar(e, dir); } // Si se salta justo ahí, no quedan al revés.
+    if (m.en(SOBRA.x, SOBRA.y)) m.demoler(SOBRA.x, SOBRA.y);
+    const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), titulo = completa ? 'Fin del tutorial' : '¿Seguimos desde aquí?';
+    const boton = (t: string, que: string, s: () => Salida, clase = '') => { const b = crear('button', clase, t); b.onclick = () => { anotar('escuela_sigue', { que }); salir(s()); }; abajo.append(b); return b; };
+    const cuenta = !estrena ? 'Esto era solo para practicar: tu finca está como la dejaste.' : completa ? 'Esta finca ya recoge, lava, empaca y vende sola. ¿La dejas lista y sigues desde aquí, o prefieres empezar de nuevo?' : 'Lo que llevas puede quedarse en tu finca. El menú te va mostrando la pieza que sigue.';
+    if (completa) for (const t of ['Una máquina hace algo, un Brazo lo agarra y la Banda lo lleva. Todo el juego es eso', 'Si un Brazo queda al revés le sale un botón amarillo: tócalo y se acomoda', 'Arrastra para mover el mapa y pellizca o usa la rueda para acercar', 'Lo que brilla en el menú es lo que sigue, y arriba siempre dice qué hacer']) { const li = crear('li'); li.textContent = t; ul.append(li); }
+    const primero = estrena ? boton('Seguir con esta finca', 'sigue', () => ({ finca: guardar(m, original) })) : boton('Volver a mi finca', 'vuelve', () => 'vuelve');
+    if (estrena) boton('Empezar de nuevo', 'nueva', () => 'nueva');
+    caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', titulo), crear('p', '', cuenta), ...(completa ? [ul] : []), abajo);
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo); fondo.append(caja); raiz.append(fondo); primero.focus();
   }
-  saltar.onclick = () => { anotar('escuela_salta', { numero: n + 1, leccion: l().id }); salir(); };
+  saltar.onclick = () => { if (fin) return; anotar('escuela_salta', { numero: n + 1, leccion: l().id }); if (!estrena) salir('vuelve'); else if (!n) salir('nueva'); else terminar(false); };
 
   const PASO = 1 / TPS;
   let previo = performance.now(), acumulado = 0, primera = true;
   const medir = () => { camara.ancho = app.screen.width; camara.alto = app.screen.height; };
   medir(); app.renderer.on('resize', medir);
   const cuadro = (ahora: number) => {
-    const seg = Math.min(0.25, Math.max(0, (ahora - previo) / 1000)); previo = ahora;
-    const q = l(), v = !q.modo && !lista ? 4 : 2;
-    acumulado += seg * v;
+    const seg = Math.min(0.25, Math.max(0, (ahora - previo) / 1000)); previo = ahora; // Al preguntar si se queda, la finca espera.
+    const q = l(), v = lista || q.modo ? 2 : q.id === 'vende' ? 7 : 4;
+    // Dónde agarra y dónde suelta, justo cuando se está hablando de eso.
+    const b = q.sitio && q.sitio.w === 1 ? m.en(q.sitio.x, q.sitio.y) : null;
+    vista.explicado = esBrazo(b) ? { x: b.x, y: b.y, dir: b.dir } : q.pieza === 'brazo' && q.id !== 'otro-brazo' && q.id !== 'ultimo-brazo' ? { x: q.sitio!.x, y: q.sitio!.y, dir: q.dir! } : null;
+    if (!fin) acumulado += seg * v;
     while (acumulado >= PASO) { m.paso(); acumulado -= PASO; }
     if (sembrado) { const u = (ahora - sembrado) / 1000; campo.edad = Math.max(campo.edad, 1200 * Math.min(1, 0.1 + u)); if (u < 2.4) campo.matas = campo.matas.map((_, i) => Math.max(0, Math.min(1, (u - 0.7 - (i % campo.w) * 0.06) * 1.2))); else sembrado = 0; }
     if (!q.modo && !lista && ahora - desde > 3500) {
-      const r = m.en(10, 13);
+      const r = m.en(RECIBO.x, RECIBO.y);
       if (q.id === 'recogen' ? !!r && 'salida' in r && (r.salida.cereza ?? 0) >= 4 : Object.keys(m.vendido).length > 0) cumplir();
     }
     // La cámara va sola a lo que toca mirar, entre el letrero y el menú.

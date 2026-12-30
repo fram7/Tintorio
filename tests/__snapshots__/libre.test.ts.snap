@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mapas libres > la misma semilla da siempre el mismo mapa, y otra da uno distinto 1`] = `
+[
+  [
+    1940501369,
+    3146407276,
+    3328036062,
+  ],
+  [
+    3060383270,
+    4222684205,
+    3001193007,
+  ],
+  [
+    4631880,
+    3164689481,
+    2884579865,
+  ],
+  [
+    3524689027,
+    2722752978,
+    81680893,
+  ],
+]
+`;

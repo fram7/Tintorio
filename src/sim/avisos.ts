@@ -36,7 +36,8 @@ export class Avisos {
       const { origen, destino } = puntas(m, b);
       if (origen) { const s = salen.get(origen); if (s) s.push(b); else salen.set(origen, [b]); }
       if (destino && 'tipo' in destino && destino.tipo !== 'campo') entran.add(destino as Entidad);
-      if ((!origen || !destino) && madura(b)) sueltos.push(enCasilla(b, !origen && !destino ? 'Un brazo no toca nada: ponlo entre dos piezas' : !origen ? 'Un brazo no tiene de dónde tomar' : 'Un brazo no tiene dónde soltar'));
+      if (m.tick - (vivas.get(b) ?? m.tick) >= 160 && m.malPuesto(b) !== null) sueltos.unshift(enCasilla(b, 'Un brazo quedó al revés: gíralo y se acomoda'));
+      else if ((!origen || !destino) && madura(b)) sueltos.push(enCasilla(b, !origen && !destino ? 'Un brazo no toca nada: ponlo entre dos piezas' : !origen ? 'Un brazo no tiene de dónde tomar' : 'Un brazo no tiene dónde soltar'));
     }
     const siguientes = (e: Entidad): Entidad[] => esBanda(e)
       ? [...(salen.get(e) ?? []), ...[e.siguiente, ...e.salidas.map((s) => s.banda)].filter((b): b is Banda => !!b)]

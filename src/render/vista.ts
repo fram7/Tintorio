@@ -671,7 +671,7 @@ export class Vista {
     for (const l of mundo.lotes) this.dibujarLote(l);
     this.dibujarGente(alfa, visible);
     this.moverAnimales(performance.now() / 1000);
-    this.dibujarGiros(ahora);
+    this.dibujarGiros(ahora); this.marcarTorcidos(ahora); this.rotular();
     this.dibujarPulsos(ahora);
     const parpadeo = performance.now() % 1200 < 850;
     this.dibujarCampos(visible, parpadeo);
@@ -715,6 +715,44 @@ export class Vista {
 
   /** Muestra un momento la entrada y la salida de un brazo recién puesto. */
   mostrarSentido(e: Brazo) { this.giros.set(e, { inicio: performance.now(), angulo: 0 }); }
+
+  /** Brazos que quedaron al revés: se les ve la flecha y un botón de girar encima. */
+  private readonly torcidos = new Map<Brazo, Container>();
+  private cuadroTorcidos = 0;
+  private marcarTorcidos(ahora: number) {
+    if (this.cuadroTorcidos++ % 12 === 0) {
+      const { brazos } = this.mundo;
+      for (const [b, s] of this.torcidos) if (!brazos.has(b) || this.mundo.malPuesto(b) === null) { s.destroy({ children: true }); this.torcidos.delete(b); }
+      for (const b of brazos) if (!this.torcidos.has(b) && this.mundo.malPuesto(b) !== null) {
+        const c = new Container(), g = new Graphics();
+        g.circle(0, 1.5, 11.5).fill({ color: 0x14140f, alpha: 0.35 }).circle(0, 0, 11).fill(0xffc83d).stroke({ width: 2, color: 0x33241a });
+        g.arc(0, 0, 5.4, -2.4, 2.1).stroke({ width: 2.6, color: 0x33241a }); g.moveTo(-7.6, -5.6).lineTo(-1.2, -6.4).lineTo(-3.4, -0.6).fill(0x33241a);
+        c.addChild(g); c.position.set((b.x + 0.5) * CASILLA, (b.y + 0.5) * CASILLA); this.capaAire.addChild(c); this.torcidos.set(b, c);
+      }
+    }
+    for (const c of this.torcidos.values()) c.scale.set(1 + Math.sin(ahora / 220) * 0.1);
+  }
+
+  /** «Agarra» y «Suelta» sobre lo que queda a cada lado del brazo que se mira, se pone o se gira. */
+  private readonly letreros = ([['Agarra', 0x1d5f8a], ['Suelta', 0x2f6f4f]] as const).map(([t, color]) => {
+    const texto = new Text({ text: t, resolution: 4, style: { fontFamily: 'Bricolage Grotesque Variable, sans-serif', fontSize: 13, fontWeight: '700', fill: 0xffffff } }), caja = new Graphics(), c = new Container();
+    texto.anchor.set(0.5); const w = texto.width + 14; caja.roundRect(-w / 2 + 1, -8, w, 21, 6).fill({ color: 0x14140f, alpha: 0.35 }).roundRect(-w / 2, -10.5, w, 21, 6).fill(color).stroke({ width: 1.6, color: 0xfff7de }); c.addChild(caja, texto); c.visible = false;
+    return c;
+  });
+  /** El brazo que explica el tutorial; en el juego se usa el que se señala o se va a poner. */
+  explicado: { x: number; y: number; dir: number; sale?: number; lejos?: number } | null = null;
+  private ponible: typeof this.explicado = null;
+  private rotular() {
+    const s = this.senalado, giro = [...this.giros.keys()].filter(esBrazo).at(-1), b = s && esBrazo(s) ? s : giro;
+    const p = this.explicado ?? this.ponible ?? (b ? { x: b.x, y: b.y, dir: b.dir, sale: entregaDe(b), lejos: lejosDe(b) } : null);
+    if (!this.letreros[0]!.parent) this.capaAire.addChild(...this.letreros);
+    this.letreros.forEach((l, i) => {
+      l.visible = !!p && this.camara.zoom > 0.6; if (!p) return;
+      const d = (i ? p.sale ?? p.dir : p.dir + 2) % 4, r = 1.25 + (p.lejos ?? 0), a = d * Math.PI / 2;
+      // De arriba abajo van a la izquierda, donde ni el dedo ni las flechas los tapan.
+      l.position.set((p.x + 0.5 + (d % 2 ? -1.35 : Math.cos(a) * (r + 0.25))) * CASILLA, (p.y + 0.5 + Math.sin(a) * r) * CASILLA); l.scale.set(Math.max(0.75, Math.min(1.3, 1.15 / this.camara.zoom)));
+    });
+  }
 
   /** Anillo breve que confirma dónde pasó algo. */
   pulso(x: number, y: number, lado: number, color: number, alto = lado) {
@@ -773,7 +811,7 @@ export class Vista {
     if (v.aro) v.aro.visible = visible;
     v.sobra.visible = visible && !!b.exceso;
     if (b.filtro) v.filtro.texture = this.texturaDe(b.filtro);
-    v.entra.visible = v.sale.visible = visible && (this.verSentidos || this.senalado === b || this.giros.has(b));
+    v.entra.visible = v.sale.visible = visible && (this.verSentidos || this.senalado === b || this.giros.has(b) || this.torcidos.has(b));
     if (!visible) return;
     if (b.mano) v.carga.texture = this.texturaDe(b.mano);
     const paso = b.nivel.paso ?? 0;
@@ -845,6 +883,7 @@ export class Vista {
   }
 
   mostrarFantasmas(lista: Fantasma[]) {
+    const f = lista.length === 1 ? lista[0]! : null; this.ponible = f && f.valido && esTipoBrazo(f.tipo) ? { x: f.x, y: f.y, dir: f.dir ?? 0, sale: ((f.dir ?? 0) + (f.dobla ?? 0)) % 4, lejos: BRAZO[f.tipo].alcance - 1 } : null;
     this.pintarFantasmas(lista.filter((f) => !f.plano || !f.valido), this.capaFantasmas);
     this.pintarFantasmas(lista.filter((f) => f.plano && f.valido), this.fantasmasAzules);
     this.dibujarAlcance(lista);

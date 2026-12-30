@@ -7,18 +7,19 @@ import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
 import { Suelo, type Mapa, type Region } from '../sim/mapa';
 import { aprendido } from '../data/niveles';
+import { codigoDe } from '../data/libre';
 import { esBrazo, type Boca, type Mundo } from '../sim/mundo';
 
 const VERSION = 1, MAPA = 5;
 /** Ancho de los primeros mapas, para saber qué árboles se habían talado. */
-const ANCHO_ANTES: Record<Region, number> = { escuela: 32, valle: 128, vallecito: 96, cauca: 128, huila: 160, sierra: 128 };
+const ANCHO_ANTES: Record<Region, number> = { valle: 128, vallecito: 96, cauca: 128, huila: 160, sierra: 128 };
 /** Si lo guardado es de un mapa que ya cambió. */
 export const deOtroMapa = (texto: string, region: Region) => region !== 'valle' && (JSON.parse(texto) as Guardada).mapa !== MAPA;
 /** Conexiones entre edificios: se vuelven a calcular al construirlos. */
 const CONEXIONES = new Set(['id', 'siguiente', 'salidas', 'entradas', 'ultimaEntrada', 'par', 'otra', 'curva', 'uso']);
 
 interface Guardada {
-  version: number; tick: number; monedas: number; mejoras: IdMejora[]; producido: Inventario; vendido: Inventario; empacados?: Mundo['empacados'];
+  version: number; /** El código del mapa, si salió de una semilla. */ libre?: string; tick: number; monedas: number; mejoras: IdMejora[]; producido: Inventario; vendido: Inventario; empacados?: Mundo['empacados'];
   talados: number[];
   nombre?: string;
   finca?: Partial<Record<IdFinca, number>>;
@@ -63,7 +64,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number): string {
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);

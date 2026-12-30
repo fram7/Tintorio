@@ -675,6 +675,64 @@ export class Atlas {
         g.strokeStyle = '#5a554c'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 9, y + h * 0.62); g.lineTo(x + 27, y + h * 0.74); g.moveTo(x + 51, y + h * 0.62); g.lineTo(x + 33, y + h * 0.74); g.stroke(); circulo(g, x + 14, y + h - 18, 5, '#7f9a52'); circulo(g, x + 44, y + h - 12, 6, '#7f9a52');
       }
     });
+    const tejas = (g: C, x: number, y: number, w: number, h: number, k: number) => { // Tejado de barro a dos aguas, visto desde arriba.
+      caja(g, x - 3, y - 3, w + 6, h + 6, 4, '#7c2f1c');
+      for (let f = 0; f * 13 < h - 2; f++) for (let c = 0; c * 11 < w - 2; c++) caja(g, x + c * 11, y + f * 13, Math.min(10.4, w - c * 11), Math.min(13, h - f * 13), 3, (f * 13 < h / 2 ? ['#b9522f', '#c45f38', '#ad4929'] : ['#d3703f', '#de7f4b', '#c96437'])[Math.floor(azar(c, f, k) * 3)]!);
+      caja(g, x - 3, y + h / 2 - 3, w + 6, 6, 3, '#f0a06b');
+    };
+    this.agregar('adorno-hacienda', R * 7, R * 5, (g) => { // El Paraíso: casa blanca y larga, corredor de columnas y rosales.
+      caja(g, 30, 34, 400, 190, 6, 'rgba(20,20,15,.34)'); caja(g, 20, 14, 408, 196, 4, '#e6ddc8'); tejas(g, 24, 18, 400, 118, 131);
+      caja(g, 20, 138, 408, 74, 3, '#fffdf4'); caja(g, 20, 176, 408, 36, 2, '#c98a55'); for (let x = 24; x < 426; x += 14) caja(g, x, 178, 12, 32, 1, '#b67a48');
+      for (let i = 0; i < 9; i++) { caja(g, 27 + i * 48, 140, 10, 72, 2, '#c9bfa6'); caja(g, 28 + i * 48, 140, 7, 70, 2, '#fff'); if (i < 8) caja(g, 46 + i * 48, 146, 22, 28, 2, i % 3 === 1 ? '#54371f' : '#2f6b4a'); }
+      caja(g, 196, 210, 56, 26, 2, '#a69c8e'); for (let k = 0; k < 3; k++) caja(g, 196, 212 + k * 8, 56, 2, 0, '#6b655c');
+      caja(g, 206, 236, 36, 80, 2, '#d9c39a');
+      for (const lado of [0, 1]) for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const x = 40 + lado * 222 + i * 27, y = 246 + j * 25; circulo(g, x + 2, y + 3, 11, 'rgba(18,34,20,.3)'); circulo(g, x, y, 11, '#38803d'); circulo(g, x - 3, y - 2, 4, ['#e2433a', '#fffdf4', '#ec5aa8'][(i + j) % 3]!); circulo(g, x + 4, y + 3, 3.2, ['#ec5aa8', '#e2433a', '#fffdf4'][(i + j) % 3]!); }
+    });
+    this.agregar('adorno-humilladero', R * 7, R * 3, (g) => { // Puente largo de ladrillo, con sus arcos sobre la quebrada.
+      g.fillStyle = '#4f9aa6'; g.beginPath(); g.moveTo(176, 0); g.quadraticCurveTo(206, 96, 178, 192); g.lineTo(270, 192); g.quadraticCurveTo(292, 96, 264, 0); g.fill();
+      caja(g, 6, 58, 440, 100, 4, 'rgba(20,20,15,.34)'); caja(g, 2, 44, 444, 100, 4, '#7a3520');
+      for (let f = 0; f < 3; f++) for (let i = 0; i < 28; i++) caja(g, 4 + i * 15.8 + (f % 2) * 4, 110 + f * 11, 14.6, 10, 1, ['#b5573a', '#c56a48', '#a64c31'][Math.floor(azar(i, f, 132) * 3)]!);
+      for (let i = 0; i < 9; i++) { const x = 30 + i * 48.5; g.fillStyle = i > 2 && i < 6 ? '#2f7683' : '#3a2417'; g.beginPath(); g.arc(x, 144, 15, Math.PI, 0); g.fill(); g.strokeStyle = '#e0a07c'; g.lineWidth = 4; g.beginPath(); g.arc(x, 144, 17, Math.PI, 0); g.stroke(); }
+      caja(g, 2, 50, 444, 54, 2, '#b9ad98'); for (let i = 0; i < 90; i++) caja(g, 6 + azar(i, 1, 133) * 428, 54 + azar(i, 2, 133) * 42, 9, 6, 2, i % 2 ? '#a69a85' : '#cbbfaa');
+      for (const y of [42, 101]) { caja(g, 0, y, 448, 10, 2, '#7a3520'); caja(g, 0, y, 448, 7, 2, '#d3805c'); }
+    });
+    this.agregar('adorno-hipogeo', R * 4, R * 4, (g) => { // Entrada en caracol y cámara pintada de rojo, negro y blanco.
+      circulo(g, 132, 136, 120, 'rgba(18,28,18,.3)'); circulo(g, 126, 126, 118, '#8d7a56'); circulo(g, 126, 126, 104, '#6b5238');
+      for (let n = 0; n < 13; n++) { const a = n * 0.42 - 1.5, c = 200 - n * 10; g.fillStyle = `rgb(${c},${Math.round(c * 0.8)},${Math.round(c * 0.58)})`; g.beginPath(); g.moveTo(126, 126); g.arc(126, 126, 98, a, a + 0.4); g.fill(); }
+      circulo(g, 126, 126, 56, '#2a1c14'); circulo(g, 126, 126, 51, '#efe4cc');
+      for (let n = 0; n < 8; n++) { g.save(); g.translate(126, 126); g.rotate(n * TAU / 8); for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? '#2a1c14' : '#b3372a'; g.beginPath(); g.moveTo(20 + k * 10, 0); g.lineTo(27 + k * 10, -7 - k * 2); g.lineTo(34 + k * 10, 0); g.lineTo(27 + k * 10, 7 + k * 2); g.fill(); } g.restore(); }
+      circulo(g, 126, 126, 16, '#2a1c14'); circulo(g, 126, 126, 11, '#b3372a'); for (let n = 0; n < 18; n++) { const a = n * TAU / 18; circulo(g, 126 + Math.cos(a) * 111, 126 + Math.sin(a) * 111, 9, n % 2 ? '#a39d8c' : '#8a8576'); }
+    });
+    this.agregar('adorno-tatacoa', R * 7, R * 5, (g) => { // Cárcavas rojas y grises, con cactus.
+      const w = R * 7, h = R * 5, mancha = (e: number, color: string, k: number) => { g.fillStyle = color; g.beginPath(); for (let n = 0; n <= 40; n++) { const a = n / 40 * TAU, q = e * (0.86 + azar(n % 40, k, 134) * 0.14); g.lineTo(w / 2 + Math.cos(a) * q * (w / 2 - 6), h / 2 + Math.sin(a) * q * (h / 2 - 6)); } g.fill(); };
+      mancha(1, '#c98a58', 1); mancha(0.92, '#c26a3c', 2);
+      for (let n = 0; n < 15; n++) { const x = 62 + (n % 5) * 78 + azar(n, 1, 135) * 26, y = 62 + Math.floor(n / 5) * 80 + azar(n, 2, 135) * 30, e = 26 + azar(n, 3, 135) * 14, gris = n % 4 === 1; for (const [d, c] of (gris ? [[1, '#6e6a63'], [0.76, '#948f85'], [0.48, '#b5afa3']] : [[1, '#7e3218'], [0.76, '#a8482a'], [0.48, '#d07a4c']]) as [number, string][]) { g.fillStyle = c; g.beginPath(); for (let k = 0; k <= 14; k++) { const a = k / 14 * TAU, q = e * d * (k % 2 ? 0.7 : 1.05); g.lineTo(x + Math.cos(a) * q * 1.25, y + Math.sin(a) * q); } g.fill(); } }
+      for (let n = 0; n < 9; n++) { const x = 50 + azar(n, 4, 135) * (w - 100), y = 40 + azar(n, 5, 135) * (h - 80); caja(g, x + 3, y + 4, 9, 30, 4, 'rgba(20,20,15,.34)'); caja(g, x, y, 9, 30, 4, '#3f7d43'); caja(g, x - 9, y + 8, 9, 6, 3, '#3f7d43'); caja(g, x - 9, y - 1, 6, 14, 3, '#4d9450'); caja(g, x + 9, y + 13, 9, 6, 3, '#3f7d43'); caja(g, x + 12, y + 4, 6, 14, 3, '#4d9450'); circulo(g, x + 4.5, y - 1, 3.4, '#ec5aa8'); }
+    });
+    this.agregar('adorno-lavapatas', R * 5, R * 4, (g) => { // Roca con canales y figuras talladas por donde corre el agua.
+      caja(g, 14, 18, 298, 230, 60, 'rgba(18,28,18,.34)'); caja(g, 6, 8, 300, 230, 58, '#6f6455'); caja(g, 14, 14, 284, 214, 52, '#93856f');
+      const agua = (p: [number, number][], ancho: number) => { for (const [c, l] of [['#4a4033', ancho + 7], ['#4a9fae', ancho], ['rgba(220,245,250,.55)', 2]] as const) { g.strokeStyle = c; g.lineWidth = l; g.lineJoin = g.lineCap = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); } };
+      agua([[20, 60], [90, 70], [112, 112], [180, 118], [204, 78], [296, 88]], 13); agua([[112, 112], [96, 168], [150, 200], [300, 186]], 11); agua([[180, 118], [214, 150], [208, 192]], 9);
+      for (const [x, y, w, h] of [[128, 34, 52, 50], [224, 116, 54, 44], [30, 104, 46, 46]] as const) { caja(g, x - 4, y - 4, w + 8, h + 8, 10, '#4a4033'); caja(g, x, y, w, h, 8, '#4a9fae'); caja(g, x + 5, y + 5, w - 18, 4, 2, 'rgba(220,245,250,.6)'); }
+      // Lagartos y serpientes en relieve.
+      for (const [x, y, a] of [[236, 42, 0.3], [60, 196, -0.5], [150, 160, 0.9]] as const) { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = '#5b503f'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(-8, -9, 4, 0); g.quadraticCurveTo(12, 6, 22, 0); g.stroke(); g.lineWidth = 4; for (const k of [-10, 8]) { g.beginPath(); g.moveTo(k - 5, -11); g.lineTo(k, 0); g.lineTo(k - 5, 11); g.stroke(); } circulo(g, 24, 0, 6.5, '#5b503f'); g.restore(); }
+      for (let n = 0; n < 16; n++) circulo(g, 26 + azar(n, 1, 136) * 262, 24 + azar(n, 2, 136) * 200, 3 + azar(n, 3, 136) * 5, '#7f9a52');
+    });
+    this.agregar('adorno-quinta', R * 6, R * 5, (g) => { // Quinta amarilla, patio de tamarindos y altar blanco.
+      caja(g, 26, 30, 344, 168, 5, 'rgba(20,20,15,.34)'); caja(g, 16, 14, 344, 168, 4, '#e0a93a'); tejas(g, 20, 18, 336, 96, 137);
+      caja(g, 16, 118, 344, 64, 3, '#f0c04c'); caja(g, 16, 172, 344, 10, 2, '#fffdf4'); caja(g, 16, 118, 344, 6, 1, '#fffdf4');
+      for (let i = 0; i < 7; i++) { const x = 32 + i * 47; caja(g, x, 130, 28, 42, 2, '#fffdf4'); caja(g, x + 4, 134, 20, 38, 1, i === 3 ? '#54371f' : '#2f6b4a'); }
+      caja(g, 168, 182, 40, 58, 2, '#e2d5b4'); caja(g, 146, 236, 86, 74, 4, '#a69c8e'); caja(g, 150, 238, 78, 66, 4, '#fffdf4'); caja(g, 164, 250, 50, 42, 3, '#dfe4e6'); circulo(g, 189, 271, 13, '#b9c4c9'); circulo(g, 189, 269, 9, '#fffdf4');
+      for (const [x, y, e] of [[64, 254, 52], [312, 250, 56]] as const) { circulo(g, x + 6, y + 9, e, 'rgba(18,34,20,.3)'); for (let n = 0; n < 24; n++) { const a = n * 2.4, q = Math.sqrt(n / 24) * e * 0.74; circulo(g, x + Math.cos(a) * q, y + Math.sin(a) * q, e * 0.3, ['#2b5e2c', '#478a38', '#6ca349'][n % 3]!); } }
+    });
+    this.agregar('adorno-pueblito', R * 5, R * 5, (g) => { // Bohíos redondos de palma sobre anillos de piedra.
+      g.strokeStyle = '#a39d8c'; g.lineWidth = 20; g.lineCap = 'round'; g.beginPath(); g.moveTo(90, 96); g.lineTo(168, 170); g.lineTo(232, 92); g.moveTo(168, 170); g.lineTo(160, 262); g.stroke(); g.strokeStyle = '#c3bca8'; g.lineWidth = 13; g.setLineDash([15, 6]); g.stroke(); g.setLineDash([]);
+      for (const [x, y, e, k] of [[86, 88, 68, 1], [236, 84, 62, 2], [160, 236, 74, 3]] as const) {
+        circulo(g, x + 6, y + 9, e, 'rgba(18,28,18,.34)'); circulo(g, x, y, e, '#5d5a50'); const n = Math.round(e * 0.42); for (let i = 0; i < n; i++) { const a = i * TAU / n; g.save(); g.translate(x + Math.cos(a) * (e - 7), y + Math.sin(a) * (e - 7)); g.rotate(a); caja(g, -6, -6.5, 12, 13, 3, ['#a39d8c', '#8a8576', '#b8b2a0'][Math.floor(azar(i, k, 138) * 3)]!); g.restore(); }
+        const q = e - 17; circulo(g, x, y, q, '#6e5a24'); for (let i = 0; i < 44; i++) { const a = i * TAU / 44; g.strokeStyle = ['#c9ad5a', '#a88a3e', '#dcc27a'][i % 3]!; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); g.stroke(); }
+        g.strokeStyle = 'rgba(84,60,20,.5)'; g.lineWidth = 2.5; for (const f of [0.4, 0.72]) { g.beginPath(); g.arc(x, y, q * f, 0, TAU); g.stroke(); } circulo(g, x, y, 7, '#5c4a1c');
+      }
+    });
     this.agregar('adorno-almacigo', R * 4, R * 3, (g) => {
       for (let j = 0; j < 4; j++) for (let i = 0; i < 11; i++) { const x = 24 + i * 21, y = 30 + j * 40 + (i % 2) * 5; circulo(g, x, y, 9.5, '#25211f'); circulo(g, x, y, 7, '#54371f'); for (const a of [0.4, 2.5, 4.5]) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#6fbf52'; g.beginPath(); g.ellipse(6, 0, 6, 2.9, 0, 0, TAU); g.fill(); g.restore(); } }
       // Polisombra sobre guaduas.

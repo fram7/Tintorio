@@ -28,7 +28,9 @@ import {  girar,DX, DY, type Dir } from '../sim/direcciones';
 import { colorMinimapa } from '../render/terreno';
 import type { Eficiencia } from '../sim/uso';
 import { loQueSigue, type Sugerencia } from '../sim/linea';
-import { camposDe, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
+import { codigoDe, type MapaLibre } from '../data/libre';
+import { enlaceDe, nombreRegion, pantallaLibre, senasDe } from './libre';
+import { camposDe, CUENTO_ADORNO, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
 import { abonoMaximo, areaDe, camposAlOtroLado, camposCerca, cosechaDe, daria, cupoRecibo, lotesCerca, costoFumigar, maduras, rindeCampo, type Campo } from '../sim/campos';
 import { TPS, empaca, esBanda, esBrazo, esLote, esMaquina, vaEnPar, vigor, type Entidad, type Estado, type Mundo } from '../sim/mundo';
 
@@ -93,6 +95,9 @@ interface Acciones {
   reiniciar(): void;
   /** Guarda y abre otra finca. */
   viajar(id: IdPartida): void;
+  /** Arma un mapa libre y se va para allá. Devuelve por qué no se pudo. */
+  crearLibre(l: MapaLibre): string | null;
+  borrarLibre(id: IdPartida): void;
   /** Entra o sale del modo de pruebas. */
   probar(si: boolean): void;
   /** Cambia esta finca de pruebas por una ya armada. */
@@ -164,7 +169,7 @@ const cura = (v: Variedad) => v === 'geisha' ? 'llévale abono premium y fertili
 const CORTO: Partial<Record<IdMejora, string>> = { reparto: 'Divisor', gancho: 'Gancho', tienda: 'Tienda', cofer: 'Cofermentado', caturra: 'Caturra', sl28: 'SL28', geisha: 'Geisha', garrucha: 'Garrucha', seleccion: 'Selección', tostado: 'Tostado', marca: 'Marca', trilla: 'Exportar', honey: 'Honey', natural: 'Natural', camas: 'Camas', bio: 'Reactor' };
 const CUANTOS: Record<number, string> = { 2: 'Dos', 6: 'Seis', 12: 'Doce', 14: 'Catorce' };
 const HACIA = ['la derecha', 'abajo', 'la izquierda', 'arriba'] as const;
-const AGUA: Record<Region, string> = { escuela: 'Agua', valle: 'Río Cauca', vallecito: 'Agua del río Cauca', cauca: 'Río encañonado', huila: 'Río Magdalena', sierra: 'Agua de la Sierra' };
+const AGUA: Record<Region, string> = { valle: 'Río Cauca', vallecito: 'Agua del río Cauca', cauca: 'Río encañonado', huila: 'Río Magdalena', sierra: 'Agua de la Sierra' };
 /** Igual que en los estilos: celular en vertical o en horizontal. */
 const MAC = /Mac/.test(navigator.platform);
 const CELULAR = matchMedia('(max-width: 760px), (max-height: 500px)');
@@ -174,7 +179,7 @@ const trazos = (d: string, ancho = 2.6) => `<svg viewBox="0 0 24 24" fill="none"
 /** Marca lo que hay que desbloquear antes de construirlo. */
 const CANDADO = () => { const c = crear('i', 'candado', trazos('M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', 3)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Por desbloquear'); return c; };
 /** Qué le falta a un brazo que no une dos piezas. */
-const sinPuntas = (m: Mundo, b: Entidad) => { if (!esBrazo(b)) return ''; const { origen, destino } = puntas(m, b); return !origen && !destino ? 'No toca nada: ponlo entre dos piezas' : !origen ? 'No tiene nada atrás de dónde tomar' : !destino ? 'No tiene dónde soltar: ponle algo adelante' : ''; };
+const sinPuntas = (m: Mundo, b: Entidad) => { if (!esBrazo(b)) return ''; const { origen, destino } = puntas(m, b); return m.malPuesto(b) !== null ? 'Quedó al revés: gíralo y se acomoda' : !origen && !destino ? 'No toca nada: ponlo entre dos piezas' : !origen ? 'No tiene nada atrás de dónde tomar' : !destino ? 'No tiene dónde soltar: ponle algo adelante' : ''; };
 const numero = (n: number) => Math.round(n).toLocaleString('de-DE');
 /** El tostado ya empacado: por cada proceso, en kilo y de 250 g. */
 const EN_BOLSA = ['cajaTostado', 'bolsaTostado', 'cajaHoney', 'bolsaHoney', 'cajaNatural', 'bolsaNatural', 'cajaBio', 'bolsaBio', 'cajaCofer', 'bolsaCofer'] as const;
@@ -814,16 +819,51 @@ export class Interfaz {
     this.panelViajes.replaceChildren(mapa, carta);
     ver(this.mirada);
     this.panelViajes.append(crear('p', '', 'Mientras juegas en una finca, las otras siguen trabajando, hasta una hora. Cada una tiene su propia plata.'));
-    // La del Huila es de antes: solo se muestra a quien ya la tenía.
-    for (const [id, dice] of [['libre-sierra', 'Una finca de la Sierra Nevada sin metas, con todo por desbloquear'], ['libre-huila', 'Tu finca libre de antes, en el Huila']] as const) {
+    this.panelViajes.append(this.mapasLibres());
+    // Estos son de antes: solo se muestran a quien ya los tenía.
+    for (const [id, dice] of [['libre-sierra', 'Tu finca libre de antes, en la Sierra'], ['libre-huila', 'Tu finca libre de antes, en el Huila']] as const) {
       const libre = PARTIDAS.find((p) => p.id === id)!, b = crear('button'), t = crear('span');
-      if (id === 'libre-huila' && !empezada(libre)) continue;
-      t.append(crear('strong', '', id === 'libre-huila' ? 'Juego libre del Huila' : 'Juego libre'), crear('small', '', dice));
+      if (!empezada(libre)) continue;
+      t.append(crear('strong', '', id === 'libre-huila' ? 'Juego libre del Huila' : 'Juego libre de la Sierra'), crear('small', '', dice));
       b.append(t, crear('span', 'precio', aqui === id ? 'Estás aquí' : empezada(libre) ? 'Volver' : 'Empezar')); b.disabled = aqui === id; b.classList.toggle('aqui', aqui === id);
       b.onclick = () => this.accionesFinca.viajar(id);
       this.panelViajes.append(b);
     }
     this.tienda.scrollTop = 0;
+  }
+
+  /** Los mapas que salen de una semilla: los que ya hay y el botón para armar otro. */
+  private mapasLibres(): HTMLElement {
+    const caja = crear('section', 'libres'), hay = PARTIDAS.filter((p) => p.libre), puestos = PARTIDAS.filter((p) => p.libre !== undefined).length;
+    caja.append(crear('h3', '', 'Mapas libres'));
+    for (const p of hay) {
+      const l = p.libre!, aqui = p.id === this.partida, fila = crear('div', `libre${aqui ? ' aqui' : ''}`), t = crear('div'), h = crear('strong'), pie = crear('div', 'botones');
+      h.textContent = aqui ? this.mundo.nombre : this.deLejos(p.clave)?.nombre ?? 'Mapa libre'; t.append(h, crear('small', '', `${nombreRegion(l)} · ${codigoDe(l)}`));
+      const ir = crear('button', '', aqui ? 'Estás aquí' : 'Ir'), da = crear('button', 'otro', 'Compartir'); ir.disabled = aqui; ir.onclick = () => this.accionesFinca.viajar(p.id); da.onclick = () => void this.compartir(l);
+      pie.append(ir, da);
+      if (!aqui) { const b = crear('button', 'borrar', 'Borrar'); b.onclick = () => this.mostrarCartel(`¿Borrar ${h.textContent}?`, 'Se pierde lo que construiste ahí. El mapa lo puedes volver a crear con la misma semilla.', [], [['No, dejarla', () => {}], ['Borrar', () => { this.accionesFinca.borrarLibre(p.id); this.enViajes(); }]], 0); pie.append(b); }
+      fila.append(t, pie); caja.append(fila);
+    }
+    if (hay.length < puestos) {
+      const b = crear('button'), t = crear('span'); t.append(crear('strong', '', 'Crear mapa libre'), crear('small', '', 'Escoge región, tamaño, tecnología y semilla')); b.append(t); b.onclick = () => this.armarLibre(); caja.append(b);
+    } else caja.append(crear('p', '', 'Caben tres. Borra uno para crear otro.'));
+    return caja;
+  }
+  private armarLibre() { this.panelViajes.replaceChildren(pantallaLibre((l) => this.accionesFinca.crearLibre(l), () => this.enViajes())); this.tienda.scrollTop = 0; }
+  private async compartir(l: MapaLibre) {
+    const enlace = enlaceDe(l), texto = `Juega mi mapa de Tintorio: ${senasDe(l)}`;
+    if (this.tactil && navigator.share) { try { await navigator.share({ title: 'Tintorio', text: texto, url: enlace }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(enlace); this.destello('Enlace copiado: pégalo donde quieras', true); }
+    catch { this.mostrarCartel('Comparte este mapa', 'Copia este enlace, o dicta el código: quien lo abra juega el mismo mapa.', [enlace, codigoDe(l)], [['Listo', () => {}]]); }
+  }
+  /** Alguien abrió un enlace con un mapa. */
+  invitar(l: MapaLibre, no: () => void) {
+    const { datos } = this.accionesFinca, primera = this.mundo.tick < 1200 && !!this.mundo.nivel, ya = PARTIDAS.some((p) => p.libre && codigoDe(p.libre) === codigoDe(l));
+    this.mostrarCartel(ya ? 'Ya tienes este mapa' : 'Te compartieron un mapa', `${senasDe(l)}. Semilla ${l.semilla}.`, primera && !ya ? ['Si es tu primera vez, empieza por la historia: ahí se aprende a jugar. El mapa te espera en el mismo enlace'] : ya ? [] : ['Tus otras fincas no cambian'], [
+      [ya ? 'Seguir en ese mapa' : 'Jugar este mapa', () => { datos.aceptar(); const falla = this.accionesFinca.crearLibre(l); if (falla) this.mostrarCartel('No se pudo crear', falla, [], [['Ver mis mapas', () => this.abrirPanel('viajes')], ['Seguir en mi finca', no]]); }],
+      [primera ? 'Empezar por la historia' : 'Ahora no', no],
+    ]);
+    this.notaTerminos('Al jugar', () => this.invitar(l, no));
   }
 
   /** Copias de la partida y lo que no se usa todos los días. */
@@ -838,7 +878,7 @@ export class Interfaz {
     };
     this.panelAjustes.replaceChildren();
     grupo('Aprender');
-    boton('La escuelita', 'Lo básico en tres minutos. Tu finca te espera', () => this.accionesFinca.escuela());
+    boton('La escuelita', 'Lo básico en tres minutos, sin tocar tu finca', () => this.accionesFinca.escuela());
     if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
     if (this.mundo.nivel) boton('Ver la presentación', 'Lo que se aprende en esta finca', () => this.presentar('Seguir'));
     grupo('Sonido');
@@ -885,7 +925,7 @@ export class Interfaz {
   private confirmarCopia(texto: string) {
     const r = leerRespaldo(texto);
     if (!r) return this.mostrarCartel('Ese archivo no sirve', 'No es una copia de Tintorio o está dañada. Tus fincas siguen igual.', [], [['Entendido', () => {}]]);
-    const nombre = (id: IdPartida) => { const p = PARTIDAS.find((x) => x.id === id)!; return p.nivel ? p.nivel.nombre : `${REGIONES[p.region].nombre}, juego libre`; };
+    const nombre = (id: IdPartida) => { const p = PARTIDAS.find((x) => x.id === id)!; return p.nivel ? p.nivel.nombre : p.libre !== undefined ? 'Mapa libre' : `${REGIONES[p.region].nombre}, juego libre`; };
     this.mostrarCartel('¿Traer estas fincas?', 'Reemplazan todas las que tienes ahora, y lo que no venga en la copia se quita. Después puedes volver a lo de antes desde Ajustes.', r.fincas.map((f) => `${nombre(f.id)}: ${f.nombre}, ${numero(f.monedas)} monedas`), [
       ['No, dejar las mías', () => {}],
       ['Traerlas', () => {
@@ -968,7 +1008,7 @@ export class Interfaz {
   /** Antes de la primera finca: a quien nunca ha jugado algo así se le enseña paso a paso. */
   private ofrecerEscuela() {
     const { datos } = this.accionesFinca;
-    this.mostrarCartel('¿Te enseño a jugar?', 'Son tres minutos, paso a paso y sin afán. Aprendes a sembrar, a mover el café y a venderlo.\n\nNo hace falta haber jugado nada parecido.', [], [['Sí, enséñame', () => { datos.aceptar(); this.accionesFinca.escuela(); }], ['Ya sé jugar', () => { datos.aceptar(); this.presentar(); }]], 1, { finca: 'valle', gesto: 'saluda' });
+    this.mostrarCartel('¿Te enseño a jugar?', 'Son tres minutos, paso a paso y sin afán: sembrar, lavar el café y venderlo.\n\nLo que armes queda en tu finca, así que ya vas adelantando.', [], [['Sí, enséñame', () => { datos.aceptar(); this.accionesFinca.escuela(); }], ['Ya sé jugar', () => { datos.aceptar(); this.presentar(); }]], 1, { finca: 'valle', gesto: 'saluda' });
     this.notaTerminos('Al seguir', () => this.ofrecerEscuela());
   }
   private notaTerminos(cuando: string, volver: () => void) {
@@ -1821,7 +1861,7 @@ export class Interfaz {
           const abono = campo.efecto > 0 ? (campo.mejora > LOTE.mejoraAbono ? ', con abono premium' : ', abonado') : '';
           html = `<h2>${campo.nombre}</h2><p>${n} matas de ${v.nombre}${abono}. ${roya > 0.05 ? `Tiene roya: ${campo.efecto > 0 ? 'el abono la está curando.' : `${cura(campo.variedad!)}.`}` : crece < 1 ? 'Está creciendo.' : PIDE[campo.variedad!] && campo.efecto <= 0 && cerca ? `${PIDE[campo.variedad!]!.replace(/^./, (l) => l.toUpperCase())}.` : cerca ? '' : 'Nadie lo cosecha: ponle un Recibo y una casa cerca.'}</p>${depositos(abonosDe(campo, campo.variedad!, abonoMaximo(campo), !!this.mundo.producido.abonoPremium), crece < 1 ? anillo(crece * 100, `${Math.floor(crece * 100)} %`, 'creciendo') : (() => { const da = rindeCampo(campo, this.mundo), p = Math.round(da / (daria(campo, campo.variedad!, this.mundo) * LOTE.mejoraPremium) * 100); return anillo(p, `${p} %`, `rendimiento<br>${decimal(da)} kg/min`); })(), [deProducto(deVariedad('cereza', campo.variedad!), listas, n, { nombre: 'Matas maduras', unidad: '', alerta: true })], ['Recibe', 'Da'])}<dl>${fila('Vale en cereza', `${decimal(rindeCampo(campo, this.mundo) / 40 * PRECIO[deVariedad('costalCereza', campo.variedad!) as TipoCostal])} monedas/min`)}${fila('Cogido con este cultivo', `${numero(campo.cogido)} kg`)}${fila('Recolectores cerca', `${cerca} · pide ${Math.max(1, Math.ceil(rindeCampo(campo, this.mundo) / RECOLECTOR.rinde))}`)}${v.roya ? medidor('Roya', roya * 100, 100, true, ' %') : ''}</dl>`;
         }
-      } else if (!e && m.zona[i]! > 100) html = `<h2>${NOMBRE_ADORNO[m.adornos[m.zona[i]! - 101]!.tipo]}</h2><p>${m.adornos[m.zona[i]! - 101]!.tipo === 'casa' ? 'Toca para entrar a la casa.' : m.adornos[m.zona[i]! - 101]!.tipo === 'pozo' ? 'Tanques y canales de lavado a 7 casillas o menos trabajan un 50 % más rápido.' : 'Parte de la finca.'}</p>`;
+      } else if (!e && m.zona[i]! > 100) html = `<h2>${NOMBRE_ADORNO[m.adornos[m.zona[i]! - 101]!.tipo]}</h2><p>${m.adornos[m.zona[i]! - 101]!.tipo === 'casa' ? 'Toca para entrar a la casa.' : m.adornos[m.zona[i]! - 101]!.tipo === 'pozo' ? 'Tanques y canales de lavado a 7 casillas o menos trabajan un 50 % más rápido.' : CUENTO_ADORNO[m.adornos[m.zona[i]! - 101]!.tipo] ?? 'Parte de la finca.'}</p>`;
       else if (!e) {
         const suelo = m.suelo[i];
         const nombre = m.arbol[i] ? ['', 'Árbol de sombra', 'Palma', 'Guadual', 'Eucalipto', 'Yarumo blanco', 'Frailejón'][m.arbol[i]!]! : suelo === Suelo.Agua ? AGUA[m.region] : suelo === Suelo.Barranco ? 'Barranco' : suelo === Suelo.Cana ? 'Cañaduzal' : suelo === Suelo.Camino ? 'Camino' : 'Potrero';

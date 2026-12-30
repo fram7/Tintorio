@@ -366,7 +366,7 @@ export const COSTO: Record<TipoEdificio, number> = {
   ensacadora: 15, muelle: 400, trilladora: 60, zaranda: 150, escogida: 200, tostador: 400, empacadora: 250, dosificadora: 600,
 };
 /** Las primeras no cuestan: con ellas siempre se puede armar una línea que venda. */
-export const GRATIS: Partial<Record<TipoEdificio, number>> = { lote: 3, recibo: 1, casa: 1, brazo: 5, banda: 25, ensacadora: 1, muelle: 1, despulpadora: 1, tanque: 1, lavadora: 1 };
+export const GRATIS: Partial<Record<TipoEdificio, number>> = { lote: 3, recibo: 1, casa: 1, brazo: 6, banda: 25, ensacadora: 1, muelle: 1, despulpadora: 1, tanque: 1, lavadora: 1 };
 /** Después del Valle solo viene lo justo para vender cereza: así nadie queda sin salida. Lo demás se paga con la plata de llegada. */
 export const GRATIS_LUEGO: Partial<Record<TipoEdificio, number>> = { recibo: 1, casa: 1, brazo: 3, ensacadora: 1, muelle: 1 };
 /** Lo que deja el abuelo para arrancar. */

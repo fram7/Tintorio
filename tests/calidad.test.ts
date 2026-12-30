@@ -83,7 +83,7 @@ describe('calidad de vida', () => {
   });
   it('copiar conserva el nivel y cobra la pieza más sus mejoras', () => {
     const m = nuevo(900), pon = (x: number, tipo: 'banda' | 'brazo', n: number) => ({ tipo, x, y: 80, dir: 0 as Dir, nivel: { paso: n } });
-    for (let i = 0; i < 100; i++) m.construir('banda', 40 + i % 20, 90 + Math.floor(i / 20), 0); for (let i = 0; i < 5; i++) m.construir('brazo', 40 + i, 86, 0);
+    for (let i = 0; i < 100; i++) m.construir('banda', 40 + i % 20, 90 + Math.floor(i / 20), 0); for (let i = 0; i < 6; i++) m.construir('brazo', 40 + i, 86, 0);
     m.monedas = 4; expect(m.planos.costo([pon(40, 'banda', 2)])).toBe(5); expect(m.planos.ponerYa(pon(40, 'banda', 2))).toBe(false); expect([m.en(40, 80), m.monedas]).toEqual([null, 4]);
     m.monedas = 30; m.historial.abrir(); expect(m.planos.comprar(m.planos.lista[0]!)).toBe(true); m.historial.cerrar(); const e = m.en(40, 80)!; expect([e.nivel.paso, m.monedas, m.vale(e)]).toEqual([2, 25, 5]);
     m.historial.deshacer(); expect([m.en(40, 80), m.monedas, m.planos.lista.length]).toEqual([null, 30, 1]); m.historial.rehacer(); expect([m.en(40, 80)!.nivel.paso, m.monedas]).toEqual([2, 25]);

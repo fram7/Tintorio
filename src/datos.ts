@@ -13,7 +13,7 @@ const LLAVE = 'pachorio-datos';
 const TOPE = 200;
 /** Eventos por aparato al día: cuida el plan gratis (un millón al mes). Lo más valioso pasa siempre. */
 export const TOPE_DIA = 300;
-const SIEMPRE = new Set(['abre', 'paso', 'escuela', 'escuela_salta', 'escuela_termina', 'meta', 'compra_finca', 'completa', 'opina']);
+const SIEMPRE = new Set(['abre', 'paso', 'escuela', 'escuela_salta', 'escuela_termina', 'escuela_sigue', 'meta', 'compra_finca', 'completa', 'opina']);
 
 export class Datos {
   private aceptados = false;

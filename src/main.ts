@@ -5,12 +5,13 @@ import { Controles } from './controles';
 import { Camara } from './render/camara';
 import { Vista } from './render/vista';
 import { escenarioCarga, escenarioLinea } from './sim/escenarios';
-import { Mapa, REGIONES } from './sim/mapa';
+import { Mapa } from './sim/mapa';
+import { codigoDe, leerCodigo, type MapaLibre } from './data/libre';
 import { HERENCIA } from './data/catalogo';
 import { Mundo, TPS } from './sim/mundo';
 import { cargar, deOtroMapa, guardar, resumen } from './save/partida';
 import { armarMuestra } from './sim/muestra';
-import { ACTUAL, anotarHistoria, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
+import { ACTUAL, anotarHistoria, APUNTE, mapaDe, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
 import { version } from '../package.json';
@@ -21,7 +22,9 @@ import { despertar, sonar } from './sonido';
 const opciones = new URLSearchParams(PUBLICO ? '' : location.search);
 const carga = opciones.has('carga');
 const partida = opciones.has('linea') || carga ? PARTIDAS.find((p) => p.id === 'libre-valle')! : escogida(opciones);
-const { region, clave: CLAVE, nivel } = partida;
+const { region, clave: CLAVE, nivel, libre } = partida;
+/** El mapa que trae el enlace que alguien compartió. Funciona también en la versión publicada. */
+const compartido = leerCodigo(new URLSearchParams(location.search).get('mapa') ?? '');
 
 /** De qué página viene: solo el nombre del sitio, nunca la dirección completa. */
 const llegada = () => { let viene = 'directo'; try { if (document.referrer) viene = new URL(document.referrer).hostname; } catch { /* Sin dato. */ } return { viene: viene === location.hostname ? 'el juego' : viene, en_marco: window !== window.parent }; };
@@ -45,16 +48,26 @@ async function iniciar() {
   document.getElementById('mundo')!.append(app.canvas);
 
   const datos = new Datos(PUBLICO && !PRUEBAS ? import.meta.env.VITE_DATOS_URL ?? '' : '', import.meta.env.VITE_DATOS_CLAVE ?? '', localStorage, { version, tactil: matchMedia('(pointer: coarse)').matches, pantalla: Math.min(innerWidth, innerHeight) < 500 ? 'celular' : innerWidth < 1100 ? 'mediana' : 'grande' });
-  if (enEscuela() || opciones.has('escuela')) return abrirEscuela(app, document.getElementById('ui')!, datos, () => { marcarEscuela('lista'); void datos.enviar(); location.href = location.pathname; });
+  if (!compartido && (enEscuela() || opciones.has('escuela'))) {
+    const valle = PARTIDAS[0]!, estrena = sinJugar(valle);
+    return abrirEscuela(app, document.getElementById('ui')!, datos, {
+      estrena, apunte: localStorage.getItem(APUNTE), anotar: (a) => { try { localStorage.setItem(APUNTE, a); } catch (e) { console.error('No se pudo guardar la clase', e); } },
+      salir: (s) => {
+        // Nunca se pisa un Valle ya jugado, aunque se haya empezado en otra pestaña.
+        if (s !== 'vuelve' && sinJugar(valle)) { if (s === 'nueva') localStorage.removeItem(valle.clave); else localStorage.setItem(valle.clave, s.finca); recordar(valle.id); }
+        localStorage.removeItem(APUNTE); marcarEscuela('lista'); void datos.enviar(); location.href = location.pathname;
+      },
+    });
+  }
 
-  let mundo = opciones.has('linea') ? escenarioLinea() : new Mundo(Mapa.de(region), nivel);
+  let mundo = opciones.has('linea') ? escenarioLinea() : new Mundo(mapaDe(partida), nivel);
   // La partida normal se guarda sola; las de prueba no la tocan.
   let guardando = !carga && !opciones.has('linea');
-  const original = Mapa.de(region);
+  const original = mapaDe(partida);
   let fallo = sinGuardado;
   /** Lo guardado que no se pudo abrir. */
   let danada: string | null = null, mudada = false;
-  const estrenar = () => { if (nivel) mundo.estrenar(nivel); else { mundo.monedas = HERENCIA; mundo.bautizar('Mi finca libre'); } };
+  const estrenar = () => { if (nivel) mundo.estrenar(nivel); else if (libre) mundo.estrenarLibre(libre); else { mundo.monedas = HERENCIA; mundo.bautizar('Mi finca libre'); } };
   if (guardando) try {
     const g = localStorage.getItem(CLAVE);
     danada = g;
@@ -65,20 +78,22 @@ async function iniciar() {
   } catch (e) { console.error(e); fallo = true; }
   if (fallo) {
     guardando = false; // No se pisa una partida que no se pudo abrir.
-    mundo = new Mundo(Mapa.de(region), nivel); // Pudo quedar a medio llenar.
+    mundo = new Mundo(mapaDe(partida), nivel); // Pudo quedar a medio llenar.
     estrenar();
   }
   // Las otras fincas siguen trabajando mientras se juega en una: al volver se ponen al día.
   let reloj = leerReloj(), solo = 0, gano = 0;
   if (guardando && danada) { solo = atraso(reloj, resumen(danada).reloj); if (solo > 1200) gano = await ponerseAlDia(mundo, solo); }
-  mundo.sinFondo = PRUEBAS && !!nivel && guardando;
+  mundo.sinFondo = !!libre?.infinito || (PRUEBAS && !!nivel && guardando);
+  /** Un mapa libre sin empezar, listo para guardar. */
+  const recien = (l: MapaLibre) => { const m = new Mundo(Mapa.libre(l)); m.estrenarLibre(l); return guardar(m, Mapa.libre(l), reloj); };
   let contado = mundo.tick;
   const guardarAhora = () => { if (guardando) try { reloj += mundo.tick - contado; contado = mundo.tick; localStorage.setItem(RELOJ, String(reloj)); localStorage.setItem(CLAVE, guardar(mundo, original, reloj)); } catch (e) { console.error('No se pudo guardar', e); } };
   setInterval(guardarAhora, 10_000);
   addEventListener('pagehide', guardarAhora);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); });
 
-  const camara = new Camara(REGIONES[region].inicio.x, REGIONES[region].inicio.y, mundo.mapa.ancho, mundo.mapa.alto);
+  const camara = new Camara(mundo.mapa.inicio.x, mundo.mapa.inicio.y, mundo.mapa.ancho, mundo.mapa.alto);
   const medir = () => { camara.ancho = app.screen.width; camara.alto = app.screen.height; camara.limitar(); };
   medir();
   app.renderer.on('resize', medir);
@@ -92,7 +107,7 @@ async function iniciar() {
     deshacer: () => controles.deshacer(),
     rehacer: () => controles.rehacer(),
     comprar: (id) => { const si = mundo.comprar(id); if (si) sonar('logro'); return si; },
-    reiniciar: () => { guardando = false; localStorage.removeItem(CLAVE); location.reload(); },
+    reiniciar: () => { guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); location.reload(); },
     filtrar: (t) => controles.filtrar(t),
     copiar: () => controles.copiar(),
     mover: () => controles.mover(),
@@ -114,6 +129,15 @@ async function iniciar() {
     pedir: (q) => controles.pedir(q),
     mejorar: (p, todas) => controles.mejorar(p, todas),
     bautizar: (n) => { mundo.bautizar(n); guardarAhora(); },
+    crearLibre: (l) => {
+      const ya = PARTIDAS.find((p) => p.libre && codigoDe(p.libre) === codigoDe(l)), p = ya ?? PARTIDAS.find((x) => x.libre === null);
+      if (!p) return 'Caben tres mapas libres. Borra uno para crear este.';
+      if (sinGuardado) return 'Tu navegador no deja guardar, así que no se puede crear.';
+      try { guardarAhora(); if (!ya) { localStorage.setItem(p.clave, recien(l)); mira.uso('libre'); } recordar(p.id); if (compartido && enEscuela()) marcarEscuela(null); } catch (e) { console.error(e); if (!ya) localStorage.removeItem(p.clave); return 'No hay espacio para guardar otro mapa. Borra alguno que no uses.'; }
+      void datos.enviar(); location.href = location.pathname;
+      return null;
+    },
+    borrarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || id === partida.id) return; localStorage.removeItem(p.clave); p.libre = null; },
     viajar: (id) => { guardarAhora(); recordar(id); location.href = location.pathname; },
     comprarFinca: (n) => {
       if (!nivel || !guardando || !enVenta(n) || mundo.monedas < n.vale) return false;
@@ -125,7 +149,7 @@ async function iniciar() {
     datos,
     probar: (si) => { guardarAhora(); ponerPruebas(si); location.href = location.pathname; },
     armar: async () => {
-      const m = new Mundo(Mapa.de(region), nivel);
+      const m = new Mundo(mapaDe(partida), nivel);
       if (nivel) m.estrenar(nivel);
       armarMuestra(m);
       guardando = false;
@@ -133,8 +157,8 @@ async function iniciar() {
       localStorage.setItem(CLAVE, guardar(m, original, reloj));
       location.reload();
     },
-    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, AVANCE, RELOJ, CARTAS, ESCUELA]) localStorage.removeItem(k); location.href = location.pathname; },
-    escuela: () => { guardarAhora(); if (marcarEscuela('curso')) location.href = location.pathname; },
+    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, AVANCE, RELOJ, CARTAS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
+    escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) location.href = location.pathname; },
     velocidad: (v) => controles.ritmo(v),
     irA: (x, y) => { camara.x = x; camara.y = y; camara.limitar(); },
     senalar: (a) => vista.pulso(a.x, a.y, a.lado, 0xf2b632, a.alto),
@@ -176,7 +200,7 @@ async function iniciar() {
     guardarAhora();
     return true;
   };
-  if (fallo) interfaz.avisarDanada(danada !== null ? apartar : null, presentar); else if (mudada) interfaz.avisarMudanza(); else presentar();
+  if (fallo) interfaz.avisarDanada(danada !== null ? apartar : null, presentar); else if (mudada) interfaz.avisarMudanza(); else if (compartido) { history.replaceState(null, '', location.pathname); interfaz.invitar(compartido, () => { if (enEscuela()) location.reload(); else presentar(); }); } else presentar();
   if (solo > 1200 && !fallo) interfaz.contarAusencia(Math.round(solo / 1200), gano);
   if (carga) { escenarioCarga(mundo); camara.zoom = 0; camara.limitar(); }
 

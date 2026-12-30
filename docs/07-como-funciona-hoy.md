@@ -3,7 +3,9 @@
 Lo que **ya está construido y se puede jugar**. Los documentos 01 a 04 y el 06 son el diseño completo, con ideas que todavía no existen; si algo no coincide, manda este. Todas las cifras son valores de juego y viven en `src/data/`.
 
 ## La escuelita
-Antes del Valle, el abuelo pregunta «¿Te enseño a jugar?». Quien dice que sí pasa por un terreno aparte (`src/data/escuela.ts`, `src/ui/escuela.ts`) con 13 lecciones de una sola instrucción: sembrar, Recibo, casa, ver coger, ensacadora, banda, brazo, girar, despacho, ver vender y quitar. El menú tiene una sola pieza, el sitio brilla y solo ahí se puede poner, así que nada sale mal. No gasta ni guarda nada. Se puede saltar, y se repite desde Ajustes («Aprender paso a paso») sin tocar la finca.
+Antes del Valle, el abuelo pregunta «¿Te enseño a jugar?». Quien dice que sí aprende en el terreno de verdad del Valle (`src/data/escuela.ts`, `src/ui/escuela.ts`), con 20 lecciones de una sola instrucción: sembrar, Recibo, casa, ver coger, despulpadora, tanque, lavadora y sus brazos, ensacadora, banda, girar, despacho, ver vender y quitar. El menú tiene una sola pieza, el sitio brilla y solo ahí se puede poner, así que nada sale mal. Todo va por cuenta del abuelo.
+
+Al final pregunta: **Seguir con esta finca** (queda como partida del Valle, con lo construido, lo vendido y las metas que ya cumplió) o **Empezar de nuevo**. Si se salta a la mitad, lo armado también se puede dejar y el menú sigue mostrando la pieza que falta. Si se cierra el juego, se retoma en la misma lección. La banda queda donde después cabe justo la marquesina. Se repite desde Ajustes («La escuelita») solo para practicar: nunca toca un Valle ya empezado.
 
 Ya en el Valle, la primera línea también se guía: el menú resalta la pieza que sigue, su sitio brilla en el mapa y, si se toca ahí, cae justo ahí (`src/sim/linea.ts`). Mientras el café crece, la meta dice qué ir poniendo o que solo falta esperar. Termina con la primera venta.
 
@@ -125,6 +127,11 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 - **Las iguales / Toda la línea:** sube de una vez todas las piezas del mismo tipo que van en el mismo nivel; en las bandas, solo las unidas entre sí.
 - **Cuánto falta:** Mejoras y «Comprar todo» estiman los minutos con lo vendido en los últimos 5 (`mundo.demora`).
 - **Girar garruchas y subterráneas** (ficha o `R`): la última torre de un cable cambia de lado la entrega (al frente, derecha o izquierda); desde cualquier otra torre o boca el botón dice «Invertir» y voltea el sentido completo, con lo que lleva (`girarPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
+- **Brazos al revés:** era lo que más enredaba a quien empieza. `malPuesto` (`src/sim/mundo.ts`) sabe cuándo un brazo claramente mira al lado equivocado: compara lo que produce una pieza con lo que recibe la otra. Con eso:
+  - Al poner una máquina, los brazos que la esperaban al lado se voltean solos (`acomodarBrazos`), menos los que se giraron a mano y lo que se pega copiado.
+  - Al que quede al revés le sale un botón amarillo encima, y se acomoda con un solo toque o clic. También los ganchos.
+  - Al poner, tocar o girar un brazo salen los letreros «Agarra» y «Suelta».
+  - El tutorial lo practica dos veces, con el mismo botón.
 - **Girar:** en el computador, doble clic; un clic abre la ficha. En el celular, el primer toque abre la ficha y los siguientes giran. Con una pieza en la mano, un toque gira.
 - **El lindero:** el mapa se corre por los cuatro lados lo que tapan los menús, hasta ver la cerca completa. Afuera sigue la tierra del vecino, más oscura, donde no se construye. Donde pasa el camino hay un portón.
 
@@ -166,6 +173,10 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y la música. Son cinco canciones propias que rotan (`src/musica.ts`): porro, cumbia, paseo vallenato, currulao y pasillo; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
+- **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): en «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Caben tres a la vez (`pachorio-libre-1` a `3`).
+  - El código lo dice todo: `H22N-CAFETO` es Huila, mediano, a medio camino, plata normal y semilla CAFETO. Con el mismo código sale el mismo mapa, casilla por casilla. **El generador no se cambia**: si cambia, los mapas compartidos y los guardados dejan de coincidir. `tests/libre.test.ts` guarda una huella de cada región para avisar.
+  - Cada mapa trae siempre los sitios históricos de su región (`SITIOS`), y al tocarlos cuentan qué son.
+  - Se comparte con el enlace `?mapa=CÓDIGO`. Quien lo abre escoge si lo juega; sus fincas no cambian. La semilla no se manda a las estadísticas.
 - La historia usa tres mapas propios (abajo). El **juego libre** conserva las fincas de antes: Huila (160 × 160, 12 campos de 24 a 98 matas, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`, solo aparece si ya se jugó). Se viaja desde Mejoras → Viajar.
 - En un campo cada casilla es una mata: brote, joven, flor, verde, pintona y madura. La semilla se paga por mata; el primer campo pequeño de Castillo es gratis, para que nadie quede sin salida.
 - En el Valle del juego libre no hay campos: se ponen lotes de 3 × 3. Los 3 primeros son gratis; después, Castillo cuesta 9, Caturra 36, SL28 90 y Geisha 180.

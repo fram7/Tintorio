@@ -4,8 +4,8 @@ import { esTramo, esGancho, esTipoBrazo, esEmpaque, precioHasta, transporteDe, t
 import type { Camara } from './render/camara';
 import type { Fantasma, Vista } from './render/vista';
 import { DX, DY, girar, type Dir } from './sim/direcciones';
-import { empaca, esBanda, esBrazo, esLote, reemplaza, vaEnPar, type Boca, type Entidad, type Mundo } from './sim/mundo';
-import { REGIONES, Suelo } from './sim/mapa';
+import { empaca, esBanda, esBrazo, esLote, reemplaza, vaEnPar, type Boca, type Brazo, type Entidad, type Mundo } from './sim/mundo';
+import { Suelo } from './sim/mapa';
 import type { Plano } from './sim/planos';
 import { sonar } from './sonido';
 import { type Herramienta, type Interfaz } from './ui/interfaz';
@@ -207,7 +207,7 @@ export class Controles {
           // Un toque sobre una banda o un brazo lo gira, con cualquier herramienta.
           // Con el dedo, el primer toque abre la ficha y los siguientes giran.
           const g = this.girable, ya = g && this.seleccion && this.mundo.en(g.x, g.y) === this.mundo.en(this.seleccion.x, this.seleccion.y);
-          if (g && (!this.tacto || this.herramienta || ya || !this.mundo.en(g.x, g.y))) this.girarClic(g);
+          if (g && (!this.tacto || this.herramienta || ya || !this.mundo.en(g.x, g.y) || this.torcido(g))) this.girarClic(g);
           if (!this.herramienta) this.seleccionar(this.girable ?? this.casilla()!);
         }
         this.paneo = null;
@@ -272,7 +272,7 @@ export class Controles {
     if (dibujada) return esGirable(dibujada.tipo) && (!h || h === dibujada.tipo) ? c : null;
     if (h === 'filtro') return null;
     if (h && reemplaza(h, this.mundo.en(c.x, c.y))) return null; // Se cambia una pieza por la otra.
-    if (esGirable(this.mundo.en(c.x, c.y)?.tipo)) return c;
+    if (esGirable(this.mundo.en(c.x, c.y)?.tipo) || (!h && this.torcido(c))) return c; // Un gancho al revés también se arregla con un toque.
     if (!this.tacto) return null;
     // Solo se corrige el toque si en esa casilla no había nada más que hacer.
     if (h) { const o = this.origen(h, c); if (!this.impide(h, o)) return null; }
@@ -504,7 +504,13 @@ export class Controles {
     return quito;
   }
 
+  /** Un brazo mal puesto se acomoda con un solo toque o clic. */
+  private torcido(c: Punto) { const e = this.mundo.en(c.x, c.y); return esBrazo(e) && this.mundo.malPuesto(e) !== null; }
+  private acomodo = 0;
   private girarClic(c: Punto) {
+    // Quien le da dos veces por costumbre no lo vuelve a dañar.
+    if (performance.now() - this.acomodo < 450) return;
+    if (this.torcido(c)) { this.acomodo = performance.now(); return this.girarEn(c); }
     if (this.tacto) return this.girarEn(c);
     const u = this.ultimoClic, t = performance.now(), doble = u.x === c.x && u.y === c.y && t - u.t < 400;
     this.ultimoClic = { ...c, t: doble ? 0 : t };
@@ -519,6 +525,8 @@ export class Controles {
       if (this.tacto) vibrar(12);
       return;
     }
+    const b = this.mundo.en(c.x, c.y), bien = esBrazo(b) ? this.mundo.malPuesto(b) : null;
+    if (bien !== null) pasos = (bien - (b as Brazo).dir + 4) % 4; // De una hacia donde sirve.
     this.enGrupo(() => this.mundo.rotar(c.x, c.y, pasos));
     const e = this.mundo.en(c.x, c.y);
     if (e?.tipo === 'muelle') { this.dirs.muelle = e.dir; this.vista.pulso(e.x, e.y, 3, 0xf2b632); this.interfaz.destello(`El ${transporteDe(e).nombre} sale hacia ${['la derecha', 'abajo', 'la izquierda', 'arriba'][e.dir]}`, true); if (this.tacto) vibrar(12); return; }
@@ -610,7 +618,7 @@ export class Controles {
     if (e.code === 'KeyV') { const c = this.casilla(), b = c && this.mundo.en(c.x, c.y); if (b) this.mudar(b); return; }
     if (e.code === 'KeyM') return this.interfaz.alternarMejoras();
     if (e.code === 'KeyF') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => {}); return; }
-    if (e.key === '0') { const { x, y } = REGIONES[this.mundo.mapa.region].inicio; this.deriva = { x: x - this.camara.x, y: y - this.camara.y }; return; }
+    if (e.key === '0') { const { x, y } = this.mundo.mapa.inicio; this.deriva = { x: x - this.camara.x, y: y - this.camara.y }; return; }
     if (e.code === 'Backspace' || e.code === 'Delete') {
       const c = this.casilla();
       if (c && !this.inicio && !this.sobreMenu() && (this.mundo.en(c.x, c.y) || this.mundo.planos.en(c.x, c.y))) this.quitarEn(c);
@@ -797,7 +805,12 @@ export class Controles {
   private colocar(tipo: TipoEdificio, p: Punto, dir: Dir, boca?: Boca, esperar = false, sigue?: Dir | null, propio?: Niveles): boolean {
     const { filtro, exceso, primero, aparta, comprador, pide } = this.copia?.tipo === tipo ? this.copia : {}, nivel = this.conQue(tipo);
     const pieza: Plano = { tipo, x: p.x, y: p.y, dir, ...(boca && { boca }), ...(sigue != null && { sigue }), ...(filtro && { filtro }), ...(exceso && { exceso }), ...this.doblaPara(tipo, p, dir), ...(primero != null && { primero }), ...(aparta && { aparta }), ...(comprador && { comprador }), ...(pide !== undefined && { pide }), ...conNivel(this.masAlto(nivel, propio)) };
-    if (!this.dibuja) return this.mundo.planos.ponerYa(pieza, esperar);
+    if (!this.dibuja) {
+      const si = this.mundo.planos.ponerYa(pieza, esperar);
+      // Quien puso el brazo antes que la máquina no tiene que devolverse a girarlo. Lo copiado queda tal cual.
+      if (si && !this.copia && !esTipoBrazo(tipo)) for (const b of this.mundo.acomodarBrazos(p.x, p.y, EDIFICIOS[tipo].lado)) { this.vista.mostrarSentido(b); this.vista.pulso(b.x, b.y, 1, AMARILLO); }
+      return si;
+    }
     this.mundo.planos.poner(pieza);
     return true;
   }

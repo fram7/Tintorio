@@ -2,6 +2,14 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.0', fecha: '30 de diciembre de 2026', titulo: 'Tu propio mapa', cambios: [
+    ['Mapas libres', 'Escoge región, tamaño, tecnología y plata, normal o sin fin. En «Mapa» puedes tener hasta tres a la vez.'],
+    ['Semillas para compartir', 'Cada mapa sale de una semilla. Comparte el enlace o dicta el código, y la otra persona juega el mismo mapa.'],
+    ['Sitios de cada región', 'La hacienda El Paraíso, el puente del Humilladero, la Tatacoa, la quinta de San Pedro Alejandrino y otros. Tócalos para saber qué son.'],
+    ['El tutorial ya es tu finca', 'Ahora enseña a lavar café, y al final sigues con lo que armaste o empiezas de nuevo.'],
+    ['Brazos que se acomodan solos', 'Si pones la máquina después del brazo, él se voltea hacia donde sirve. Si alguno queda al revés, le sale un botón amarillo: un toque y listo.'],
+    ['Agarra y suelta', 'Al poner, tocar o girar un brazo ves de qué lado agarra y en cuál suelta.'],
+  ] },
   { version: '0.6.2', fecha: '30 de diciembre de 2026', titulo: 'De un vistazo', cambios: [
     ['Fichas que se entienden de un vistazo', 'Al tocar un edificio ves lo que entra y lo que sale como depósitos que se llenan, con la eficiencia en el centro. Lo que falta sale punteado y lo que tranca, en rojo.'],
     ['Todo necesita salida', 'Si a una máquina se le llena la pulpa, el cisco o la pasilla, para hasta que los saques. La ficha dice qué la tiene parada, y la compostera ahora también recibe cisco solo.'],

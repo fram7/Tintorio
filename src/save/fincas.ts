@@ -1,11 +1,16 @@
 import './almacen';
 import { NIVELES, type IdNivel, type Nivel } from '../data/niveles';
 import { limpiarPersona } from '../data/historia';
-import type { Region } from '../sim/mapa';
+import { Mapa, type Region } from '../sim/mapa';
+import { leerCodigo, type MapaLibre } from '../data/libre';
 
 /** Cada finca tiene su propia partida: las cuatro de la historia y las del juego libre. */
-export type IdPartida = `historia-${IdNivel}` | 'libre-sierra' | 'libre-huila' | 'libre-valle';
-export interface Partida { id: IdPartida; clave: string; region: Region; nivel: Nivel | null }
+export type IdPartida = `historia-${IdNivel}` | 'libre-1' | 'libre-2' | 'libre-3' | 'libre-sierra' | 'libre-huila' | 'libre-valle';
+export interface Partida { id: IdPartida; clave: string; region: Region; nivel: Nivel | null; /** Los que salen de una semilla: cómo se armó, o null si ese puesto está vacío. */ libre?: MapaLibre | null }
+/** El mapa va escrito en la propia partida, así una copia lo trae completo. */
+export const libreDe = (g: string | null | undefined): MapaLibre | null => leerCodigo(/"libre":"([A-Z0-9-]+)"/.exec(g ?? '')?.[1] ?? '');
+/** El terreno de una partida; `g` es lo guardado, si viene de una copia. */
+export function mapaDe(p: Partida, g?: string): Mapa { const l = p.libre === undefined ? null : g === undefined ? p.libre : libreDe(g); return l ? Mapa.libre(l) : Mapa.de(p.region); }
 
 /** En las pruebas automáticas no hay navegador. */
 const guardado: Storage | null = typeof window === 'undefined' ? null : window.localStorage;
@@ -27,15 +32,20 @@ export const PRUEBAS = leerModo();
 export const ponerPruebas = (si: boolean) => { if (si) guardado?.setItem(MODO, 'pruebas'); else guardado?.removeItem(MODO); };
 const PRE = PRUEBAS ? 'pachorio-pruebas-' : 'pachorio-';
 
+const leer = (k: string) => { try { return guardado?.getItem(k) ?? null; } catch { return null; } };
+/** Caben tres mapas libres a la vez. Los otros son de antes y solo se muestran a quien ya los tenía. */
 const LIBRES: Partida[] = [
+  ...([1, 2, 3] as const).map((n): Partida => { const clave = `${PRE}libre-${n}`, libre = libreDe(leer(clave)); return { id: `libre-${n}`, clave, region: libre?.region ?? 'sierra', nivel: null, libre }; }),
   { id: 'libre-sierra', clave: `${PRE}partida-sierra`, region: 'sierra', nivel: null },
   { id: 'libre-huila', clave: `${PRE}partida-huila`, region: 'huila', nivel: null },
   { id: 'libre-valle', clave: `${PRE}partida`, region: 'valle', nivel: null },
 ];
 export const PARTIDAS: readonly Partida[] = [...NIVELES.map((n): Partida => ({ id: `historia-${n.id}`, clave: `${PRE}historia-${n.id}`, region: n.region, nivel: n })), ...LIBRES];
 export const ACTUAL = `${PRE}finca`, AVANCE = `${PRE}historia`, ANTES = `${PRE}antes`, RELOJ = `${PRE}reloj`, CARTAS = `${PRE}cartas`;
-/** `curso`: está en la escuelita; `lista`: acaba de salir y sigue el Valle, sin repetir las cartas. */
+/** `curso`: está en la escuelita; `lista`: ya salió y sigue el Valle, sin repetir las cartas. */
 export const ESCUELA = `${PRE}escuela`;
+/** En qué lección se iba y cómo estaba la finca: si se cierra a la mitad, se retoma. */
+export const APUNTE = `${PRE}escuela-finca`;
 export const enEscuela = () => { try { return localStorage.getItem(ESCUELA) === 'curso'; } catch { return false; } };
 export const marcarEscuela = (v: 'curso' | 'lista' | null) => { try { if (v) localStorage.setItem(ESCUELA, v); else localStorage.removeItem(ESCUELA); return true; } catch { return false; } };
 export const vieneDeEscuela = () => { try { return localStorage.getItem(ESCUELA) === 'lista'; } catch { return false; } };
@@ -46,7 +56,7 @@ export function escogida(q: URLSearchParams): Partida {
   if (PUBLICO) q = new URLSearchParams();
   const pide = q.has('nivel') ? `historia-${q.get('nivel')}` : q.has('region') ? `libre-${q.get('region')}` : localStorage.getItem(ACTUAL);
   const p = PARTIDAS.find((x) => x.id === pide) ?? PARTIDAS[0]!;
-  return p.nivel && !q.has('nivel') && !abierta(p.nivel) ? PARTIDAS[0]! : p;
+  return p.libre === null || (p.nivel && !q.has('nivel') && !abierta(p.nivel)) ? PARTIDAS[0]! : p;
 }
 
 export function pasados(): Set<IdNivel> {
@@ -71,6 +81,9 @@ export function anotarHistoria(c: Partial<ReturnType<typeof historia>>) { try { 
 export const abierta = (n: Nivel) => PRUEBAS || n === NIVELES[0] || historia().compradas.includes(n.id);
 /** Se puede comprar al completar la anterior. */
 export const enVenta = (n: Nivel) => { const antes = NIVELES[NIVELES.indexOf(n) - 1]; return !!antes && !abierta(n) && pasados().has(antes.id); };
+/** Sin partida, o abierta sin haber sembrado ni puesto nada: puede haber corrido unos pasos mientras se leía. */
+export const sinTocar = (g: string | null) => { try { const d = JSON.parse(g ?? 'null') as { tick: number; edificios: unknown[]; campos?: ({ variedad?: unknown } | null)[] } | null; return !d || (d.tick < 1200 && !d.edificios.length && !d.campos?.some((c) => c?.variedad)); } catch { return false; } };
+export const sinJugar = (p: Partida) => sinTocar(localStorage.getItem(p.clave));
 export const empezada = (p: Partida) => localStorage.getItem(p.clave) !== null;
 
 /** Lo jugado entre todas las fincas, en pasos. Con eso se sabe cuánto trabajó sola cada una. */

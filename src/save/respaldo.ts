@@ -1,6 +1,5 @@
 import { Mundo } from '../sim/mundo';
-import { Mapa } from '../sim/mapa';
-import { ACTUAL, ANTES, AVANCE, CARTAS, PARTIDAS, RELOJ, type IdPartida } from './fincas';
+import { ACTUAL, ANTES, AVANCE, CARTAS, mapaDe, PARTIDAS, RELOJ, type IdPartida } from './fincas';
 import { cargar } from './partida';
 
 /** Lo que se necesita de `localStorage`; en las pruebas es un mapa cualquiera. */
@@ -27,7 +26,7 @@ export function leerRespaldo(texto: string): { datos: Record<string, string>; fi
     for (const p of PARTIDAS) {
       const g = datos[p.clave];
       if (g === undefined) continue;
-      const m = new Mundo(Mapa.de(p.region), p.nivel);
+      const m = new Mundo(mapaDe(p, g), p.nivel);
       if (!cargar(m, g) || !Number.isFinite(m.monedas) || !Number.isFinite(m.tick)) return null;
       fincas.push({ id: p.id, nombre: m.nombre, monedas: m.monedas });
     }

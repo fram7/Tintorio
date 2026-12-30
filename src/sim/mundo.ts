@@ -5,7 +5,8 @@ import { suma,
 } from '../data/catalogo';
 import { abierto, casaNueva, cosasPara, esMascota, COSAS, cuartoDe, gastado, hitosDe, MUESTRA_MEJORA, PRECIO_PINTURA, puestasEn, sitioLibre, TAMANOS, topeCasa, type CasaPrincipal, type Hito, type IdCosa, type IdPuesto } from '../data/casa';
 import { CUIDA, FINCA, LARGO_NOMBRE, NOMBRE_INICIAL, type IdFinca } from '../data/finca';
-import { aprendido, permitidas, type Nivel, topeFinca } from '../data/niveles';
+import { SABERES, type MapaLibre } from '../data/libre';
+import { aprendido, NIVELES, permitidas, type Nivel, topeFinca } from '../data/niveles';
 import { INICIALES, MEJORAS, type IdMejora, type Mejora } from '../data/mejoras';
 import { Historial } from './historial';
 import { Planos } from './planos';
@@ -195,6 +196,8 @@ export type Cambio = 'alta' | 'baja' | 'cambio';
 export const empaca = (e: { tipo?: string } | null | undefined): e is Maquina => !!e && esEmpaque(e.tipo);
 /** Kilos lavados que esperan en la primera ensacadora del Valle. */
 const REGALO_LAVADO = 25;
+/** A qué máquinas les sirve lo que produce cada una. */
+const SIRVE = Object.fromEntries((Object.keys(RECETAS) as TipoMaquina[]).map((de) => { const da = new Set(RECETAS[de].flatMap((r) => Object.keys(r.sale))); return [de, new Set((Object.keys(RECETAS) as TipoMaquina[]).filter((a) => RECETAS[a].some((r) => Object.keys(r.entra).some((t) => da.has(t)))))]; })) as unknown as Record<TipoMaquina, ReadonlySet<TipoMaquina>>;
 
 export class Mundo {
   tick = 0;
@@ -256,6 +259,11 @@ export class Mundo {
 
   /** Deja lista una finca nueva de la historia, con su plata y lo que ya se sabe. */
   estrenar(n: Nivel) { this.monedas = n.monedas; this.nombre = n.finca; for (const id of aprendido(n)) this.mejoras.add(id); }
+  /** Deja listo un mapa libre, con lo que se escogió al crearlo. */
+  estrenarLibre(l: MapaLibre) {
+    this.nombre = `Finca ${this.mapa.campos[0]!.nombre}`; this.monedas = SABERES[l.saber].monedas; this.sinFondo = l.infinito;
+    for (const id of l.saber === 2 ? MEJORAS.map((x) => x.id) : l.saber ? aprendido(NIVELES[2]!) : []) this.mejoras.add(id);
+  }
   permite(id: IdMejora) { return this.permitidas.has(id); }
 
   /** Monedas que cuesta sembrar todo el campo. */
@@ -555,7 +563,7 @@ export class Mundo {
       // Lo que ya estaba construido sobre un camino se respeta.
       else if (suelo === Suelo.Camino && !this.gratis && tipo !== 'banda') return 'Por aquí pasa el camino: solo lo cruza una banda';
       if (suelo === Suelo.Barranco) return this.permite('garrucha') ? 'Es un barranco: solo lo cruza la garrucha' : 'Es un barranco: aquí no se construye';
-      if (this.mapa.zona[k]) return this.mapa.zona[k]! < 101 ? 'Aquí va café: toca el campo para sembrarlo' : `Aquí está: ${NOMBRE_ADORNO[this.mapa.adornos[this.mapa.zona[k]! - 101]!.tipo].toLowerCase()}`;
+      if (this.mapa.zona[k]) return this.mapa.zona[k]! < 101 ? 'Aquí va café: toca el campo para sembrarlo' : `Aquí está: ${NOMBRE_ADORNO[this.mapa.adornos[this.mapa.zona[k]! - 101]!.tipo]}`;
       if (this.mapa.altura[k] !== nivel) return 'El terreno debe estar al mismo nivel';
       const e = this.en(i, j);
       if (e && !(sonBandas(tipo) && esBanda(e)) && !(reemplaza(tipo, e) && (!esLote(e) || (e.x === x && e.y === y)))) return 'Ya hay algo aquí';
@@ -567,7 +575,7 @@ export class Mundo {
   rotar(x: number, y: number, pasos = 1): boolean {
     const e = this.en(x, y);
     if (!e || (!esBanda(e) && !esBrazo(e) && e.tipo !== 'muelle') || vaEnPar(e.tipo)) return false;
-    this.orientar(e, girar(e.dir, pasos));
+    this.orientar(e, girar(e.dir, pasos)); if (esBrazo(e)) this.aMano.add(e);
     return true;
   }
 
@@ -576,6 +584,8 @@ export class Mundo {
     if (de.tipo === 'recibo') return esBanda(a) || a.tipo === 'bodega' || esMaquina(a) ? 5 : 0;
     if (de.tipo === 'tienda') return a.tipo === 'casa' || a.tipo === 'recibo' ? 0 : 5;
     if (a.tipo === 'muelle') return 4;
+    // Entre dos máquinas manda la receta: el café va de la que lo produce a la que lo recibe, no al revés.
+    if (esMaquina(a) && esMaquina(de)) return SIRVE[de.tipo].has(a.tipo) ? 5 : 1;
     if (esMaquina(a)) return esBanda(de) || de.tipo === 'bodega' ? ([...this.brazos].some((b) => this.puntas(b).destino === a) ? 2 : 4) : 1;
     if (esMaquina(de)) return esBanda(a) || a.tipo === 'bodega' ? 3 : 0;
     if (esBanda(de) && (a.tipo === 'bodega' || esLote(a))) return 3;
@@ -611,6 +621,37 @@ export class Mundo {
       if (p > puntos) { puntos = p; mejor = d as Dir; }
     }
     return mejor;
+  }
+
+  /** Los que quien juega giró a propósito: esos no se acomodan solos. */
+  private readonly aMano = new WeakSet<Brazo>();
+  /** Hacia dónde debería mirar un brazo que claramente está mal puesto; null si está bien o no se sabe. */
+  malPuesto(b: Brazo): Dir | null {
+    if (b.dobla) return null;
+    const { origen, destino } = this.puntas(b);
+    if (destino && 'tipo' in destino && destino.tipo === 'campo') return null;
+    // Con algo a cada lado solo está mal si al revés sí tiene sentido.
+    if (origen && destino && esMaquina(origen) && esBanda(destino as Entidad) && this.leFalta(origen, destino as Banda)) return girar(b.dir, 2);
+    if (origen && destino && origen !== destino && (this.encaja(origen, destino as Entidad) > 1 || this.encaja(destino as Entidad, origen) < 3)) return null;
+    const d = this.sugerirDir(b.x, b.y, b.tipo);
+    return d === b.dir ? null : d;
+  }
+  /** Saca de una máquina a la que nada le llega y suelta en una banda que ya trae qué darle. */
+  private leFalta(a: Maquina, de: Banda): boolean {
+    const linea = new Set<Entidad>(this.linea(de)); let trae = false;
+    for (const b of this.brazos) { const { origen, destino } = this.puntas(b); if (destino === a) return false; if (origen && origen !== a && destino && linea.has(destino as Entidad)) trae ||= esMaquina(origen) ? SIRVE[origen.tipo].has(a.tipo) : origen.tipo === 'recibo' && RECETAS[a.tipo].some((r) => 'cereza' in r.entra); }
+    return trae;
+  }
+  /** Al poner una pieza, los brazos que la esperaban al lado se voltean hacia donde sirve. */
+  acomodarBrazos(x: number, y: number, lado: number): Brazo[] {
+    const cambian: Brazo[] = [];
+    for (const b of this.brazos) {
+      const r = BRAZO[b.tipo].alcance;
+      if (b.x < x - r || b.x >= x + lado + r || b.y < y - r || b.y >= y + lado + r || this.aMano.has(b)) continue;
+      const d = this.malPuesto(b); if (d === null) continue;
+      this.orientar(b, d); cambian.push(b);
+    }
+    return cambian;
   }
 
   /** Producto que deja pasar un filtro o que lleva un brazo; null es cualquiera. */
