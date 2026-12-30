@@ -1,0 +1,42 @@
+<template>
+<style>@font-face{font-family:'Bricolage';src:url('assets/fonts/bricolage.woff2') format('woff2');font-weight:200 800}
+#root{position:absolute;inset:0;font-family:'Bricolage';color:#33241a}
+.sitio{position:absolute;left:124px;right:194px;display:flex}
+.panel{background:#fbf1d9;border:6px solid #33241a;border-radius:28px;box-shadow:0 12px 0 rgba(40,26,16,.45);padding:26px 40px 30px;font-weight:800;line-height:1.04;letter-spacing:-.02em}
+.verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
+.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}.num{width:130px;height:130px;flex:none;border-radius:50%;background:#f2b632;border:6px solid #33241a;display:grid;place-items:center;font-size:80px;font-weight:800;line-height:1;box-shadow:0 10px 0 rgba(40,26,16,.45)}.plata{background:#f2b632}</style>
+<div id="root" data-composition-id="t-lavado" data-width="1080" data-height="1920">
+<div id="c0" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="0.05" data-duration="2.32"><div id="c0-n" class="num">1</div><div id="c0-p" class="panel" style="font-size:120px"><span>Siembra</span></div></div>
+<div id="c1" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="2.45" data-duration="2.32"><div id="c1-n" class="num">2</div><div id="c1-p" class="panel" style="font-size:120px"><span>Recoge</span></div></div>
+<div id="c2" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="4.85" data-duration="2.32"><div id="c2-n" class="num">3</div><div id="c2-p" class="panel" style="font-size:120px"><span>Despulpa</span></div></div>
+<div id="c3" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="7.25" data-duration="2.32"><div id="c3-n" class="num">4</div><div id="c3-p" class="panel" style="font-size:120px"><span>Fermenta</span></div></div>
+<div id="c4" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="9.65" data-duration="2.32"><div id="c4-n" class="num">5</div><div id="c4-p" class="panel" style="font-size:120px"><span>Lava</span></div></div>
+<div id="c5" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="12.05" data-duration="2.32"><div id="c5-n" class="num">6</div><div id="c5-p" class="panel" style="font-size:120px"><span>Seca</span></div></div>
+<div id="c6" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="14.45" data-duration="2.32"><div id="c6-n" class="num">7</div><div id="c6-p" class="panel" style="font-size:120px"><span>Empaca</span></div></div>
+<div id="c7" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="16.85" data-duration="2.32"><div id="c7-n" class="num">8</div><div id="c7-p" class="panel verde" style="font-size:120px"><span>¡Vende!</span></div></div>
+<div id="c8" class="clip sitio" style="top:1010px;justify-content:center" data-start="18.0" data-duration="1.17"><div id="c8-p" class="panel plata" style="font-size:84px"><span>+100 monedas</span></div></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#c0-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.05);
+tl.fromTo("#c0-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},0.12);
+tl.fromTo("#c1-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},2.45);
+tl.fromTo("#c1-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},2.52);
+tl.fromTo("#c2-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},4.85);
+tl.fromTo("#c2-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},4.92);
+tl.fromTo("#c3-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},7.25);
+tl.fromTo("#c3-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},7.32);
+tl.fromTo("#c4-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},9.65);
+tl.fromTo("#c4-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},9.72);
+tl.fromTo("#c5-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},12.05);
+tl.fromTo("#c5-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},12.12);
+tl.fromTo("#c6-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},14.45);
+tl.fromTo("#c6-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},14.52);
+tl.fromTo("#c7-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},16.85);
+tl.fromTo("#c7-n",{scale:0,rotation:-90},{scale:1,rotation:0,duration:.4,ease:"back.out(2)"},16.92);
+tl.fromTo("#c8-p",{y:160,scale:.6,opacity:0},{y:0,scale:1,opacity:1,duration:.4,ease:"back.out(1.8)"},18.0);
+
+window.__timelines["t-lavado"] = tl;
+</script>
+</template>

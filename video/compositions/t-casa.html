@@ -6,14 +6,12 @@
 .verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
 .raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}</style>
 <div id="root" data-composition-id="t-casa" data-width="1080" data-height="1920">
-<div id="k1" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="0.15" data-duration="5.05"><div id="k1-p" class="panel " style="font-size:88px"><span>Arregla la casa.</span></div></div>
-<div id="k2" class="clip sitio" style="top:456px;justify-content:flex-end" data-start="2.3" data-duration="2.9"><div id="k2-p" class="panel verde" style="font-size:66px"><span>Y consiente al gato.</span></div></div>
+<div id="k1" class="clip sitio" style="top:1085px;justify-content:flex-start" data-start="0.05" data-duration="4.15"><div id="k1-p" class="panel verde" style="font-size:84px"><span>Decora tu casa.</span></div></div>
 
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
-tl.fromTo("#k1-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.15);
-tl.fromTo("#k2-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},2.3);
+tl.fromTo("#k1-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.05);
 
 window.__timelines["t-casa"] = tl;
 </script>

@@ -4,20 +4,16 @@
 .sitio{position:absolute;left:124px;right:194px;display:flex}
 .panel{background:#fbf1d9;border:6px solid #33241a;border-radius:28px;box-shadow:0 12px 0 rgba(40,26,16,.45);padding:26px 40px 30px;font-weight:800;line-height:1.04;letter-spacing:-.02em}
 .verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
-.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}.azul{background:#1d5f8a;color:#fff}</style>
+.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}</style>
 <div id="root" data-composition-id="t-niveles" data-width="1080" data-height="1920">
-<div id="n0" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="0" data-duration="6.6"><div id="n0-p" class="panel " style="font-size:64px"><span>Mejora tus máquinas</span></div></div>
-<div id="n1" class="clip sitio" style="top:412px;justify-content:flex-end" data-start="0.2" data-duration="2.05"><div id="n1-p" class="panel " style="font-size:80px"><span>Nivel 1</span></div></div>
-<div id="n2" class="clip sitio" style="top:412px;justify-content:flex-end" data-start="2.3" data-duration="2.15"><div id="n2-p" class="panel azul" style="font-size:80px"><span>Nivel 2</span></div></div>
-<div id="n3" class="clip sitio" style="top:412px;justify-content:flex-end" data-start="4.5" data-duration="2.1"><div id="n3-p" class="panel verde" style="font-size:80px"><span>Nivel 3</span></div></div>
+<div id="n1" class="clip sitio" style="top:270px;justify-content:flex-start" data-start="0.05" data-duration="3.55"><div id="n1-p" class="panel " style="font-size:92px"><span>Más rápidas.</span></div></div>
+<div id="n2" class="clip sitio" style="top:430px;justify-content:flex-end" data-start="1.2" data-duration="2.4"><div id="n2-p" class="panel verde" style="font-size:92px"><span>Y más bonitas.</span></div></div>
 
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
-tl.fromTo("#n0-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0);
-tl.fromTo("#n1-p",{scale:.7,rotation:4,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.2);
-tl.fromTo("#n2-p",{scale:.7,rotation:4,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},2.3);
-tl.fromTo("#n3-p",{scale:.7,rotation:4,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},4.5);
+tl.fromTo("#n1-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.05);
+tl.fromTo("#n2-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},1.2);
 
 window.__timelines["t-niveles"] = tl;
 </script>

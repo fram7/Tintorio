@@ -1,0 +1,30 @@
+<template>
+<style>@font-face{font-family:'Bricolage';src:url('assets/fonts/bricolage.woff2') format('woff2');font-weight:200 800}
+#root{position:absolute;inset:0;font-family:'Bricolage';color:#33241a}
+.sitio{position:absolute;left:124px;right:194px;display:flex}
+.panel{background:#fbf1d9;border:6px solid #33241a;border-radius:28px;box-shadow:0 12px 0 rgba(40,26,16,.45);padding:26px 40px 30px;font-weight:800;line-height:1.04;letter-spacing:-.02em}
+.verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
+.raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}.k{background:#f2b632}</style>
+<div id="root" data-composition-id="t-tiendas" data-width="1080" data-height="1920">
+<div id="ti" class="clip sitio" style="top:250px;justify-content:flex-start" data-start="0.05" data-duration="7.15"><div id="ti-p" class="panel verde" style="font-size:50px"><span>¿Qué te falta?</span></div></div>
+<div id="ti0" class="clip sitio" style="top:352px;justify-content:flex-start" data-start="0.1" data-duration="2.27"><div id="ti0-p" class="panel " style="font-size:104px"><span>D1</span></div></div>
+<div id="ti0d" class="clip sitio" style="top:990px;justify-content:center" data-start="0.4" data-duration="1.97"><div id="ti0d-p" class="panel fino k" style="font-size:44px"><span>Naranja y abono</span></div></div>
+<div id="ti1" class="clip sitio" style="top:352px;justify-content:flex-start" data-start="2.5" data-duration="2.27"><div id="ti1-p" class="panel " style="font-size:104px"><span>Olímpica</span></div></div>
+<div id="ti1d" class="clip sitio" style="top:990px;justify-content:center" data-start="2.8" data-duration="1.97"><div id="ti1d-p" class="panel fino k" style="font-size:44px"><span>Maracuyá y abono premium</span></div></div>
+<div id="ti2" class="clip sitio" style="top:352px;justify-content:flex-start" data-start="4.9" data-duration="2.27"><div id="ti2-p" class="panel " style="font-size:104px"><span>Carulla</span></div></div>
+<div id="ti2d" class="clip sitio" style="top:990px;justify-content:center" data-start="5.2" data-duration="1.97"><div id="ti2d-p" class="panel fino k" style="font-size:44px"><span>Lulo y fertilizante</span></div></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#ti-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.05);
+tl.fromTo("#ti0-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.1);
+tl.fromTo("#ti0d-p",{scale:.7,rotation:0,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},0.4);
+tl.fromTo("#ti1-p",{scale:.7,rotation:-3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},2.5);
+tl.fromTo("#ti1d-p",{scale:.7,rotation:0,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},2.8);
+tl.fromTo("#ti2-p",{scale:.7,rotation:3,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},4.9);
+tl.fromTo("#ti2d-p",{scale:.7,rotation:0,opacity:0},{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"},5.2);
+
+window.__timelines["t-tiendas"] = tl;
+</script>
+</template>

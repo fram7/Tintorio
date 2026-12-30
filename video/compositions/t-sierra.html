@@ -6,14 +6,14 @@
 .verde{background:#2f6f4f;color:#fff}.fino{font-weight:600;letter-spacing:-.01em}
 .raya{height:16px;border-radius:0 0 20px 20px;background:linear-gradient(90deg,#f2b632 0 34%,#1d5f8a 34% 67%,#c8352b 67%)}</style>
 <div id="root" data-composition-id="t-sierra" data-width="1080" data-height="1920">
-<div id="sierra1" class="clip sitio" style="top:296px;justify-content:flex-start" data-start="0.12" data-duration="4.28"><div id="sierra1-p" class="panel " style="font-size:88px"><span>Sierra Nevada</span></div></div>
-<div id="sierra2" class="clip sitio" style="top:456px;justify-content:flex-start" data-start="0.4" data-duration="4.0"><div id="sierra2-p" class="panel verde fino" style="font-size:42px"><span>Del mar a la montaña</span></div></div>
+<div id="sierra1" class="clip sitio" style="top:270px;justify-content:flex-start" data-start="0.05" data-duration="1.75"><div id="sierra1-p" class="panel " style="font-size:96px"><span>Sierra Nevada</span></div></div>
+<div id="sierra2" class="clip sitio" style="top:440px;justify-content:flex-start" data-start="0.3" data-duration="1.5"><div id="sierra2-p" class="panel verde fino" style="font-size:50px"><span>Del mar al monte</span></div></div>
 
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
-tl.fromTo("#sierra1-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.12);
-tl.fromTo("#sierra2-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.4);
+tl.fromTo("#sierra1-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.05);
+tl.fromTo("#sierra2-p",{x:-1000},{x:0,duration:.38,ease:"power4.out"},0.3);
 
 window.__timelines["t-sierra"] = tl;
 </script>

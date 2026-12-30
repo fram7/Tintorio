@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Escribe index.html y compositions/ a partir de esta lista. python3 armar.py"""
 import json
-TOMAS=[('gancho',5),('armado',8),('camino',12),('variedades',9.6),('procesos',16),('niveles',6.6),('valle',3.8),('cauca',4.6),('huila',4),('sierra',4.4),('casa',5.2),('final',8)]
+# La música va a 100 pulsos por minuto: cada toma dura múltiplos de 0,6 s y los cortes caen con el golpe.
+TOMAS=[('inicio',3.6),('lavado',19.2),('escala',4.8),('variedades',7.2),('procesos',12),('mejora',6),('niveles',3.6),('tiendas',7.2),('valle',1.8),('cauca',1.8),('huila',1.8),('sierra',1.8),('casa',4.2),('mascotas',4.2),('final',8)]
 # La canción dura lo que da el empalme: el cierre se ajusta a ella.
 import os
 if os.path.exists('assets/musica.txt'): TOMAS[-1]=('final',round(float(open('assets/musica.txt').read())-sum(d for _,d in TOMAS[:-1]),2))
@@ -33,64 +34,76 @@ def letrero(id,txt,a,b,y,px,clase='',alinea='flex-start',dentro=''):
 def cae(id,a,rot=-3): return f'tl.fromTo("#{id}-p",{{scale:.7,rotation:{rot},opacity:0}},{{scale:1,rotation:0,opacity:1,duration:.32,ease:"back.out(1.7)"}},{a});\n'
 def lado(id,a): return f'tl.fromTo("#{id}-p",{{x:-1000}},{{x:0,duration:.38,ease:"power4.out"}},{a});\n'
 # 1. Gancho: el primer cuadro ya se lee.
-escena('t-gancho',
- '<div id="g1" class="clip sitio" style="top:292px" data-start="0" data-duration="5"><div id="g1-p" class="panel" style="font-size:70px;display:flex;align-items:center;gap:18px;padding:16px 26px 20px 12px"><img id="g1-abuelo" src="assets/abuelo.svg" alt="" style="width:210px;height:210px;flex:none"><span>Tu abuelo te dejó una finca cafetera.</span></div></div>\n'
- +letrero('g2','Hazla crecer.',2.2,5,575,100,'verde','flex-end'), cae('g2',2.2,3)+'tl.fromTo("#g1-abuelo",{rotation:-4},{rotation:4,duration:.5,ease:"sine.inOut",yoyo:true,repeat:7,transformOrigin:"50% 90%"},0);',5)
-# 2. Armado
-A=[('Siembra.',.15,2.6),('Conecta.',2.65,5.1),('Y mira cómo se mueve.',5.15,8)]
-escena('t-armado',''.join(letrero(f'a{i}',x,a,b,300,124 if i<2 else 92) for i,(x,a,b) in enumerate(A)),''.join(cae(f'a{i}',a,-3 if i%2 else 3) for i,(x,a,b) in enumerate(A)),8)
-# 3. De la mata al costal
-C=[('Se recoge',.0,1.85),('Se despulpa',1.9,3.75),('Se fermenta',3.8,5.65),('Se lava',5.7,7.55),('Se seca',7.6,9.55),('Y sale en burro',9.6,12)]
-escena('t-camino',''.join(letrero(f'c{i}',x,a,b,300,112) for i,(x,a,b) in enumerate(C)),''.join(lado(f'c{i}',a) for i,(x,a,b) in enumerate(C)),12)
+escena('t-inicio',
+ '<div id="g1" class="clip sitio" style="top:240px" data-start="0" data-duration="3.6"><div id="g1-p" class="panel" style="font-size:70px;display:flex;align-items:center;gap:18px;padding:16px 26px 20px 12px"><img id="g1-abuelo" src="assets/abuelo.svg" alt="" style="width:210px;height:210px;flex:none"><span>Tu abuelo te dejó una finca cafetera.</span></div></div>\n'
+ +letrero('g2','Está vacía.',1.8,3.6,523,104,'verde','flex-end'), cae('g2',1.8,3)+'tl.fromTo("#g1-abuelo",{rotation:-4},{rotation:4,duration:.6,ease:"sine.inOut",yoyo:true,repeat:5,transformOrigin:"50% 90%"},0);',3.6)
+# 2. El lavado, paso a paso
+C=['Siembra','Recoge','Despulpa','Fermenta','Lava','Seca','Empaca','¡Vende!']; PASO=2.4
+def paso(i,x):
+    a=round(i*PASO+.05,3); b=round((i+1)*PASO-.03,3)
+    return f'<div id="c{i}" class="clip sitio" style="top:275px;align-items:center;gap:22px" data-start="{a}" data-duration="{round(b-a,3)}"><div id="c{i}-n" class="num">{i+1}</div><div id="c{i}-p" class="panel{" verde" if i==7 else ""}" style="font-size:120px"><span>{x}</span></div></div>\n'
+escena('t-lavado',''.join(paso(i,x) for i,x in enumerate(C))+letrero('c8','+100 monedas',7*PASO+1.2,19.17,1010,84,'plata','center'),
+ ''.join(lado(f'c{i}',round(i*PASO+.05,3))+f'tl.fromTo("#c{i}-n",{{scale:0,rotation:-90}},{{scale:1,rotation:0,duration:.4,ease:"back.out(2)"}},{round(i*PASO+.12,3)});\n' for i in range(8))
+ +f'tl.fromTo("#c8-p",{{y:160,scale:.6,opacity:0}},{{y:0,scale:1,opacity:1,duration:.4,ease:"back.out(1.8)"}},{7*PASO+1.2});\n',19.2,'.num{width:130px;height:130px;flex:none;border-radius:50%;background:#f2b632;border:6px solid #33241a;display:grid;place-items:center;font-size:80px;font-weight:800;line-height:1;box-shadow:0 10px 0 rgba(40,26,16,.45)}.plata{background:#f2b632}')
+# 3. La finca crece
+escena('t-escala',letrero('e1','¿Y después?',.05,1.77,270,112)+letrero('e2','Automatízalo todo.',1.8,4.8,270,100,'verde'),cae('e1',.05)+cae('e2',1.8,3),4.8)
 # Variedades y procesos: nombre grande y lo que cambia
 def serie(id,L,cada,colores):
     q=lambda i:round(i*cada+.1,3); fin=lambda i:round((i+1)*cada-.03,3)
-    escena(id,''.join(letrero(f'{id}{i}',x,q(i),fin(i),296,118 if len(x)<10 else 98)+letrero(f'{id}{i}d',y,round(q(i)+.3,3),fin(i),484,42,f'fino k{i}') for i,(x,y) in enumerate(L)),''.join(cae(f'{id}{i}',q(i),-3 if i%2 else 3)+lado(f'{id}{i}d',round(q(i)+.3,3)) for i in range(len(L))),round(cada*len(L),3),''.join(f'.k{i}{{background:{c};color:{t}}}' for i,(c,t) in enumerate(colores)))
-V=[('Castillo','Resiste la roya'),('Caturra','Paga más, pero hay que cuidarla'),('SL28','Da menos y paga más del doble'),('Geisha','La más fina: paga cuatro veces')]
-serie('t-variedades',V,2.4,[('#b3261e','#fff'),('#f2b632','#33241a'),('#7a2f90','#fff'),('#c93a86','#fff')])
-P=[('Lavado','Sin miel: taza limpia'),('Honey','Se seca con su miel: más dulce'),('Natural','Se seca entero: sabe a fruta'),('Cofermentado','Fermenta con fruta de verdad'),('Tostado','Y directo a la taza')]
-serie('t-procesos',P,3.2,[('#1d5f8a','#fff'),('#f2b632','#33241a'),('#b3261e','#fff'),('#e07b1a','#fff'),('#5b3a22','#fff')])
-# 4. Niveles
-N=[('Nivel 1',.2,2.25,''),('Nivel 2',2.3,4.45,'azul'),('Nivel 3',4.5,6.6,'verde')]
-escena('t-niveles',letrero('n0','Mejora tus máquinas',0,6.6,296,64)+''.join(letrero(f'n{i+1}',x,a,b,412,80,k,'flex-end') for i,(x,a,b,k) in enumerate(N)),lado('n0',0)+''.join(cae(f'n{i+1}',a,4) for i,(x,a,b,k) in enumerate(N)),6.6,'.azul{background:#1d5f8a;color:#fff}')
+    escena(id,''.join(letrero(f'{id}{i}',x,q(i),fin(i),296,118 if len(x)<10 else 98)+letrero(f'{id}{i}d',y,round(q(i)+.3,3),fin(i),484,50,f'fino k{i}') for i,(x,y) in enumerate(L)),''.join(cae(f'{id}{i}',q(i),-3 if i%2 else 3)+lado(f'{id}{i}d',round(q(i)+.3,3)) for i in range(len(L))),round(cada*len(L),3),''.join(f'.k{i}{{background:{c};color:{t}}}' for i,(c,t) in enumerate(colores)))
+V=[('Castillo','Resiste la roya'),('Caturra','Paga más, pide cuidado'),('SL28','Paga más del doble'),('Geisha','La más fina')]
+serie('t-variedades',V,1.8,[('#b3261e','#fff'),('#f2b632','#33241a'),('#7a2f90','#fff'),('#c93a86','#fff')])
+P=[('Honey','Con su miel: más dulce'),('Natural','Se seca entero: sabe a fruta'),('Anaeróbico','Sin aire: el que más paga'),('Cofermentado','Con fruta de verdad'),('Tostado','Directo a la taza')]
+serie('t-procesos',P,2.4,[('#f2b632','#33241a'),('#b3261e','#fff'),('#5b2f86','#fff'),('#b8560c','#fff'),('#5b3a22','#fff')])
+# 4. Mejoras: la ficha de verdad, y luego varias máquinas a la vez
+escena('t-mejora',letrero('m0','Mejora tus máquinas',.05,6,196,62,'verde'),lado('m0',.05),6)
+escena('t-niveles',letrero('n1','Más rápidas.',.05,3.6,270,92)+letrero('n2','Y más bonitas.',1.2,3.6,430,92,'verde','flex-end'),cae('n1',.05)+cae('n2',1.2,3),3.6)
+# Las tres tiendas
+S3=[('D1','Naranja y abono'),('Olímpica','Maracuyá y abono premium'),('Carulla','Lulo y fertilizante')]
+escena('t-tiendas',letrero('ti','¿Qué te falta?',.05,7.2,250,50,'verde')+''.join(letrero(f'ti{i}',x,round(i*2.4+.1,3),round(i*2.4+2.37,3),352,104)+letrero(f'ti{i}d',y,round(i*2.4+.4,3),round(i*2.4+2.37,3),990,44,'fino k','center') for i,(x,y) in enumerate(S3)),lado('ti',.05)+''.join(cae(f'ti{i}',round(i*2.4+.1,3),-3 if i%2 else 3)+cae(f'ti{i}d',round(i*2.4+.4,3),0) for i in range(3)),7.2,'.k{background:#f2b632}')
 # 5. Las cuatro fincas
-for id,nom,dice in [('valle','Valle del Cauca','Empieza a la orilla de la quebrada'),('cauca','Cauca','El café cruza el cañón en garrucha'),('huila','Huila','Cafés finos junto al Magdalena'),('sierra','Sierra Nevada','Del mar a la montaña')]:
-    d=DUR[id]; escena(f't-{id}',letrero(f'{id}1',nom,.12,d,296,88)+letrero(f'{id}2',dice,.4,d,456,42,'verde fino'),lado(f'{id}1',.12)+lado(f'{id}2',.4),d)
-# 6. La casa
-escena('t-casa',letrero('k1','Arregla la casa.',.15,5.2,296,88)+letrero('k2','Y consiente al gato.',2.3,5.2,456,66,'verde','flex-end'),cae('k1',.15)+cae('k2',2.3,3),5.2)
+for id,nom,dice in [('valle','Valle del Cauca','Aquí empieza todo'),('cauca','Cauca','Cruza en garrucha'),('huila','Huila','Tierra de cafés finos'),('sierra','Sierra Nevada','Del mar al monte')]:
+    d=DUR[id]; escena(f't-{id}',letrero(f'{id}1',nom,.05,d,270,80 if len(nom)>13 else 96)+letrero(f'{id}2',dice,.3,d,440,50,'verde fino'),lado(f'{id}1',.05)+lado(f'{id}2',.3),d)
+# 6. La casa y los que la cuidan
+escena('t-casa',letrero('k1','Decora tu casa.',.05,4.2,1085,84,'verde'),cae('k1',.05),4.2)
+escena('t-mascotas',letrero('q1','Ellos ya están listos.',1.8,4.2,250,92,'verde'),cae('q1',1.8),4.2)
 # 7. Cierre
-escena('t-final',letrero('f1','¿Hasta dónde llega la tuya?',.3,3.2,300,92)+
- """<div id="f2" class="clip" data-start="3.4" data-duration="FALTA" style="position:absolute;inset:0"><div id="f2-p" class="panel" style="position:absolute;left:160px;right:194px;top:430px;padding:0;overflow:hidden;text-align:center"><div style="padding:46px 30px 40px"><div id="f2-t" style="font-size:158px;letter-spacing:-.045em;line-height:1">Tintorio</div><div id="f2-s" class="fino" style="font-size:46px;margin-top:18px;line-height:1.12">Arma tu finca cafetera.<br>Gratis, en el celular<br>o en el computador.</div></div><div id="f2-r" class="raya" style="border-radius:0"></div></div>
-<div id="f2-b" class="panel" style="position:absolute;left:160px;right:194px;top:905px;background:#f2b632;text-align:center;font-size:66px;padding:26px 10px 34px">tintorio.pages.dev</div>
-</div>\n""".replace('FALTA',str(round(DUR['final']-3.4,2))),
- cae('f1',.3)+"""tl.fromTo("#f2-p",{scale:.6,opacity:0,rotation:-3},{scale:1,opacity:1,rotation:0,duration:.45,ease:"back.out(1.6)"},3.45);
-tl.fromTo("#f2-r",{scaleX:0,transformOrigin:"0% 50%"},{scaleX:1,duration:.5,ease:"power3.out"},3.8);
-tl.fromTo("#f2-b",{y:260,opacity:0},{y:0,opacity:1,duration:.4,ease:"back.out(1.5)"},4.1);
+escena('t-final',letrero('f1','¿Y tú?',.05,2.37,330,190,'','center')+
+ """<div id="f2" class="clip" data-start="2.4" data-duration="FALTA" style="position:absolute;inset:0"><div id="f2-p" class="panel" style="position:absolute;left:140px;right:214px;top:430px;padding:0;overflow:hidden;text-align:center"><div style="padding:46px 30px 40px"><div id="f2-t" style="font-size:158px;letter-spacing:-.045em;line-height:1">Tintorio</div><div id="f2-s" class="fino" style="font-size:46px;margin-top:18px;line-height:1.12">Arma tu finca cafetera.<br>Gratis, en el celular<br>o en el computador.</div></div><div id="f2-r" class="raya" style="border-radius:0"></div></div>
+<div id="f2-b" class="panel" style="position:absolute;left:140px;right:214px;top:905px;background:#f2b632;text-align:center;font-size:66px;padding:26px 10px 34px">tintorio.pages.dev</div>
+</div>\n""".replace('FALTA',str(round(DUR['final']-2.4,2))),
+ cae('f1',.05)+"""tl.fromTo("#f2-p",{scale:.6,opacity:0,rotation:-3},{scale:1,opacity:1,rotation:0,duration:.45,ease:"back.out(1.6)"},2.42);
+tl.fromTo("#f2-r",{scaleX:0,transformOrigin:"0% 50%"},{scaleX:1,duration:.5,ease:"power3.out"},2.8);
+tl.fromTo("#f2-b",{y:260,opacity:0},{y:0,opacity:1,duration:.4,ease:"back.out(1.5)"},3.0);
 """,DUR['final'])
 # Franjas de la bandera del título, al pasar de una finca a otra
-CORTES=[ini['variedades'],ini['procesos'],ini['niveles'],ini['valle'],ini['cauca'],ini['huila'],ini['sierra'],ini['casa']]
+CORTES=[ini[k] for k in ('variedades','procesos','mejora','tiendas','valle','casa')]
 cuerpo=anim=''
 for i,c in enumerate(CORTES):
     c0=round(c-.4,3); cuerpo+=f'<div id="w{i}" class="clip" data-start="{c0}" data-duration="0.95" style="position:absolute;inset:0;overflow:hidden" data-layout-allow-overflow>'+''.join(f'<div id="w{i}-{j}" class="franja" style="background:{k}"></div>' for j,k in enumerate(['#f2b632','#1d5f8a','#c8352b']))+'</div>\n'
     for j in range(3): anim+=f'tl.fromTo("#w{i}-{j}",{{x:-2300,skewX:-12}},{{x:2300,skewX:-12,duration:.7,ease:"power1.inOut"}},{round(c-.3+(j-1)*.07,3)});\n'
 escena('t-franjas',cuerpo,anim,TOTAL,'.franja{position:absolute;left:-460px;top:-20px;width:2000px;height:1960px}')
 # Raíz
-v=''.join(f'<video id="v-{n}" class="clip" src="assets/tomas/{n}.mp4" muted playsinline data-start="{ini[n]}" data-duration="{d}" data-track-index="0" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;z-index:1"></video>\n' if n!='casa' else f'<div id="caja-casa" style="position:absolute;inset:0;z-index:1;overflow:hidden" data-layout-allow-overflow><video id="v-casa" class="clip" src="assets/tomas/casa.mp4" muted playsinline data-start="{ini[n]}" data-duration="{d}" data-track-index="0" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover"></video></div>\n' for n,d in TOMAS)
+v=''.join(f'<video id="v-{n}" class="clip" src="assets/tomas/{n}.mp4" muted playsinline data-start="{ini[n]}" data-duration="{d}" data-track-index="0" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;z-index:1"></video>\n' for n,d in TOMAS)
 h=''.join(f'<div id="t-{n}" data-composition-id="t-{n}" data-composition-src="compositions/t-{n}.html" data-start="{ini[n]}" data-duration="{d}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:5"></div>\n' for n,d in TOMAS)
 h+=f'<div id="t-franjas" data-composition-id="t-franjas" data-composition-src="compositions/t-franjas.html" data-start="0" data-duration="{TOTAL}" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:9"></div>\n'
 S=[]
 def suena(f,t,vol,d=None): S.append((f,round(t,3),vol,d))
-suena('pop',ini['gancho']+2.22,.8)
-for k in range(1,29): suena('click-soft' if k%3 else 'click',ini['armado']+.3+6/31*k,.35 if k%2 else .5)
-for x,a,b in A: suena('pop',ini['armado']+a,.6)
-for x,a,b in C: suena('whoosh-short',ini['camino']+a-.05 if a else ini['camino'],.32); 
-for k in range(1,4): suena('pop',ini['variedades']+2.4*k+.1,.55)
-for k in range(1,5): suena('whoosh-short',ini['procesos']+3.2*k-.05,.4)
-for x,a,b,k in N[1:]: suena('sparkle',ini['niveles']+a,.5)
+suena('pop',ini['inicio']+1.8,.8)
+for i in range(8): suena('whoosh-short',ini['lavado']+i*PASO,.3); suena('juego-poner',ini['lavado']+i*PASO+.3,.9)
+suena('juego-venta',ini['lavado']+7*PASO+1.2,.9)
+suena('pop',ini['escala'],.6); suena('impact-bass-2',ini['escala']+1.8,.5)
+for k in range(1,4): suena('pop',ini['variedades']+1.8*k+.1,.55)
+for k in range(1,5): suena('whoosh-short',ini['procesos']+2.4*k-.05,.4)
+for t in (1.8,3.6): suena('click',ini['mejora']+t-.03,.8); suena('juego-mejora',ini['mejora']+t+.05,.9)
+for t in (.6,1.8): suena('juego-mejora',ini['niveles']+t,.8)
+for k in range(3): suena('pop',ini['tiendas']+2.4*k+.1,.65)
+for k in ('cauca','huila','sierra'): suena('whoosh-short',ini[k]-.15,.5)
 for i,c in enumerate(CORTES): suena('whoosh' if i%2 else 'whoosh-short',c-.2,.6)
-suena('pop',ini['casa']+.15,.6); suena('pop',ini['casa']+2.3,.7); suena('pop',ini['final']+.3,.6)
-fin=ini['final']+3.5; suena('riser',fin-10.03,.28,10.03); suena('impact-bass-2',fin-.25,.7); suena('pop',ini['final']+4.1,.8)
-DS={'pop':.72,'click-soft':.37,'click':.37,'whoosh-short':.57,'whoosh':.57,'sparkle':1.8,'impact-bass-2':2.59}
+for k in range(12): suena('click-soft' if k%3 else 'pop',ini['casa']+.6+.27*k,.4)
+suena('juego-miau',ini['mascotas']+.6,1); suena('juego-guau',ini['mascotas']+1.8,1); suena('juego-guau',ini['mascotas']+3,1)
+suena('pop',ini['final']+.05,.7); suena('impact-bass-2',ini['final']+2.4,.7); suena('juego-logro',ini['final']+3,.6)
+DS={**{k:float(os.popen(f'ffprobe -v error -show_entries format=duration -of csv=p=0 assets/sonidos/{k}.mp3').read()) for k in ('juego-guau','juego-miau','juego-venta','juego-mejora','juego-poner','juego-logro')},'pop':.72,'click-soft':.37,'click':.37,'whoosh-short':.57,'whoosh':.57,'sparkle':1.8,'impact-bass-2':2.59}
 au=''.join(f'<audio id="s{i}" src="assets/sonidos/{f}.mp3" data-start="{t}" data-duration="{d or DS[f]}" data-volume="{vol}" data-track-index="{10+i%6}"></audio>\n' for i,(f,t,vol,d) in enumerate(S))
 if os.path.exists('assets/musica.mp3'): au+=f'<audio id="musica" src="assets/musica.mp3" data-start="0" data-duration="{TOTAL}" data-volume="0.6" data-fade-out="1.2" data-track-index="20"></audio>\n'
 open('index.html','w').write(f"""<!doctype html>
@@ -102,7 +115,6 @@ open('index.html','w').write(f"""<!doctype html>
 <script>
 window.__timelines = window.__timelines || {{}};
 const tl = gsap.timeline({{ paused: true }});
-tl.fromTo("#caja-casa", {{ scale: 1, transformOrigin: "58% 38%" }}, {{ scale: 1.22, duration: .7, ease: "power2.inOut" }}, {round(ini['casa']+1.7,3)});
 window.__timelines["main"] = tl;
 </script></body></html>
 """)
