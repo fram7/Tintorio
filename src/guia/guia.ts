@@ -325,7 +325,7 @@ function autor() {
     ['Factorio', 'Las bandas, los brazos, los filtros y ese gusto de ver que todo anda solo.'],
     ['Satisfactory', 'Saber de un vistazo si una máquina está dando todo lo que puede.'],
     ['Oxygen Not Included', 'Fijar en la pantalla solo lo que uno quiere vigilar.'],
-    ['La música de acá', 'Porro, cumbia, paseo vallenato, currulao y pasillo, con canciones hechas para el juego.'],
+    ['La música de acá', 'Pasillo, cumbia, bambuco, porro y paseo vallenato. Las canciones y los sonidos se crearon para el juego con ElevenLabs (elevenlabs.io).'],
   ] as const) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
   s.append(a, i); return s;
 }

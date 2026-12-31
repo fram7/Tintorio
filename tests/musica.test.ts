@@ -1,17 +1,37 @@
-import { expect, it } from 'vitest';
-import { altura, CANCIONES, notasDe } from '../src/musica';
+import { expect, it, vi } from 'vitest';
+import { CANCIONES, Tocadiscos } from '../src/musica';
+import codigo from '../src/sonido.ts?raw';
 
-it('hay cinco canciones distintas, y cada compás está completo y dentro de su escala', () => {
+const nombresDe = (archivos: Record<string, unknown>) => Object.keys(archivos).map((r) => r.split('/').at(-1)!.slice(0, -4)).sort();
+
+it('hay cinco canciones de ritmos distintos, y cada una tiene su archivo', () => {
   expect(new Set(CANCIONES.map((c) => c.ritmo)).size).toBe(5);
-  for (const c of CANCIONES) for (const p of [c.a, c.b]) {
-    expect(p.acordes.split(' '), c.nombre).toHaveLength(p.canto.length);
-    p.canto.forEach((linea, i) => {
-      const ve = linea.split(' '), notas = ve.filter((x) => x !== '.' && x !== '-').map((x) => altura(x) % 12), acorde = notasDe(p.acordes.split(' ')[i]!);
-      expect(ve, `${c.nombre} ${i}`).toHaveLength(c.corcheas);
-      // El pasillo usa el Sol natural en su parte alegre.
-      for (const n of notas) expect(c.escala.includes(n) || c.ritmo === 'Pasillo', `${c.nombre}: ${linea}`).toBe(true);
-      if (notas.length) expect(notas.filter((n) => acorde.includes(n)).length / notas.length, `${c.nombre}: ${linea}`).toBeGreaterThanOrEqual(0.4);
-    });
-  }
+  expect(nombresDe(import.meta.glob('../src/canciones/*.mp3'))).toEqual(CANCIONES.map((c) => c.id).sort());
 });
-it('los golpes caben justos en el compás', () => { for (const c of CANCIONES) for (const g of Object.values(c.golpes)) expect([c.corcheas, c.corcheas * 2]).toContain(g.length); });
+it('cada efecto del juego tiene su archivo, y no sobra ninguno', () => {
+  const tipo = /export type Sonido = ([^;]+);/.exec(codigo)![1]!, nombres = [...tipo.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
+  expect(nombresDe(import.meta.glob('../src/sonidos/*.mp3'))).toEqual(nombres.sort());
+});
+
+function armar(traer: (id: string) => Promise<string>) {
+  const puestas: { onended: (() => void) | null; stop: () => void }[] = [];
+  const nodo = () => ({ gain: { value: 1, setTargetAtTime: vi.fn() }, connect: (a: unknown) => a });
+  const ctx = { currentTime: 0, decodeAudioData: async () => ({}), createGain: nodo, createBufferSource: () => { const f = { ...nodo(), buffer: null, onended: null, start: () => { puestas.push(f); }, stop: vi.fn() }; return f; } };
+  return { ctx, puestas, t: new Tocadiscos(ctx as unknown as BaseAudioContext, nodo() as unknown as AudioNode, traer) };
+}
+it('una canción sigue a la otra después de un silencio, y no suenan dos a la vez', async () => {
+  const { ctx, puestas, t } = armar(async () => 'data:,');
+  await Promise.all([t.seguir(), t.seguir()]); await t.seguir(); expect(puestas).toHaveLength(1);
+  puestas[0]!.onended!(); expect(t.cual).toBe(1);
+  await t.seguir(); expect(puestas).toHaveLength(1);
+  ctx.currentTime = 4; await t.seguir(); expect(puestas).toHaveLength(2);
+});
+it('si se cambia mientras baja, la anterior ya no suena', async () => {
+  const llegan: (() => void)[] = [], { puestas, t } = armar(() => new Promise((r) => llegan.push(() => r('data:,'))));
+  const una = t.seguir(); t.pasar(); llegan.forEach((f) => f()); await una; await new Promise((r) => setTimeout(r));
+  expect(puestas).toHaveLength(1); expect(t.cual).toBe(1);
+});
+it('si una no baja, pasa a la otra sin quedarse callada', async () => {
+  let n = 0; const { ctx, puestas, t } = armar(async () => { if (!n++) throw new Error('sin red'); return 'data:,'; });
+  await t.seguir(); expect(puestas).toHaveLength(0); ctx.currentTime = 11; await t.seguir(); expect(puestas).toHaveLength(1);
+});
