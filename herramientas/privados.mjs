@@ -12,7 +12,7 @@ let n = 0, mal = 0;
 for (const f of new Set([...git, ...dentro('publico')])) {
   if (/\.(mp4|mp3|png|jpg|webp|woff2?|zip)$/.test(f) || f.startsWith('herramientas/privados') || !existsSync(join(raiz, f))) continue;
   // El audio codificado son letras al azar: ahí cualquier palabra corta sale por casualidad.
-  n++; const t = readFileSync(join(raiz, f), 'utf8').replace(/data:audio\/mpeg;base64,[\w+/=]+/g, 'audio');
+  n++; const t = readFileSync(join(raiz, f), 'utf8').replace(/data:audio\/mpeg;base64,[\w+/=]+/g, 'audio').replace(/instagram\.com\/fram07|(?<![\w.])@fram07\b/g, 'instagram'); // Su Instagram sí es público.
   for (const r of busca) { const m = r.exec(t); if (m) { mal++; console.log(`${f}: ${m[0].slice(0, 12)}…`); } }
 }
 console.log(`${n} archivos revisados, ${mal} con datos privados`); process.exit(mal ? 1 : 0);

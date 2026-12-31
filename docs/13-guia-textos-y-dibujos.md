@@ -17,7 +17,7 @@ Es la página bonita del juego, no un manual. Se abre con el botón Guía, o dir
 | Piezas y niveles | Cada pieza en sus tres versiones, con lo que cambia y lo que cuesta. Primero el café, y al final «Conectar» | Casi nunca: sale de los datos |
 | La casa | En orden: la casa, los colores, las mascotas, las mejoras de adentro, el patio y el orgullo | Un cuarto o un adorno de otro tipo |
 | Novedades | Lo de cada versión, con dibujos | **En cada versión** |
-| Quién lo hizo | Francisco y la inspiración | Solo si lo pide |
+| Quién lo hizo | Francisco, la inspiración, cómo se hizo con IA, las cifras (tokens y horas hasta la 0.9.0) y los enlaces a GitHub e Instagram | Solo si lo pide |
 
 ## Novedades (`src/data/novedades.ts`)
 - La primera debe tener la versión de `package.json`. Se escribe **antes** de publicar.

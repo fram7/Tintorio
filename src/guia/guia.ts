@@ -1,5 +1,7 @@
 import { version } from '../../package.json';
 import { LOCAL, PROD } from '../render/marcas/arte.js';
+import { CIFRAS } from './cifras';
+import { RETRATO } from './retrato.js';
 import { MECEDORA_CUERDAS } from '../render/marcas/casa.js';
 import { NOVEDADES } from '../data/novedades';
 import '@fontsource-variable/bricolage-grotesque';
@@ -341,8 +343,9 @@ function novedades() {
 /** Quién hizo el juego y de dónde salió la idea. */
 function autor() {
   const s = crear('section', 'novedades autor'), a = crear('article', 'pieza'), cab = crear('header'), firma = crear('p', 'firma', 'Francisco Martínez');
-  cab.append(atlas.icono('cereza', 56), crear('h2', '', 'Hola, soy Francisco Martínez'));
-  a.append(cab, crear('p', '', 'Me encanta Factorio, y quería un juego así pero que se sintiera de acá: con café, montaña, quebradas y una finca que deja el abuelo. De ahí salió Tintorio.'),
+  const yo = crear('button', 'retrato'); yo.innerHTML = RETRATO; yo.setAttribute('aria-label', 'Francisco Martínez, con un tinto. Toca para que se suba las gafas'); yo.onclick = () => { yo.classList.toggle('saluda'); };
+  a.classList.add('hola'); cab.append(crear('h2', '', 'Hola, soy Francisco Martínez'));
+  a.append(yo, cab, crear('p', '', 'Me encanta Factorio, y quería un juego así pero que se sintiera de acá: con café, montaña, quebradas y una finca que deja el abuelo. De ahí salió Tintorio.'),
     crear('p', '', 'Lo hice para que lo disfrute quien ya es fan de estos juegos, y también quien nunca ha jugado uno.'), firma);
   const i = crear('article', 'pieza'), lista = crear('ul'); i.append(crear('h2', '', 'De dónde viene la inspiración'), lista);
   for (const [que, dice] of [
@@ -353,7 +356,19 @@ function autor() {
     ['Oxygen Not Included', 'Fijar en la pantalla solo lo que uno quiere vigilar.'],
     ['La música de acá', 'Pasillo, cumbia, bambuco, porro y paseo vallenato. Las canciones y los sonidos se crearon para el juego con ElevenLabs (elevenlabs.io).'],
   ] as const) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
-  s.append(a, i); return s;
+  const h = crear('article', 'pieza'), pasos = crear('ul'); h.append(crear('h2', '', 'Cómo se hizo'), crear('p', '', 'Lo hice conversando con Claude, la inteligencia artificial de Anthropic. Yo ponía las ideas, jugaba y decidía; Claude programaba, dibujaba y probaba.'), pasos);
+  for (const [que, dice] of [
+    ['La idea', 'Empezó en 3D y con una cafetería. Terminó en 2D, en una finca y con la historia del abuelo.'],
+    ['Jugar y corregir', 'Cada cambio lo jugaba ahí mismo, en el computador y en el celular. Lo que no divertía, se quitaba.'],
+    ['Los dibujos', 'Están hechos con código. Las máquinas salieron de fotos de las de verdad.'],
+    ['La gente', 'Varias personas lo probaron. Donde se enredaban, cambiaba la manera de enseñar.'],
+    ['Las herramientas', 'Claude Opus 5.6 en Claude Code hizo casi todo. DeepSeek V4.1 Flash, en opencode, ayudó al final. La voz del abuelo, la música y los sonidos son de ElevenLabs.'],
+  ] as const) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); pasos.append(li); }
+  const n = crear('article', 'pieza numeros'), tablero = crear('div', 'tablero'); n.append(crear('h2', '', 'En números'), tablero, crear('p', 'nota', 'Hasta la versión 0.9.0. Las horas son aproximadas y no cuentan los descansos. Un token es un pedacito de palabra.'));
+  tablero.innerHTML = CIFRAS;
+  const v = crear('article', 'pieza'), enlaces = crear('p', 'enlaces'); v.append(crear('h2', '', 'Mira por dentro y escríbeme'), crear('p', '', 'El código está abierto para que lo mires. Si juegas, cuéntame cómo te fue.'), enlaces);
+  for (const [url, dice] of [['https://github.com/fram7/Tintorio', 'Código en GitHub'], ['https://www.instagram.com/fram07/', 'Instagram: @fram07']] as const) { const l = crear('a', '', dice); l.href = url; l.target = '_blank'; l.rel = 'noopener'; enlaces.append(l); }
+  s.append(a, i, h, n, v); return s;
 }
 
 const cerrar = () => parent.postMessage('cerrar-guia', location.origin);
