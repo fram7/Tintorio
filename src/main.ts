@@ -11,7 +11,7 @@ import { HERENCIA } from './data/catalogo';
 import { Mundo, TPS } from './sim/mundo';
 import { cargar, deOtroMapa, guardar, resumen } from './save/partida';
 import { armarMuestra } from './sim/muestra';
-import { ACTUAL, libreAbierto, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ, USADOS, nombreParaFinca, anotarNombre } from './save/fincas';
+import { abrirClase, CLASE, CLASES_VISTAS, claseAbierta, ACTUAL, libreAbierto, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ, USADOS, nombreParaFinca, anotarNombre } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
 import { AvisoPlata, Domicilio } from './ui/visitas';
@@ -49,6 +49,8 @@ async function iniciar() {
   document.getElementById('mundo')!.append(app.canvas);
 
   const datos = new Datos(PUBLICO && !PRUEBAS ? import.meta.env.VITE_DATOS_URL ?? '' : '', import.meta.env.VITE_DATOS_CLAVE ?? '', localStorage, { version, tactil: matchMedia('(pointer: coarse)').matches, pantalla: Math.min(innerWidth, innerHeight) < 500 ? 'celular' : innerWidth < 1100 ? 'mediana' : 'grande' });
+  const clase = compartido ? null : claseAbierta();
+  if (clase) return abrirEscuela(app, document.getElementById('ui')!, datos, { estrena: false, apunte: null, clase, anotar: () => {}, salir: () => { abrirClase(null); location.reload(); } });
   if (!compartido && (enEscuela() || opciones.has('escuela'))) {
     const valle = PARTIDAS[0]!, estrena = sinJugar(valle);
     return abrirEscuela(app, document.getElementById('ui')!, datos, {
@@ -171,8 +173,9 @@ async function iniciar() {
       localStorage.setItem(CLAVE, guardar(m, original, reloj));
       location.reload();
     },
-    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, USADOS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
+    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, USADOS, ESCUELA, APUNTE, CLASE, CLASES_VISTAS]) localStorage.removeItem(k); location.href = location.pathname; },
     escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) location.href = location.pathname; },
+    clase: (id) => { guardarAhora(); if (abrirClase(id)) location.reload(); },
     velocidad: (v) => controles.ritmo(v),
     irA: (x, y) => { camara.x = x; camara.y = y; camara.limitar(); },
     senalar: (a) => vista.pulso(a.x, a.y, a.lado, 0xf2b632, a.alto),

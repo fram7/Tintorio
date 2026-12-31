@@ -2,14 +2,14 @@
   "juego": "Tintorio",
   "titulo": "Nombres de fincas aprobados",
   "fecha": "2026-12-31",
-  "criterio": "Todos sirven en cualquier región. La única finca con nombre fijo es la del abuelo en el Valle, en modo historia; en modo libre se puede escoger cualquiera, incluso en el Valle.",
+  "criterio": "Todos sirven en cualquier región. La única finca con nombre fijo es la del abuelo en el Valle, en modo historia; en modo libre el sorteo también aplica aunque la región sea Valle.",
   "total": 58,
   "fincaFijaDelAbuelo": {
     "nombre": "La finca del abuelo",
     "mapa": "valle",
     "modo": "historia",
     "estado": "confirmado",
-    "nota": "Es el nombre fijo del mapa Valle en modo historia y no entra en el sorteo. Hacienda El Paraíso (84) sigue en la lista de nombres escogibles."
+    "nota": "Es el nombre fijo con el que nace el mapa Valle en modo historia y no entra en el sorteo; el lápiz lo puede cambiar. Hacienda El Paraíso (84) sigue en la lista de nombres escogibles."
   },
   "notas": [
     "La Roya (37) se sumó por el «había una con roya»; Casablanca (71) ya estaba aprobada y su nota también menciona la roya.",

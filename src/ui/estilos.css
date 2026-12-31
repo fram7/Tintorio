@@ -241,6 +241,8 @@ body:not(.tactil) .mayordomo button:hover { background: var(--crema-2); }
 .plata-llega .cel svg { display: block; width: 100%; height: auto; }
 .plata-llega.va .cel { transform: translateY(8px); }
 @media (prefers-reduced-motion: reduce) { .plata-llega .cel { transition: none; } }
+/* En computador, el aviso de Nequi llega por la izquierda, en el espacio del menú. */
+@media (min-width: 761px) and (min-height: 501px) { .plata-llega { left: 14px; margin-left: 0; } }
 @media (max-height: 500px) { .compra { display: block; } .local:not(.grande) { display: none; } }
 .precios { display: grid; grid-template-columns: 34px repeat(var(--columnas), minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
 .precios button { min-height: 44px; margin-bottom: 2px; padding: 4px 1px 3px; flex-direction: column; justify-content: center; gap: 1px; border: 0; border-radius: 7px 7px 0 0; background: none; font-size: 11px; font-weight: 700; color: var(--tinta-2); }
@@ -839,3 +841,6 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 @media (min-width: 761px) { .armar { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; } .armar canvas { width: 100%; } .armar > :is(.falla, .pie) { grid-column: 1 / -1; } }
 
 .info .a-la-guia { display: block; width: 100%; min-height: 36px; margin-top: 4px; border: 0; background: none; color: var(--verde); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; } .info .a-la-guia[hidden] { display: none; } @media (max-height: 500px) { .info .a-la-guia { display: none; } }
+/* El camino de un café en la invitación a su clase. */
+.ruta-clase { display: flex; align-items: center; gap: 4px; margin-top: 14px; } .ruta-clase > div { flex: 1; min-width: 0; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.15; } .ruta-clase canvas, .ruta-clase img { display: block; width: 100%; max-width: 64px; height: auto; margin: 0 auto 4px; } .ruta-clase i { font-style: normal; font-size: 20px; font-weight: 800; }
+.ver-clase { min-height: 46px; margin-top: 6px; border: 0; border-radius: 8px; background: var(--crema-2); font-weight: 750; }

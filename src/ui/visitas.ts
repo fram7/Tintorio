@@ -2,7 +2,7 @@ import { COMPRADORES, type IdComprador } from '../data/catalogo';
 import { CELULAR } from '../render/marcas/nequi.js';
 import type { Vista } from '../render/vista';
 import { historia } from '../save/fincas';
-import { TPS, type Mundo } from '../sim/mundo';
+import type { Mundo } from '../sim/mundo';
 import { sonar } from '../sonido';
 
 /** Lo que se puede apagar en Ajustes, cada cosa por aparte. */
@@ -12,22 +12,24 @@ try { const v = JSON.parse(localStorage.getItem(LLAVE) ?? 'null') as Partial<typ
 export const recibe = (v: Visita) => prendidas[v];
 export function recibir(v: Visita, si: boolean) { prendidas[v] = si; try { localStorage.setItem(LLAVE, JSON.stringify(prendidas)); } catch { /* Vale hasta cerrar. */ } }
 
-const CADA = 6 * 60 * TPS, ESPERA = 40;
-/** La moto de Rappi: cada seis minutos de juego pasa por un tinto. Si nadie la atiende, se va sin castigo. */
+/** Cada cuánto pasa Rappi: seis minutos de reloj, no de juego. Así no se acelera al jugar a 3× o 10×. */
+const CADA = 6 * 60, ESPERA = 40;
+/** La moto de Rappi: cada seis minutos de reloj pasa por un tinto. Si nadie la atiende, se va sin castigo. */
 export class Domicilio {
-  private toca: number;
+  private falta = CADA;
   private va: { fase: 'llega' | 'espera' | 'sale'; x: number; queda: number } | null = null;
-  constructor(private readonly mundo: Mundo, private readonly vista: Vista, private readonly decir: (t: string) => void, private readonly seVe: (x: number, y: number) => boolean) { this.toca = mundo.tick + CADA; }
+  constructor(private readonly mundo: Mundo, private readonly vista: Vista, private readonly decir: (t: string) => void, private readonly seVe: (x: number, y: number) => boolean) {}
   /** Donde para: en el patio, frente a la casa. */
   private get puesto() { const a = this.mundo.mapa.adornos.find((q) => q.tipo === 'casa'); return a ? { x: a.x + a.w * 0.52, y: a.y + a.h * 0.99 } : null; }
   llamar() { this.va = { fase: 'llega', x: 16, queda: ESPERA }; }
   avanzar(segundos: number) {
     const m = this.mundo, p = this.puesto;
     if (!p) return;
-    if (!recibe('rappi')) { if (this.va) { this.va = null; this.vista.ponerMoto(null); } this.toca = m.tick + CADA; return; }
+    if (!recibe('rappi')) { if (this.va) { this.va = null; this.vista.ponerMoto(null); } this.falta = CADA; return; }
     if (!this.va) {
-      if (m.tick < this.toca) return;
-      this.toca = m.tick + CADA;
+      this.falta -= segundos;
+      if (this.falta > 0) return;
+      this.falta = CADA;
       if (!m.gana()) return; // Sin ventas no hay café para llevar.
       this.llamar();
     }

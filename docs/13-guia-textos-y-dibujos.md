@@ -62,6 +62,8 @@ Claves para los dibujos (`dibujoNuevo` en `guia.ts`; una prueba revisa que exist
 - **Se dibuja el producto con mucho detalle y se reconoce de una:** forma, colores y etiqueta reales. Un cuadro con un logo encima no sirve.
 - **Tamaño real y proporcional** entre cosas del mismo cuarto. Varios productos se devolvieron por grandes.
 - Sutil en el mapa, con detalle al acercarse.
+- **Despacho:** el letrero redondo de quien compra va en el mismo lado del patio en los tres transportes, junto al vehículo, sin tapar la firma ni la carga; si no cabe, se quita un adorno del piso (`LETRERO` en `vista.ts`, `PATIO` en `arte.js`).
+- **Vehículos:** las ruedas van dentro de su guardafango; nada que parezca flotar (el Yipao, 0.8.2).
 - Las de la 0.8.0 tienen permiso. Una nueva se pregunta antes de publicar: el repositorio es público y el logo queda en el historial.
 - Fotos de referencia que mande Francisco: úsalas para dibujar, no las subas.
 
@@ -91,4 +93,5 @@ Una IA no puede oírlas: después de un cambio, pídele a Francisco que las escu
 - **Sin bordes que sobren y nada recargado.** Si una ficha tiene mucha información, se quita o se esconde antes que achicar la letra.
 - **Mostrar mejor que explicar:** depósitos que se llenan, tablas con iconos y el mejor precio en verde.
 - Botones de 44 px o más. Los recuadros de una misma columna, del mismo ancho. Sin deslizar si se puede evitar.
+- **Avisos que suben desde abajo:** en computador, el de Nequi va a la izquierda, en el espacio del menú; en celular, al centro.
 - El título de cada edificio lleva su nivel.

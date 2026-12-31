@@ -2,6 +2,16 @@
 export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.8.2', fecha: '31 de diciembre de 2026', titulo: 'Detalles de fina coquetería', dibujos: [
+    ['cosa-willys', 'El Yipao'],
+  ], cambios: [
+    ['Clases de cafés especiales', 'Al desbloquear honey, natural, anaeróbico o cofermentado, el abuelo te invita a hacerlo en un terreno de práctica. Tu finca no se toca, y las clases quedan en Ajustes.'],
+    ['Un brazo que no sirve, avisa', 'Si llevas el café a una máquina que no lo recibe, o a quien no lo compra, el abuelo te dice adónde va.'],
+    ['El Despacho, más despejado', 'El letrero de quien compra va en el mismo lado del patio en los tres transportes, junto al vehículo. En Servientrega y Avianca se quitó un adorno del piso para hacerle sitio.'],
+    ['Rappi, cada 6 minutos de reloj', 'La moto ya no se adelanta al jugar a 3× o 10×: seis minutos reales entre visita y visita.'],
+    ['El aviso de Nequi, a la izquierda', 'En computador llega por el espacio del menú; en celular sigue saliendo abajo, en el centro.'],
+    ['El Yipao, con la llanta en su sitio', 'La rueda delantera ya va metida en su guardafango.'],
+  ] },
   { version: '0.8.1', fecha: '31 de diciembre de 2026', titulo: 'El premio del final', dibujos: [
     ['suena-quiqui', 'El gallo'], ['suena-pito', 'El Yipao'], ['suena-cumbia', 'Cumbia de la cereza'], ['suena-vallenato', 'Paseo de la trocha'], ['suena-abuelo', 'El abuelo'],
   ], cambios: [

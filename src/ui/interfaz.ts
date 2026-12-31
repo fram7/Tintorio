@@ -22,7 +22,8 @@ import { version } from '../../package.json';
 import type { Datos } from '../datos';
 import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, vozDe, type Cara, type Carta } from '../data/historia';
 import { escena, retrato } from './abuelo';
-import { vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
+import { CLASES, claseDe, IDS_CLASE, type IdClase } from '../data/clases';
+import { tocaInvitar, vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
 import { resumen } from '../save/partida';
 import { sinGuardado } from '../save/almacen';
 import { ALTO, ANCHO, dibujarColombia, LETREROS } from './colombia';
@@ -126,6 +127,8 @@ interface Acciones {
   velocidad(v: number): void;
   /** Va a la escuelita y vuelve a esta finca. */
   escuela(): void;
+  /** Abre la clase de un café especial, en un terreno aparte. */
+  clase(id: IdClase): void;
   irA(x: number, y: number): void;
   /** Hace destellar un lugar del mapa. */
   senalar(a: Pick<Aviso, 'x' | 'y' | 'lado' | 'alto'>): void;
@@ -376,7 +379,7 @@ export class Interfaz {
     this.tienda.addEventListener('click', (e) => { if (performance.now() - this.infoDesde < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     this.tienda.append(cabeza, this.panelViajes, this.panelAjustes, this.panelControles, this.arbol, this.detalle);
     this.tienda.hidden = true;
-    this.comprar = (id) => { if (acciones.comprar(id)) this.actualizar(); };
+    this.comprar = (id) => { if (!acciones.comprar(id)) return; this.actualizar(); const c = claseDe(id); if (c && this.ofrecida?.id === id) this.verMejora(this.ofrecida); if (c && tocaInvitar(c)) this.invitarAClase(c); };
     this.dibujo = (t) => {
       if (t !== 'puente') return simple(t);
       const c = atlas.icono('banda-recta-6', 64); c.getContext('2d')!.drawImage(atlas.icono('tapa-puente', 64), 0, 0); return c;
@@ -894,6 +897,7 @@ export class Interfaz {
     this.panelAjustes.replaceChildren();
     grupo('Aprender');
     boton('La escuelita', 'Lo básico en tres minutos, sin tocar tu finca', () => this.accionesFinca.escuela());
+    for (const id of IDS_CLASE) if (this.mundo.mejoras.has(id)) boton(`Cómo se hace el ${CLASES[id].nombre.toLowerCase()}`, 'Un minuto, sin tocar tu finca', () => this.accionesFinca.clase(id));
     if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
     if (this.mundo.nivel) boton('Ver la presentación', 'Lo que se aprende en esta finca', () => this.presentar('Seguir'));
     grupo('Sonido');
@@ -1035,6 +1039,12 @@ export class Interfaz {
     this.leer(HISTORIA[id].llega.map((carta) => ({ finca: id, carta })), () => (id === 'valle' && !sinGuardado ? this.ofrecerEscuela() : this.presentar()));
   }
   /** Antes de la primera finca: a quien nunca ha jugado algo así se le enseña paso a paso. */
+  /** Al desbloquear un café especial, el abuelo ofrece mostrar cómo se hace. */
+  private invitarAClase(id: IdClase) {
+    const c = CLASES[id], ruta = crear('div', 'ruta-clase');
+    c.camino.forEach((t, i) => { if (i) ruta.append(crear('i', '', '›')); const d = crear('div'); d.append(this.dibujo(t), crear('span', '', EDIFICIOS[t].corto ?? EDIFICIOS[t].nombre)); ruta.append(d); });
+    this.mostrarCartel(`¡Ya puedes hacer ${c.nombre.toLowerCase()}!`, c.invita, [], [['Sí, muéstrame', () => this.accionesFinca.clase(id)], ['Ahora no', () => this.destello('Cuando quieras, la clase está en Ajustes')]], 1, { finca: this.mundo.nivel?.id ?? 'huila', gesto: 'saluda', extra: ruta });
+  }
   private ofrecerEscuela() {
     const { datos } = this.accionesFinca;
     this.mostrarCartel('¿Te enseño a jugar?', 'Son tres minutos, paso a paso y sin afán: sembrar, lavar el café y venderlo.\n\nLo que armes queda en tu finca, así que ya vas adelantando.', [], [['Sí, enséñame', () => { datos.aceptar(); this.accionesFinca.escuela(); }], ['Ya sé jugar', () => { datos.aceptar(); this.presentar(); }]], 1, { finca: 'valle', gesto: 'saluda' });
@@ -1123,6 +1133,7 @@ export class Interfaz {
     const boton = crear('button', 'comprar');
     this.detalle.replaceChildren(...(x ? [crear('strong', '', x.nombre), crear('p', '', x.efecto), boton] : [crear('p', '', this.mundo.nivel && siguienteNivel(this.mundo.nivel) ? `Ya sabes todo lo de aquí. Lo demás se aprende ${siguienteNivel(this.mundo.nivel)!.donde}.` : 'Ya tienes todas las mejoras.')]));
     if (x) boton.onclick = () => this.comprar(x.id);
+    const c = x && claseDe(x.id); if (c && this.mundo.mejoras.has(c)) { const b = crear('button', 'ver-clase', 'Ver cómo se hace'); b.onclick = () => this.accionesFinca.clase(c); this.detalle.append(b); }
     this.revisarPrecios();
   }
 

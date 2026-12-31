@@ -1,3 +1,4 @@
+import { esClase, type IdClase } from '../data/clases';
 import './almacen';
 import { NIVELES, type IdNivel, type Nivel } from '../data/niveles';
 import { limpiarPersona } from '../data/historia';
@@ -75,6 +76,13 @@ export const APUNTE = `${PRE}escuela-finca`;
 export const enEscuela = () => { try { return localStorage.getItem(ESCUELA) === 'curso'; } catch { return false; } };
 export const marcarEscuela = (v: 'curso' | 'lista' | null) => { try { if (v) localStorage.setItem(ESCUELA, v); else localStorage.removeItem(ESCUELA); return true; } catch { return false; } };
 export const vieneDeEscuela = () => { try { return localStorage.getItem(ESCUELA) === 'lista'; } catch { return false; } };
+
+/** La clase de un café especial que está abierta, y las que ya se ofrecieron. */
+export const CLASE = `${PRE}clase`, CLASES_VISTAS = `${PRE}clases-vistas`;
+export const claseAbierta = (): IdClase | null => { try { const c = localStorage.getItem(CLASE); return esClase(c) ? c : null; } catch { return null; } };
+export const abrirClase = (id: IdClase | null) => { try { if (id) localStorage.setItem(CLASE, id); else localStorage.removeItem(CLASE); return true; } catch { return false; } };
+/** Dice si toca invitar, y lo recuerda: cada clase se ofrece una sola vez. */
+export const tocaInvitar = (id: IdClase) => { try { const v = (localStorage.getItem(CLASES_VISTAS) ?? '').split(',').filter(Boolean); if (v.includes(id)) return false; localStorage.setItem(CLASES_VISTAS, [...v, id].join()); return true; } catch { return false; } };
 
 /** Al cerrar un mapa libre se vuelve a la última finca de la historia. */
 export const ULTIMA = `${PRE}ultima`;

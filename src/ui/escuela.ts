@@ -1,6 +1,7 @@
 import type { Application } from 'pixi.js';
 import { EDIFICIOS, type TipoEdificio } from '../data/catalogo';
 import { DERECHO, LECCIONES, RECIBO, REVES, REVES2, SACA, SOBRA, type Leccion } from '../data/escuela';
+import { CLASES, type IdClase, type Paso } from '../data/clases';
 import type { Datos } from '../datos';
 import { CASILLA } from '../render/atlas';
 import { Camara } from '../render/camara';
@@ -8,6 +9,7 @@ import { DISENOS, figura } from '../render/maquinas';
 import { Vista } from '../render/vista';
 import { NIVELES } from '../data/niveles';
 import { cargar, guardar } from '../save/partida';
+import { completarPaso, terrenoDeClase } from '../sim/clases';
 import { Mapa, REGIONES } from '../sim/mapa';
 import { esBrazo, Mundo, TPS, type Maquina } from '../sim/mundo';
 import { escena, retrato } from './abuelo';
@@ -19,7 +21,7 @@ const crear = <K extends keyof HTMLElementTagNameMap>(e: K, clase = '', html = '
 export type Salida = { finca: string } | 'nueva' | 'vuelve';
 export interface Clase {
   /** Todavía no se ha jugado el Valle: lo que se arme puede quedar como finca. */ estrena: boolean;
-  /** Dónde se iba, si se cerró a la mitad. */ apunte: string | null; anotar: (apunte: string) => void; salir: (s: Salida) => void;
+  /** Dónde se iba, si se cerró a la mitad. */ apunte: string | null; /** Una clase aparte, de un café especial. */ clase?: IdClase | null; anotar: (apunte: string) => void; salir: (s: Salida) => void;
 }
 /** Lo guardado a mitad de la clase, si todavía sirve. */
 function retomar(apunte: string | null): { n: number; m: Mundo } | null {
@@ -29,9 +31,9 @@ function retomar(apunte: string | null): { n: number; m: Mundo } | null {
   } catch { return null; }
 }
 /** Enseña a jugar sin dejar que nada salga mal: una instrucción a la vez, una sola pieza en el menú y el sitio marcado. */
-export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, { estrena, apunte, anotar: apuntar, salir }: Clase) {
-  const valle = NIVELES[0]!, { inicio } = REGIONES[valle.region], original = Mapa.de(valle.region), iba = retomar(apunte), m = iba?.m ?? new Mundo(Mapa.de(valle.region), valle), camara = new Camara(inicio.x, inicio.y, m.mapa.ancho, m.mapa.alto), vista = new Vista(app, m, camara), campo = m.campos[0]!;
-  if (!iba) m.estrenar(valle);
+export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, { estrena, apunte, clase = null, anotar: apuntar, salir }: Clase) {
+  const valle = NIVELES[0]!, { inicio } = REGIONES[valle.region], original = Mapa.de(valle.region), especial = clase && CLASES[clase], pasos: readonly Paso[] = especial ? especial.pasos : LECCIONES, iba = especial ? null : retomar(apunte), m = iba?.m ?? (especial ? terrenoDeClase() : new Mundo(Mapa.de(valle.region), valle)), camara = new Camara(inicio.x, inicio.y, m.mapa.ancho, m.mapa.alto), vista = new Vista(app, m, camara), campo = m.campos[0]!;
+  if (!iba && !especial) m.estrenar(valle);
   vista.verSentidos = true;
   document.body.classList.add('en-escuela');
 
@@ -41,8 +43,8 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   raiz.append(capa, blanco, cartel, barra);
 
   let n = iba?.n ?? 0, elegida = false, lista = false, desde = performance.now(), sembrado = 0, puestas = 0, trazando = false, fin = false;
-  const anotar = (evento: string, mas: Record<string, string | number> = {}) => datos.anotar(evento, { finca: 'escuela', ...mas });
-  const l = (): Leccion => LECCIONES[n]!;
+  const anotar = (evento: string, mas: Record<string, string | number> = {}) => clase ? undefined : datos.anotar(evento, { finca: 'escuela', ...mas });
+  const l = (): Paso => pasos[n]!;
   const cerca = (px: number, py: number) => { const s = l().sitio!, c = camara.aMundo(px, py), a = Math.max(0.8, 30 / camara.escala); return c.x >= s.x - a && c.x <= s.x + s.w + a && c.y >= s.y - a && c.y <= s.y + s.h + a; };
   const reiniciar = (e: HTMLElement, clase: string) => { e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); };
 
@@ -71,7 +73,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   function pintar() {
     const q = l();
     dice.textContent = lista && q.logra ? q.logra : q.dice; haz.textContent = lista ? '' : q.haz ?? ''; haz.hidden = !haz.textContent;
-    va.style.width = `${(n + +lista) / LECCIONES.length * 100}%`; avance.setAttribute('aria-label', `Lección ${n + 1} de ${LECCIONES.length}`);
+    va.style.width = `${(n + +lista) / pasos.length * 100}%`; avance.setAttribute('aria-label', `Lección ${n + 1} de ${pasos.length}`);
     blanco.replaceChildren(); blanco.hidden = lista || !q.sitio; barra.replaceChildren(); barra.className = 'esc-barra panel';
     if (q.sitio) { blanco.append(fantasma(q)); if (elegida || !q.pieza) blanco.insertAdjacentHTML('beforeend', MANO); }
     blanco.classList.toggle('listo', elegida || !q.pieza); blanco.classList.toggle('traza', q.modo === 'traza');
@@ -88,11 +90,11 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   function siguiente() {
     anotar('escuela', { numero: n + 1, leccion: l().id, tardo: Math.round((performance.now() - desde) / 1000) });
     desde = performance.now(); elegida = lista = false; n++;
-    if (n >= LECCIONES.length) { n = LECCIONES.length - 1; return terminar(); }
+    if (n >= pasos.length) { n = pasos.length - 1; return terminar(); }
     if (l().id === 'quita') { m.construir('banda', SOBRA.x, SOBRA.y, 0); vista.pulso(SOBRA.x, SOBRA.y, 1, 0xf2b632); }
-    if (l().id === 'vende') { const e = m.en(SACA.x, SACA.y); if (e && 'entrada' in e) (e as Maquina).entrada.humedo = Math.max(36, (e as Maquina).entrada.humedo ?? 0); } // Casi lleno: nadie espera varios minutos.
+    if (!clase && l().id === 'vende') { const e = m.en(SACA.x, SACA.y); if (e && 'entrada' in e) (e as Maquina).entrada.humedo = Math.max(36, (e as Maquina).entrada.humedo ?? 0); } // Casi lleno: nadie espera varios minutos.
     if (sembrado) { sembrado = 0; campo.edad = Math.max(campo.edad, 1200); campo.matas = campo.matas.map(() => 1); }
-    apuntar(JSON.stringify({ id: l().id, finca: guardar(m, original) }));
+    if (!clase) apuntar(JSON.stringify({ id: l().id, finca: guardar(m, original) }));
     pintar();
   }
   function cumplir() {
@@ -111,7 +113,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
       const pasos = (DERECHO[q.id]! - e.dir + 4) % 4; m.rotar(s.x, s.y, pasos); vista.animarGiro(e, pasos); cumplir();
     }
     else if (q.modo === 'quita') { m.demoler(s.x, s.y); vista.pulso(s.x, s.y, 1, 0xf2b632); cumplir(); }
-    else if (q.modo === 'pon' && q.pieza !== 'demoler' && m.construir(q.pieza!, s.x, s.y, q.dir)) { vista.pulso(s.x, s.y, s.w, 0xf2b632, s.h); cumplir(); }
+    else if (q.modo === 'pon' && q.pieza !== 'demoler' && m.construir(q.pieza!, s.x, s.y, q.dir)) { vista.pulso(s.x, s.y, s.w, 0xf2b632, s.h); if (clase) completarPaso(m, clase, q); cumplir(); }
   }
   /** La banda se completa hasta donde vaya el dedo; si lo suelta, sigue desde ahí. */
   function trazar(px: number, py: number) {
@@ -128,7 +130,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
 
   /** Al final, o al saltar con algo ya armado: quien juega decide si esa es su finca. */
   function terminar(completa = true) {
-    fin = true; blanco.hidden = true; if (completa) { va.style.width = '100%'; anotar('escuela_termina', {}); }
+    fin = true; blanco.hidden = true; if (especial) return repasar(especial.nombre, especial.repaso); if (completa) { va.style.width = '100%'; anotar('escuela_termina', {}); }
     for (const [p, dir] of [[REVES, 1], [REVES2, 2]] as const) { const e = m.en(p.x, p.y); if (esBrazo(e)) m.orientar(e, dir); } // Si se salta justo ahí, no quedan al revés.
     if (m.en(SOBRA.x, SOBRA.y)) m.demoler(SOBRA.x, SOBRA.y);
     const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), titulo = completa ? 'Fin del tutorial' : '¿Seguimos desde aquí?';
@@ -140,7 +142,16 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', titulo), crear('p', '', cuenta), ...(completa ? [ul] : []), abajo);
     caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo); fondo.append(caja); raiz.append(fondo); primero.focus();
   }
-  saltar.onclick = () => { if (fin) return; anotar('escuela_salta', { numero: n + 1, leccion: l().id }); if (!estrena) salir('vuelve'); else if (!n) salir('nueva'); else terminar(false); };
+  /** El cierre de una clase aparte: lo que conviene recordar, y a hacerlo en la finca. */
+  function repasar(nombre: string, repaso: readonly string[]) {
+    va.style.width = '100%';
+    const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), titulo = `Ya sabes hacer ${nombre.toLowerCase()}`;
+    for (const t of [...repaso, 'Saca también el cisco de la trilladora: si se llena, para']) { const li = crear('li'); li.textContent = t; ul.append(li); }
+    const vuelve = crear('button', '', 'Volver a mi finca'), otra = crear('button', '', 'Repetir'); vuelve.onclick = () => salir('vuelve'); otra.onclick = () => location.reload(); abajo.append(vuelve, otra);
+    caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', titulo), crear('p', '', 'Ahora hazlo en tu finca, que está como la dejaste.'), ul, abajo);
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo); fondo.append(caja); raiz.append(fondo); vuelve.focus();
+  }
+  saltar.onclick = () => { if (fin) return; if (clase) return salir('vuelve'); anotar('escuela_salta', { numero: n + 1, leccion: l().id }); if (!estrena) salir('vuelve'); else if (!n) salir('nueva'); else terminar(false); };
 
   const PASO = 1 / TPS;
   let previo = performance.now(), acumulado = 0, primera = true;

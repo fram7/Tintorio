@@ -1,5 +1,6 @@
 import { EDIFICIOS, MATA, NOMBRE_OBJETO, ROYA, suma, transporteDe } from '../data/catalogo';
 import { camposCerca, cupoRecibo, maduras, type Campo } from './campos';
+import { malDestino } from './destinos';
 import { empaca, esBanda, esBrazo, esMaquina, type Banda, type Brazo, type Entidad, type Mundo } from './mundo';
 
 export interface Aviso { texto: string; x: number; y: number; lado: number; alto: number }
@@ -69,6 +70,9 @@ export class Avisos {
       if (esBrazo(e) || !madura(e)) continue;
       if (empaca(e) && !e.filtro && e.mezcla !== undefined && m.tick - e.mezcla < 1200) { lista.push(enCasilla(e, `A la ${EDIFICIOS[e.tipo].nombre.toLowerCase()} le llegan productos distintos: pon una para cada uno`)); continue; }
       if (e.tipo === 'cofermentador' && m.sinFruta(e) && e.estado === 'falta-insumo' && (e.entrada.cereza ?? 0) > 0) { lista.push(enCasilla(e, 'Al cofermentador le falta fruta: pídela en la Tienda y ponle un brazo')); continue; }
+      // Sale hacia donde no lo reciben: decir que «no alcanza» confundía.
+      const brazos = salen.get(e), mal = brazos?.length ? malDestino(m, brazos[0]!) : null;
+      if (mal && llena(e) && brazos!.every((b) => malDestino(m, b))) { lista.push(enCasilla(e, mal.dice)); continue; }
       const de = esMaquina(e) && llena(e) ? m.llenaDe(e) : null;
       if (de === 'pulpa' || de === 'cisco' || de === 'pasilla') { lista.push(enCasilla(e, `${nombre(e)} ${estan(e)} de ${NOMBRE_OBJETO[de].toLowerCase()}: ${de === 'pasilla' ? 'ensácala o tuéstala' : `${de === 'pulpa' ? 'llévala' : 'llévalo'} a una ${m.mejoras.has('abono') ? 'compostera' : 'bodega'}`}`)); continue; }
       if (de === 'abono' || de === 'abonoPremium') { lista.push(enCasilla(e, 'La compostera está llena de abono: llévalo con un brazo hasta las matas, o ensácalo y véndelo')); continue; }

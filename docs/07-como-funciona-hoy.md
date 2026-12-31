@@ -9,6 +9,12 @@ Al final pregunta: **Seguir con esta finca** (queda como partida del Valle, con 
 
 Ya en el Valle, la primera línea también se guía: el menú resalta la pieza que sigue, su sitio brilla en el mapa y, si se toca ahí, cae justo ahí (`src/sim/linea.ts`). Mientras el café crece, la meta dice qué ir poniendo o que solo falta esperar. Termina con la primera venta.
 
+### Las clases de cafés especiales
+Honey, natural, anaeróbico y cofermentado tienen cada uno una clase corta (`src/data/clases.ts`), en un terreno de práctica con el cafetal, el Recibo y la casa ya puestos. Quien juega pone las máquinas y el abuelo pone los brazos; termina al vender el primer costal. Nada se guarda ni toca la finca.
+- **Invitación:** al desbloquear ese café, una sola vez. Después quedan en Ajustes y en Mejoras, dentro de cada café ya desbloqueado.
+- **Al final se adelanta** el secado y casi todo el costal, para no esperar varios minutos; la clase lo dice.
+- No recogen datos de juego.
+
 ## La partida en un minuto
 1. Toca la tierra arada junto a la casa y siembra Castillo. El primer campo pequeño es gratis.
 2. Pon un **Recibo** cerca y una **Casa**: salen 2 personas a coger lo maduro y lo pesan en el Recibo.
@@ -130,7 +136,7 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 - **Girar e invertir garruchas, puentes y subterráneas** son dos botones de la ficha. «Girar» (o `R`) sale en la última torre de un cable y cambia hacia dónde entrega: al frente, derecha o izquierda (`girarPar`). «Invertir» sale en todas las puntas y voltea el sentido completo, con lo que lleva (`invertirPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
 - **El comienzo del Cauca** se guía como el del Valle (`deLaMano`, `src/sim/linea.ts`): cuatro metas cortas (`siembra`, `gente`, `lavado`, `seco`) y brilla dónde va cada pieza, incluida la compostera, porque allá la pulpa ya no se bota sola. Quien probó llegó sin saber por dónde empezar.
 - **El comienzo del Huila** se guía igual (`siembra`, `cuadrilla`, `linea`, `verde`), con una segunda compostera para el cisco. **Puente y garrucha** solo cumplen su meta cuando algo cruza (`cruzo`, `src/data/niveles.ts`): quien probó instaló la garrucha y nunca la usó. Las metas sin `clave` se numeran por orden: no ponerles clave después, o las partidas guardadas marcan otra.
-- **Tips del abuelo** (`src/sim/tips.ts`): quien probó no lee ayudas, así que salen cuando pasa el problema, una vez por visita, en una frase, y brillan el sitio y la pieza. Hoy hay dos: brazo que tranca la banda (gancho filtro) y roya (abono).
+- **Tips del abuelo** (`src/sim/tips.ts`): quien probó no lee ayudas, así que salen cuando pasa el problema, una vez por visita, en una frase, y brillan el sitio y la pieza. El más nuevo es el del **brazo que no sirve** (`src/sim/destinos.ts`): si nada de lo que sale de una pieza le sirve a la siguiente, o el comprador no lo compra, dice adónde va. Sale a los 8 segundos, o al tercer intento de quien pone y quita. Los otros dos: brazo que tranca la banda (gancho filtro) y roya (abono).
 - **Las mejoras de la casa** dicen primero qué ganas, en una frase completa (`ver`, `src/data/finca.ts`), y después el nombre y el cuento. Quien probó vio «Todos pagan +5 %», no lo entendió y lo ignoró.
 - **El abono** era un hueco: quien probó no supo que se vende ni cómo ponérselo a las matas, y esperaba que la gente lo cargara. Ahora la meta «Abona un cafetal» viene después de «Haz abono»; en las dos brilla dónde va la pieza que sigue cuando se puede saber (`loDelAbono`, `src/sim/linea.ts`), y las fichas de la compostera y del cafetal dicen que lo lleva un brazo y cuánto pagan por el que sobre.
 - **La guía desde la ficha:** «Verla en la guía» abre la página de esa máquina (`guia.html#edificios-compostera`). Casi nadie la abría desde el menú.
@@ -335,7 +341,7 @@ Compra sola, 20 kg por pedido. Es una sola tienda con tres niveles, y cada nivel
 El premium también sale gratis en la compostera, con pulpa y cisco. El letrero de la Tienda muestra lo que está comprando. Al abrir una partida anterior, la tienda que pedía algo de una cadena mejor queda en ese nivel sin costo.
 
 ## La casa y la finca
-Al estrenar una finca nueva, el juego le pone al azar un título de los 58 aprobados en `src/data/nombres-fincas.json` («Finca…» o «Hacienda…»), sin repetir entre las fincas guardadas ni los nombres ya usados en ese navegador. La del abuelo en el Valle, en modo historia, siempre se llama «La finca del abuelo»; en modo libre también recibe uno al azar. El nombre se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa; si se escribe un nombre de la lista, queda apartado para el sorteo. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
+Al estrenar una finca nueva, el juego le pone al azar un título de los 58 aprobados en `src/data/nombres-fincas.json` («Finca…» o «Hacienda…»), sin repetir entre las fincas guardadas ni los nombres ya usados en ese navegador. La del abuelo en el Valle, en modo historia, nace con el nombre fijo «La finca del abuelo»; en modo libre también recibe uno al azar. Las fincas viejas que tenían el nombre genérico reciben uno al abrirse. El nombre se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa; si se escribe un nombre de la lista, queda apartado para el sorteo. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
 
 | Mejora (`FINCA`) | Niveles, con sus nombres | Efecto | Monedas |
 |---|---|---|---|
@@ -406,9 +412,9 @@ Los nombres internos de los compradores no cambiaron, para no dañar las partida
 
 **Marcas.** Los dibujos y logos están en `src/render/marcas/` y son de cada empresa: no se publican sin su permiso.
 
-- **Local del comprador:** sale en la ficha del Despacho, en el aviso de comprador nuevo y en la guía. En el mapa, cada Despacho lleva el logo de su comprador.
-- **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata.
-- **Rappi:** cada 6 minutos de juego llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
+- **Local del comprador:** sale en la ficha del Despacho, en el aviso de comprador nuevo y en la guía. En el mapa, cada Despacho lleva el logo de su comprador en el mismo lado del patio en los tres transportes (el frente y la derecha del vehículo, siempre derecho); en Servientrega y Avianca se quitó un adorno del piso para hacerle sitio (`LETRERO` y `PATIO` en `src/render/vista.ts` y `src/render/marcas/arte.js`).
+- **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata. En computador llega por la izquierda, en el espacio del menú; en celular, por el centro de abajo.
+- **Rappi:** cada 6 minutos de reloj (no de juego; a 3× o 10× no se adelanta) llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
 - **Ajustes:** el aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
 - **La nevera:** un solo tarro de Axion, que se destapa: guarda fríjoles con arroz.
 - **En la casa:** la cámara se acerca a lo que se toca: nevera, congelador, alacena, mesa de la cocina, olla, mecedora, televisor y mesa del patio. Cada producto es un dibujo de `PROD` en `src/render/marcas/arte.js`.

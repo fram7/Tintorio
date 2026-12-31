@@ -7,16 +7,20 @@
 
 | | |
 |---|---|
-| Publicado en tintorio.pages.dev | **0.8.1** |
-| En GitHub | **0.8.1**, igual a lo publicado, con el video y la documentación |
+| Publicado en tintorio.pages.dev | **0.8.2** |
+| En GitHub | **0.8.2**, igual a lo publicado, con el video y la documentación |
+| En la carpeta, sin commit ni publicar | Nada |
 
-**Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle queda fija como «La finca del abuelo». Está probada.
+**Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle nace fija como «La finca del abuelo». Está probada.
+
+**Qué trae la 0.8.2:** clases aparte de honey, natural, anaeróbico y cofermentado, con invitación al desbloquear; el tip y el aviso del brazo que lleva el café adonde no lo reciben (quien probó no entendió el anaeróbico); el letrero del Despacho va en el mismo lado del patio en los tres transportes, el aviso de Nequi llega por la izquierda en computador, la llanta del Yipao va metida en su guardafango y Rappi pasa cada 6 minutos de reloj, no de juego.
 
 **Esperando a Francisco**
 - [?] Oír el video (`video/tintorio-teaser-0.8.mp4`): la música repite un tramo.
 - [?] «Nu», que mencionó para las novedades: ¿es Nequi o el banco Nu? Si es Nequi y quiere sorpresa, quitar «Nequi te avisa» de la 0.8.0. Si es Nu, sería una marca nueva.
 - [?] ¿Quiere una hoja con la imagen de cada marca, para mostrarla a las empresas?
 - [?] Oír en el juego publicado la música, los sonidos y las cartas del abuelo, y decir si algo hay que repetir. Lo de la licencia del audio está en `PRIVADO.md`.
+- [?] Que quien probó el anaeróbico juegue la 0.8.2 y cuente si ahora se entiende.
 - [?] ¿Un tip del abuelo en el Valle: «Guarda para El Samán»?
 
 ## Qué sigue

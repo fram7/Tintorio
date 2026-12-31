@@ -20,6 +20,8 @@ import { crearTerreno } from './terreno';
 const ESCALA = CASILLA / RES;
 const ESCALA_OBJETO = ESCALA * 0.86;
 const VERDE = 0x7fc35a, AMBAR = 0xf2b632, ROJO = 0xe5402f, AZUL = 0x69c0e4;
+/** El letrero de quien compra va junto al vehículo, abajo a la derecha del patio (igual en los tres transportes): [adelante, lado] en píxeles. */
+const LETRERO = [30, 31] as const;
 
 export interface Animal { tipo: Mascota | 'vaca' | 'gallina' | 'pez'; s: Sprite }
 /** Cómo andan por la finca: qué tan lejos, dónde empiezan, a qué paso y cuánto descansan. */
@@ -534,9 +536,9 @@ export class Vista {
   private mirarMuelle(e: Muelle, v: VistaEdificio) {
     const a = e.dir * Math.PI / 2;
     v.base.rotation = a; v.carro!.rotation = v.sombra!.rotation = a;
-    // El letrero va atrás, en la esquina, y siempre derecho.
-    const [ux, uy] = [DX[e.dir], DY[e.dir]];
-    v.vende!.position.set((e.x + 1.5) * CASILLA - ux * 33 - uy * 34, (e.y + 1.5) * CASILLA - uy * 33 + ux * 34); v.vende!.texture = this.atlas.obtener(`vende-${e.comprador}`);
+    // El letrero va junto al vehículo, en el espacio libre de cada patio, y siempre derecho.
+    const [ux, uy] = [DX[e.dir], DY[e.dir]], [adelante, lado] = LETRERO;
+    v.vende!.position.set((e.x + 1.5) * CASILLA + ux * adelante - uy * lado, (e.y + 1.5) * CASILLA + uy * adelante + ux * lado); v.vende!.texture = this.atlas.obtener(`vende-${e.comprador}`);
     for (const s of v.extras) s.rotation = a;
   }
 

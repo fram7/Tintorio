@@ -80,9 +80,12 @@ Francisco juega en vivo desde el servidor de Vite: **cada archivo que guardas le
 - **Una máquina o bodega, un producto a la vez.** Si una salida se llena, la máquina para y dice cuál.
 - **Se cosecha solo a mano.** La automatización puede ser fantasiosa; el sabor cafetero, no.
 - **Cada finca tiene identidad** (terreno, cerca, café, casa, bandera, mascota) y enseña cosas distintas.
+- **Las fincas nuevas estrenan nombre al azar** de la lista aprobada (`src/data/nombres-fincas.json`: 58 títulos con «Finca» o «Hacienda»), sin repetir para el mismo jugador. La del abuelo en el Valle, en modo historia, nace fija como «La finca del abuelo»; en modo libre el sorteo aplica también al Valle. El lápiz sigue dejando cambiar el nombre; si se escribe uno de la lista, queda reservado para el sorteo.
 - **El árbol y las mejoras son por finca**, y lo aprendido en una se conserva en las siguientes.
 - **Los mapas libres son el premio final:** se abren al completar las cuatro fincas.
 - **La casa es para lucirla.** Adentro se paga con monedas y afuera con orgullo. El gato nunca entra.
+- **Rappi pasa cada 6 minutos de reloj**, no de juego: a 3× o 10× no se adelanta. En computador, el aviso de Nequi va a la izquierda, en el espacio del menú; en celular, al centro.
+- **Lo que se ve en el mapa no se tapa:** el letrero de quien compra en el Despacho va en el mismo lado del patio en los tres transportes, junto al vehículo; si no cabe, se quita un adorno del piso. Los vehículos van con las ruedas dentro de su guardafango.
 - Un detalle con gracia vale: a Francisco le gustan los «detalles de fina coquetería», que las cosas respondan al tocarlas.
 
 ### Cómo se enseña
@@ -143,6 +146,7 @@ No los cambies: están en las partidas guardadas.
 
 ### Lo que se rompe fácil
 - **Partidas guardadas.** Viven en el navegador de cada persona, con claves `pachorio-…`, y en esa dirección. No cambies las claves ni la dirección. Si cambia lo guardado, `src/save/partida.ts` debe abrir las viejas sin quitarle nada a nadie, con prueba.
+- **Nombres de fincas.** Se sortean de `src/data/nombres-fincas.json` y los ya usados se recuerdan en `pachorio-nombres-usados`; no cambies esa clave ni la lista sin actualizar `docs/07` y `tests/nombres.test.ts`. La finca del abuelo en el Valle es fija y no sale del sorteo.
 - **Metas sin `clave`** en `src/data/niveles.ts` se guardan por su orden: no les pongas clave ni metas otra sin clave antes. Las nuevas sí llevan clave.
 - **El generador de mapas libres** (`src/sim/libre.ts`) no se cambia: los códigos compartidos darían otro mapa. `tests/libre.test.ts` lo vigila.
 - **El producto lleva la variedad pegada:** `verde_geisha`. Castillo va sin apellido. Usa `baseDe` y `deVariedad`.

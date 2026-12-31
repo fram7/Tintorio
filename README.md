@@ -73,7 +73,7 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | Inicio | Heredas la finca del abuelo, con una escuelita opcional antes de empezar |
 | Lugar | Cuatro fincas en orden: **Valle del Cauca**, **Cauca**, **Huila** y **Sierra Nevada**. Al completarlas se abren los **mapas libres**, que cada quien arma a su gusto |
 | Construir | Poner cuesta monedas; quitar devuelve el 100 % |
-| Nombres | El juego se los pregunta al jugador: su nombre, el del abuelo o abuela, la finca, la mascota y la marca |
+| Nombres | El juego pregunta tu nombre. Las fincas nuevas estrenan un nombre al azar de una lista de 58, sin repetir (la del abuelo en el Valle nace como «La finca del abuelo»); se puede cambiar con el lápiz |
 | Realismo | La automatización puede ser fantasiosa; el sabor cafetero, no |
 | Agua y energía | **No hay.** Se probaron y se quitaron: sumaban piezas, no diversión |
 | Recolección | **Solo a mano.** No hay recolectora automática |
