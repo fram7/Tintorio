@@ -50,7 +50,7 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   divisor: { nombre: 'Divisor', descripcion: 'Reparte por igual entre las bandas que tenga al frente y a los lados, o llena primero la que escojas. Para unir no hace falta: basta con que una banda termine contra otra.', lado: 1, gira: true },
   filtro: { nombre: 'Filtro', descripcion: 'Escoges un producto y por cuál de las tres salidas va; lo demás sale por las otras.', lado: 1, gira: true },
   puente: { nombre: 'Puente', descripcion: 'Pasa la banda sobre el río o la quebrada. Por el camino no hace falta: la banda cruza a ras.', lado: 1, gira: true, traza: true },
-  garrucha: { nombre: 'Garrucha', descripcion: 'Lleva el café por el aire, sobre barrancos, ríos y cultivos. Entre más largo el cable, más cuesta; cada 24 casillas pone otra torre. Mueve 30 por minuto, y hasta 120 al mejorarla.', lado: 1, gira: true, traza: true },
+  garrucha: { nombre: 'Garrucha', descripcion: 'Lleva cualquier cosa por el aire, sobre barrancos, ríos, cultivos y edificios: café, abono o costales. Entre más largo el cable, más cuesta; cada 24 casillas pone otra torre. Mueve 30 por minuto, y hasta 120 al mejorarla.', lado: 1, gira: true, traza: true },
   gancho: { nombre: 'Gancho filtro', corto: 'Gancho', descripcion: 'Un brazo que lleva solo el producto que escojas. Ponlo sobre un brazo para cambiarlo.', lado: 1, gira: true },
   ganchoLargo: { nombre: 'Gancho filtro largo', corto: 'Gancho largo', descripcion: 'Un brazo largo que lleva solo el producto que escojas: pasa por encima de una banda.', lado: 1, gira: true },
   lote: { nombre: 'Lote de Castillo', corto: 'Lote', descripcion: 'Resiste la roya. Da 6 kg de cereza por minuto; 10 con abono y 14 con abono premium.', lado: 3 },

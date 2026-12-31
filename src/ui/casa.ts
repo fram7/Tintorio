@@ -272,11 +272,11 @@ export class CasaAbierta {
   private deAdentro(c: Cuarto): HTMLElement[] {
     const m = this.mundo, todo: HTMLElement[] = [], ids = (Object.keys(MUESTRA_MEJORA) as IdFinca[]).filter((id) => MUESTRA_MEJORA[id].cuarto === c);
     const venden = ids.filter((id) => m.precioFinca(id) !== null), tiene = ids.filter((id) => m.finca[id]);
-    if (venden.length) todo.push(nuevo('h3', '', 'Mejoras para la finca'), ...venden.map((id) => {
+    if (venden.length) todo.push(nuevo('h3', '', 'Mejoras para la finca'), nuevo('p', 'nota', 'Las compras una vez y ayudan a toda la finca, solas y para siempre.'), ...venden.map((id) => {
       const n = m.finca[id] ?? 0, { etapas, valores, ver } = FINCA[id], k = `${id}-${n + 1}` as IdPuesto;
-      return this.fila(miniatura(k), etapas[n]![0], `${etapas[n]![1]} <b>${ver(valores[n + 1]!)}</b>`, { texto: 'Comprar', precio: m.precioFinca(id)!, hacer: () => this.comprar(() => m.mejorarFinca(id), etapas[n]![1], k) });
+      return this.fila(miniatura(k), ver(valores[n + 1]!), `${n ? `<b>Sube al nivel ${n + 1}.</b> ` : ''}${etapas[n]![0]}: ${etapas[n]![1].replace(/^./, (l) => l.toLowerCase())}`, { texto: 'Comprar', precio: m.precioFinca(id)!, hacer: () => this.comprar(() => m.mejorarFinca(id), `Listo. ${ver(valores[n + 1]!)}`, k) });
     }));
-    if (tiene.length) todo.push(nuevo('h3', '', 'Ya le sirven a la finca'), ...tiene.map((id) => { const n = m.finca[id]!, { etapas, valores, ver } = FINCA[id]; return this.fila(miniatura(`${id}-${n}`), etapas[n - 1]![0], `<b>${ver(valores[n]!)}</b>`, { texto: m.topada(id) || m.precioFinca(id) !== null ? `Nivel ${n}` : 'Al máximo' }); }));
+    if (tiene.length) todo.push(nuevo('h3', '', 'Ya le sirven a la finca'), ...tiene.map((id) => { const n = m.finca[id]!, { etapas, valores, ver } = FINCA[id]; return this.fila(miniatura(`${id}-${n}`), ver(valores[n]!), etapas[n - 1]![0], { texto: m.topada(id) || m.precioFinca(id) !== null ? `Nivel ${n}` : 'Al máximo' }); }));
     const sube = ids.find((id) => m.topada(id)), otra = sube && NIVELES.find((x) => topeFinca(x, sube) > (m.finca[sube] ?? 0));
     if (otra) todo.push(nuevo('p', 'nota', `${venden.length || tiene.length ? 'Las mejoras siguen' : 'Las mejoras de la casa empiezan'} ${otra.donde}.`));
     return todo;

@@ -27,7 +27,8 @@ import { DISENOS, figura } from '../render/maquinas';
 import {  girar,DX, DY, type Dir } from '../sim/direcciones';
 import { colorMinimapa } from '../render/terreno';
 import type { Eficiencia } from '../sim/uso';
-import { loDelAbono, loDelCauca, loQueSigue, type Sugerencia } from '../sim/linea';
+import { Tips, type Tip } from '../sim/tips';
+import { deLaMano, loDelAbono, loQueSigue, seGuia, type Sugerencia } from '../sim/linea';
 import { codigoDe, TAMANOS_LIBRES, type MapaLibre } from '../data/libre';
 import { enlaceDe, nombreRegion, pantallaLibre, senasDe } from './libre';
 import { camposDe, CUENTO_ADORNO, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
@@ -168,7 +169,7 @@ const razon = (u: Eficiencia | null, falta: string, llena: string, maximo: strin
 const PIDE: Partial<Record<Variedad, string>> = { sl28: 'solo recibe abono premium', geisha: 'pide abono premium y fertilizante' };
 /** Lo que hay de cada abono que recibe el cultivo. */
 const abonosDe = (c: Record<Abono, number>, v: Variedad, tope: number, premium: boolean) => [...VARIEDADES[v].abonos].reverse().filter((a) => a !== 'abonoPremium' || premium || !VARIEDADES[v].abonos.includes('abono')).map((a) => deProducto(a, c[a], tope));
-const cura = (v: Variedad) => v === 'geisha' ? 'llévale abono premium y fertilizante, o fumígalo' : v === 'sl28' ? 'llévale abono premium o fumígalo' : 'llévale abono o fumígalo';
+const cura = (v: Variedad) => v === 'geisha' ? 'con abono premium y fertilizante se cura y no le vuelve. Fumigar solo la quita por un rato' : v === 'sl28' ? 'con abono premium se cura y no le vuelve. Fumigar solo la quita por un rato' : 'con abono se cura y no le vuelve. Fumigar solo la quita por un rato';
 /** Nombres que caben en el árbol. */
 const CORTO: Partial<Record<IdMejora, string>> = { reparto: 'Divisor', gancho: 'Gancho', tienda: 'Tienda', cofer: 'Cofermentado', caturra: 'Caturra', sl28: 'SL28', geisha: 'Geisha', garrucha: 'Garrucha', seleccion: 'Selección', tostado: 'Tostado', marca: 'Marca', trilla: 'Exportar', honey: 'Honey', natural: 'Natural', camas: 'Camas', bio: 'Reactor' };
 const CUANTOS: Record<number, string> = { 2: 'Dos', 6: 'Seis', 12: 'Doce', 14: 'Catorce' };
@@ -335,7 +336,7 @@ export class Interfaz {
   constructor(raiz: HTMLElement, atlas: Atlas, private readonly mundo: Mundo, private readonly camara: Camara, private readonly accionesFinca: Acciones, private readonly partida: IdPartida, medir: boolean) {
     const { region } = mundo.mapa, acciones = accionesFinca;
     this.monedas = mundo.monedas; // Lo que ya se tenía no es una ganancia.
-    this.avisos = new Avisos(mundo);
+    this.avisos = new Avisos(mundo); this.tips = new Tips(mundo);
     this.primero = mundo.campos.find((c) => !mundo.costoSiembra(c, 'castillo'));
     const { nivel } = mundo, pasos = METAS.map((m) => (m.campos && this.primero ? { ...m, texto: `Toca ${this.primero.nombre}, la tierra arada que brilla, y siémbrala de Castillo: es gratis` } : m)).filter((m) => m.campos === undefined || m.campos === mundo.mapa.campos.length > 0);
     this.primeros = nivel && nivel === NIVELES[0] ? pasos.slice(0, PASOS_HISTORIA) : [];
@@ -557,7 +558,7 @@ export class Interfaz {
     this.marcoGuia.hidden = true;
     addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'cerrar-guia') this.cerrarGuia(); });
     this.casa = new CasaAbierta(mundo, { cerrar: () => this.salirDeCasa(), bautizar: (n) => { acciones.bautizar(n); this.actualizar(); }, guardar: () => acciones.guardar(), moneda: () => atlas.icono('moneda', 40) });
-    this.gano.hidden = true; this.gano.onclick = () => { this.gano.hidden = true; this.casa.irAfuera(); this.abrirFinca(); };
+    this.gano.hidden = true; this.gano.onclick = () => { this.gano.hidden = true; const t = this.tip; if (t) { this.tip = null; this.brillando = { t, hasta: performance.now() + 12000 }; if (t.pieza) this.verGrupo(this.pestanaDe(t.pieza)); this.accionesFinca.irA(t.x + t.lado / 2, t.y + t.alto / 2); this.accionesFinca.senalar(t); return; } this.casa.irAfuera(); this.abrirFinca(); };
     raiz.append(this.gano, this.casa.marco, this.marcoGuia, this.acciones, izquierda, this.tienda, derecha, barra, this.info, this.aviso, this.nace);
     this.info.hidden = true;
     this.info.onclick = () => acciones.cerrarInfo();
@@ -578,7 +579,7 @@ export class Interfaz {
       b.onclick = () => { this.familia = f; this.verVariedad(this.variedad); b.blur(); };
       this.familias.set(f, b); this.filaFamilias.append(b);
     }
-    this.botonFumigar.onclick = (e) => { e.stopPropagation(); acciones.fumigar(); this.botonFumigar.blur(); };
+    this.botonFumigar.onclick = (e) => { e.stopPropagation(); const antes = mundo.monedas; acciones.fumigar(); this.botonFumigar.blur(); if (mundo.monedas < antes) this.destello('Fumigado, pero la roya vuelve en unos minutos. Con abono en las matas no vuelve', true); };
     this.botonFumigar.hidden = true;
     this.mejorasPieza.onclick = (e) => e.stopPropagation();
     this.mejorar = (p, todas) => acciones.mejorar(p, todas);
@@ -1343,6 +1344,7 @@ export class Interfaz {
     const ahora = performance.now();
     if (ahora - this.revisado < 1000) return;
     this.revisado = ahora;
+    this.revisarTips();
     const lista = this.avisos.revisar(), cual = JSON.stringify(lista);
     if (cual === this.avisosDe) return;
     this.avisosDe = cual;
@@ -1378,17 +1380,23 @@ export class Interfaz {
     // En la primera finca se dice también dónde va cada pieza de la primera línea, y no se espera a que madure el café para seguir.
     const m = this.mundo, va = paso?.piezas?.find((t) => t !== 'brazo' && t !== 'ensacadora'), enLinea = !!paso?.meta && !!va && ['despulpadora', 'tanque', 'lavadora', 'muelle'].includes(va) && !m.vendido.costalHumedo;
     const deAbono = m.mejoras.has('abono') && (paso?.meta?.clave === 'abona' ? 2 : paso?.meta?.pide === 'abono' ? 1 : 0), abona = deAbono ? loDelAbono(m, deAbono === 2) : null;
-    const enCauca = m.nivel?.id === 'cauca' && ['gente', 'lavado', 'seco'].includes(paso?.meta?.clave ?? ''), delCauca = enCauca ? loDelCauca(m, paso!.meta!.clave) : null;
-    const sigue = enCauca ? delCauca : abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
+    const guiada = seGuia(m, paso?.meta?.clave), deMano = guiada ? deLaMano(m, paso!.meta!.clave) : null;
+    const sigue = guiada ? deMano : abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
     const { nombre } = EDIFICIOS[sigue?.tipo ?? 'recibo'];
     this.mientras = !this.primeros.length || !enLinea || loQueSigue(m, va!) ? '' : !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? '¡Bien! Ahora pon un brazo donde brilla, para que pase el café' : `¡Bien! Mientras llega el café, pon ${nombre === 'Despacho' ? 'el Despacho' : `lo que sigue: ${nombre.toLowerCase()}`}, donde brilla`;
     if (deAbono) this.mientras = !abona ? (m.maquinas.size && [...m.maquinas].some((e) => e.tipo === 'compostera') ? 'Todo listo. Ahora espera: la pulpa se está volviendo abono' : '') : abona.tipo !== 'brazo' ? '' : deAbono === 1 ? '¡Bien! Ahora un brazo que le pase la pulpa a la compostera' : '';
-    if (enCauca && paso!.meta!.clave !== 'gente') this.mientras = !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? 'Pon un brazo donde brilla, para que pase de una máquina a la otra' : sigue.tipo === 'despulpadora' ? '' : sigue.tipo === 'compostera' ? 'Pon la compostera donde brilla: si nadie saca la pulpa, la despulpadora para' : sigue.tipo === 'bodega' ? 'Pon una bodega donde brilla: ahí se guarda el abono para las matas' : `Sigue la línea: pon ${sigue.tipo === 'muelle' ? 'el Despacho' : sigue.tipo === 'tanque' ? 'el tanque' : `la ${nombre.toLowerCase()}`} donde brilla`;
+    const pide = paso?.meta?.pide, hay = (t: 'puente' | 'garrucha') => [...m.bandas].some((b) => b.tipo === t && (b.boca === null || !!b.par));
+    if (pide === 'puente' && hay('puente')) this.mientras = 'El puente ya está. Ahora pásale café: llévaselo con una banda';
+    if (pide === 'garrucha' && hay('garrucha')) this.mientras = m.campos.some((c) => c.x > 66 && c.variedad) ? 'El cable ya está. Ahora mándale café: un brazo o una banda lo monta en la torre de entrada' : 'El cable ya está. Ahora siembra un cafetal al otro lado y manda su café';
+    if (pide === 'honey' && m.mejoras.has('honey') && !m.totalDe(m.producido, 'secoHoney')) this.mientras = 'Tip: arma el honey en una línea nueva, con su propio Recibo. Así no le quitas café a la que ya vende';
+    if (guiada && !['gente', 'cuadrilla'].includes(paso!.meta!.clave!)) this.mientras = !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? 'Pon un brazo donde brilla, para que pase de una máquina a la otra' : sigue.tipo === 'despulpadora' ? '' : sigue.tipo === 'compostera' ? [...m.entidades.values()].some((e) => e.tipo === 'compostera') ? 'Pon otra compostera donde brilla: si nadie saca el cisco, la trilladora para' : 'Pon la compostera donde brilla: si nadie saca la pulpa, la despulpadora para' : sigue.tipo === 'bodega' ? 'Pon una bodega donde brilla: ahí se guarda el abono para las matas' : `Sigue la línea: pon ${sigue.tipo === 'muelle' ? 'el Despacho' : sigue.tipo === 'tanque' ? 'el tanque' : `la ${nombre.toLowerCase()}`} donde brilla`;
     this.iman = sigue;
     if (sigue?.sitio && !this.enCartel) this.traerA(sigue.sitio.x, sigue.sitio.y, sigue.sitio.lado, sigue.sitio.lado);
     else if (paso?.campos && this.primero && !this.enCartel) this.traerA(this.primero.x, this.primero.y, this.primero.w, this.primero.h);
     if (sigue?.sitio && !this.enCartel && performance.now() - this.brillo > 1400) { this.brillo = performance.now(); this.accionesFinca.senalar({ ...sigue.sitio, alto: sigue.sitio.lado }); }
-    const falta = sigue?.tipo ?? paso?.piezas?.find((t, i, l) => (!paso.meta && i === l.length - 1) || ![...this.mundo.entidades.values()].some((e) => e.tipo === t));
+    const tip = this.brillando && performance.now() < this.brillando.hasta ? this.brillando.t : this.gano.hidden ? null : this.tip;
+    if (tip && !this.enCartel && performance.now() - this.brillo > 1400) { this.brillo = performance.now(); this.accionesFinca.senalar(tip); }
+    const falta = tip?.pieza ?? sigue?.tipo ?? paso?.piezas?.find((t, i, l) => (!paso.meta && i === l.length - 1) || ![...this.mundo.entidades.values()].some((e) => e.tipo === t));
     for (const [h, b] of this.botones) b.classList.toggle('sugerida', h === falta);
     for (const [g, b] of this.pestanas) b.classList.toggle('sugerida', !!falta && g !== this.grupo && this.pestanaDe(falta) === g);
     const ahora = performance.now(), c = this.primero;
@@ -1705,13 +1713,29 @@ export class Interfaz {
 
   private readonly gano = crear('button', 'gano panel');
   private hitos = -1;
+  private readonly tips: Tips;
+  /** El tip que se está viendo: su sitio y su pieza brillan mientras tanto. */
+  private tip: Tip | null = null;
+  /** Después de tocarlo sigue brillando un rato. */
+  private brillando: { t: Tip; hasta: number } | null = null;
+  /** Lo que el abuelo dice justo cuando algo se traba. No interrumpe otra tarjeta ni una ficha abierta. */
+  private revisarTips() {
+    if (this.tip && this.gano.hidden && !this.pendiente) this.tip = null;
+    const t = this.tips.revisar();
+    if (!t || this.tip || this.pendiente || !this.gano.hidden || this.enCartel || this.casa.abierta || !this.tienda.hidden || (!this.info.hidden && this.info.classList.contains('fija'))) return;
+    this.tip = t; this.tips.dicho(t);
+    this.gano.classList.add('dice');
+    this.gano.innerHTML = `${retrato('saluda')}<span><strong>«${t.dice}»</strong><small>Toca y te muestro dónde</small></span>`;
+    this.mostrarGano(15000);
+  }
   private callar = 0;
   /** Avisa el orgullo que se acaba de ganar. Al tocarlo se entra a la casa a gastarlo. */
   private avisarOrgullo() {
     // Con una ficha o el árbol abiertos taparía los botones: espera a que se cierren.
     const ocupado = !this.tienda.hidden || (!this.info.hidden && this.info.classList.contains('fija'));
     if (ocupado) { if (!this.gano.hidden) { this.gano.hidden = true; clearTimeout(this.callar); this.pendiente = true; } return; }
-    if (this.pendiente) { this.pendiente = false; this.mostrarGano(); }
+    if (this.pendiente) { this.pendiente = false; this.mostrarGano(this.tip ? 15000 : 0); }
+    if (this.tip && !this.gano.hidden) return; // El orgullo espera a que se lea el tip.
     const m = this.mundo, { hitos } = m.casa, antes = this.hitos;
     if (antes === hitos.length) return;
     this.hitos = hitos.length;
@@ -1720,12 +1744,13 @@ export class Interfaz {
     const suma = m.logros.reduce((a, h) => a + (hitos.indexOf(h.id) >= antes ? h.vale : 0), 0);
     if (!suma || this.casa.abierta || (m.sinFondo && !dice)) return;
     const gana = m.sinFondo ? 'El abuelo' : `+${suma} de orgullo para arreglar la casa`;
+    this.tip = null;
     this.gano.classList.toggle('dice', !!dice);
     this.gano.innerHTML = dice ? `${retrato('orgullo')}<span><strong>«${dice}»</strong><small>${gana}</small></span>` : `${ORGULLO}<span><strong>+${suma} de orgullo</strong><small>Arregla la casa por fuera</small></span>`;
     this.mostrarGano();
   }
   private pendiente = false;
-  private mostrarGano() { this.gano.hidden = false; clearTimeout(this.callar); this.callar = window.setTimeout(() => { this.gano.hidden = true; }, this.gano.classList.contains('dice') ? 9000 : 6000); }
+  private mostrarGano(dura = 0) { this.gano.hidden = false; clearTimeout(this.callar); this.callar = window.setTimeout(() => { this.gano.hidden = true; }, dura || (this.gano.classList.contains('dice') ? 9000 : 6000)); }
 
   actualizar() {
     this.casa.actualizar();

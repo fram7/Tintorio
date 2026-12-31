@@ -1,6 +1,6 @@
 import type { Region } from '../sim/mapa';
 import type { Mundo } from '../sim/mundo';
-import { VARIEDAD_DE, type IdComprador, type TipoBanda, type TipoEdificio, type TipoObjeto, type Variedad } from './catalogo';
+import { VARIEDAD_DE, type IdComprador, type TipoEdificio, type TipoObjeto, type Variedad } from './catalogo';
 import { FINCA, type IdFinca } from './finca';
 import { MEJORAS, type IdMejora } from './mejoras';
 
@@ -41,7 +41,8 @@ const BOLSAS = ['bolsaTostado', 'bolsaHoney', 'bolsaNatural', 'bolsaBio', 'bolsa
 const CAJAS = ['cajaTostado', 'cajaHoney', 'cajaNatural', 'cajaBio', 'cajaCofer', ...BOLSAS] as const;
 /** Costales de un proceso, escogidos a mano o no. */
 const conSelectos = (t: 'Honey' | 'Bio') => (m: Mundo) => m.totalDe(m.vendido, `costal${t}`) + m.totalDe(m.vendido, `costalSel${t}`);
-const enPie = (tipo: TipoBanda) => (m: Mundo) => +[...m.bandas].some((b) => b.tipo === tipo && (b.boca === null || !!b.par));
+/** Algo ya cruzó: está sobre el puente o llegó a la torre de salida de la garrucha. Con solo instalarlos no basta. */
+const cruzo = (tipo: 'puente' | 'garrucha') => (m: Mundo) => [...m.bandas].some((b) => b.tipo === tipo && b.objetos.length > 0 && (b.boca === null || (b.boca === 'sale' && !!b.par)));
 const sembrados = (m: Mundo) => m.campos.filter((c) => c.variedad).length;
 const hechos = (t: Parameters<Mundo['totalDe']>[1]) => (m: Mundo) => m.totalDe(m.producido, t);
 /** Lo que se puede quitar después se da por cumplido desde la primera vez. */
@@ -59,10 +60,10 @@ export const NIVELES: readonly Nivel[] = [
       { clave: 'lava', texto: 'Pon la lavadora después del tanque, también con su brazo', dice: 'Cuando suena a piedritas, está limpio. En la ensacadora te dejé un poco.', lleva: hechos('humedo'), total: 5, piezas: ['lavadora', 'brazo'] },
       { clave: '1', texto: 'Ensaca el café lavado y pásalo al Despacho: ¡a vender!', dice: 'Lavadito y parejo. Así lo vendía mi papá.', lleva: vendidos('costalHumedo'), total: 3, piezas: ['ensacadora', 'muelle'] },
       { clave: '2', texto: 'Compra y siembra El Samán, el cafetal grande', dice: '¡El Samán! Años mirando ese lote desde el corredor.', lleva: (m) => m.campos.filter((c) => c.variedad).length, total: 2 },
-      { clave: '3', texto: 'Desbloquea el Puente y pasa café sobre la quebrada', dice: 'Yo cruzaba esa quebrada con el bulto al hombro.', lleva: enPie('puente'), total: 1, pide: 'puente', piezas: ['puente'] },
+      { clave: '3', texto: 'Desbloquea el Puente y pasa café sobre la quebrada', dice: 'Yo cruzaba esa quebrada con el bulto al hombro.', lleva: unaVez('3', cruzo('puente')), total: 1, pide: 'puente', piezas: ['puente'] },
       { clave: '4', texto: 'Junta 4 trabajadores: caben 2 por Recibo', dice: 'Donde hay gente contenta, hay cosecha.', lleva: gente, total: 4 },
       { clave: '5', texto: 'Haz abono: lleva la pulpa a una compostera', dice: 'De la mata a la mata. Nada se bota.', lleva: (m) => m.totalDe(m.producido, 'abono'), total: 8, pide: 'abono', piezas: ['compostera'] },
-      { clave: 'abona', texto: 'Abona un cafetal: un brazo saca el abono, una banda lo acerca y otro brazo lo suelta en las matas', dice: 'Mire cómo se ponen esas matas. Agradecidas.', lleva: unaVez('abona', (m) => m.campos.some((c) => c.variedad && c.efecto > 0)), total: 1, piezas: ['brazo'] },
+      { clave: 'abona', texto: 'Abona un cafetal: un brazo saca el abono, una banda lo acerca y otro brazo lo suelta en las matas', dice: 'Mira cómo se ponen esas matas. Agradecidas.', lleva: unaVez('abona', (m) => m.campos.some((c) => c.variedad && c.efecto > 0)), total: 1, piezas: ['brazo'] },
       { clave: '6', texto: 'Vende pergamino seco: pásalo por la marquesina', dice: 'Ese crujido del café seco no se me olvida nunca.', lleva: vendidos('costalSeco'), total: 3, pide: 'secado', piezas: ['marquesina'] },
     ],
   },
@@ -72,16 +73,16 @@ export const NIVELES: readonly Nivel[] = [
     ensena: ['garrucha', 'caturra', 'gancho', 'trilla', 'honey'], compradores: ['federacion', 'intermediario', 'tostadora'],
     metas: [
       { clave: 'siembra', texto: 'Toca El Arrayán, la tierra arada que brilla, y siémbralo de Castillo: es gratis', dice: 'Tierra nueva, mata nueva. Vamos de a poquitos.', lleva: unaVez('siembra', (m) => sembrados(m) > 0), total: 1, vale: 5 },
-      { clave: 'gente', texto: 'Pon un Recibo junto al cafetal y una casa de trabajadores', dice: 'Llegó la gente. Ponga a hacer tinto.', lleva: unaVez('gente', (m) => gente(m) > 0), total: 1, vale: 5, piezas: ['recibo', 'casa'] },
-      { clave: 'lavado', texto: 'Arma el lavado como en el Valle: despulpadora, tanque y lavadora, y una compostera para la pulpa', dice: 'Eso ya lo sabe hacer con los ojos cerrados.', lleva: (m) => (m.totalDe(m.vendido, 'costalSeco') || m.verdesVendidos() ? 5 : hechos('humedo')(m)), total: 5, vale: 5, piezas: ['despulpadora', 'tanque', 'lavadora', 'compostera', 'brazo'] },
+      { clave: 'gente', texto: 'Pon un Recibo junto al cafetal y una casa de trabajadores', dice: 'Llegó la gente. Pon a hacer tinto.', lleva: unaVez('gente', (m) => gente(m) > 0), total: 1, vale: 5, piezas: ['recibo', 'casa'] },
+      { clave: 'lavado', texto: 'Arma el lavado como en el Valle: despulpadora, tanque y lavadora, y una compostera para la pulpa', dice: 'Eso ya lo haces con los ojos cerrados.', lleva: (m) => (m.totalDe(m.vendido, 'costalSeco') || m.verdesVendidos() ? 5 : hechos('humedo')(m)), total: 5, vale: 5, piezas: ['despulpadora', 'tanque', 'lavadora', 'compostera', 'brazo'] },
       { clave: 'seco', texto: 'Sigue con marquesina, ensacadora y Despacho: vende pergamino seco y paga la Trilla', dice: 'Primera venta en el Cauca. Esto arrancó bien.', lleva: vendidos('costalSeco'), total: 2, piezas: ['marquesina', 'ensacadora', 'muelle', 'brazo'] },
-      { texto: 'Vende café verde: trilla el pergamino seco', dice: 'Café verde, listo para subirse a un barco.', lleva: (m) => m.verdesVendidos(), total: 8, pide: 'trilla', piezas: ['trilladora'] },
-      { clave: 'mejora', texto: 'Toca una máquina y mejórala: hace más con el mismo espacio', dice: 'Mírela, quedó como de catálogo.', lleva: unaVez('mejora', (m) => [...m.entidades.values()].some((e) => Object.values(e.nivel).some((n) => !!n))), total: 1 },
+      { texto: 'Vende café verde: trilla el pergamino seco', dice: 'Café verde, listo para subirse a un barco.', lleva: (m) => m.verdesVendidos(), total: 4, pide: 'trilla', piezas: ['trilladora'] },
+      { clave: 'mejora', texto: 'Toca una máquina y mejórala: hace más con el mismo espacio', dice: 'Mírala, quedó como de catálogo.', lleva: unaVez('mejora', (m) => [...m.entidades.values()].some((e) => Object.values(e.nivel).some((n) => !!n))), total: 1 },
       { clave: 'campos', texto: 'Siembra tres cafetales', dice: 'Ya no alcanzo a contar las matas desde la silla.', lleva: sembrados, total: 3 },
       { clave: 'casa', texto: 'Amplía la casa con orgullo y compra una mejora en el Taller', dice: 'Una casa cuidada se nota hasta en la taza.', lleva: unaVez('casa', (m) => Object.values(m.finca).some((n) => !!n)), total: 1, casa: true },
       { texto: 'Vende costales de Caturra, en lo que sea', dice: 'La Caturra es delicada, pero agradece el cariño.', lleva: deVariedadVendidos('caturra'), total: 8, pide: 'caturra' },
-      { texto: 'Siembra al otro lado de un cañón y trae el café por garrucha', dice: '¿El café volando sobre el cañón? Lo que me faltaba por ver.', lleva: (m) => +(!!enPie('garrucha')(m) && m.campos.some((c) => c.x > 66 && c.variedad)), total: 1, pide: 'garrucha', piezas: ['garrucha'] },
-      { texto: 'Vende café honey: baba directo a la marquesina', dice: 'Dulcecito. Ese lo escondo para la visita.', lleva: conSelectos('Honey'), total: 3, pide: 'honey' },
+      { texto: 'Siembra al otro lado de un cañón y haz que el café llegue por garrucha', dice: '¿El café volando sobre el cañón? Lo que me faltaba por ver.', /* Es la tercera sin clave. */ lleva: unaVez('2', (m) => cruzo('garrucha')(m) && m.campos.some((c) => c.x > 66 && c.variedad)), total: 1, pide: 'garrucha', piezas: ['garrucha'] },
+      { texto: 'Vende café honey en una línea nueva: de la despulpadora directo a la marquesina', dice: 'Dulcecito. Ese lo escondo para la visita.', lleva: conSelectos('Honey'), total: 3, pide: 'honey' },
     ],
   },
   {
@@ -89,6 +90,10 @@ export const NIVELES: readonly Nivel[] = [
     cuento: 'Doce cafetales a lado y lado del Magdalena, entre montañas. Aquí llegan el SL28, los naturales y la doble selección: el café que pelean los compradores.',
     ensena: ['seleccion', 'camas', 'natural', 'bio', 'sl28'], compradores: ['federacion', 'intermediario', 'tostadora', 'exportador'],
     metas: [
+      { clave: 'siembra', texto: 'Toca El Plan, la tierra arada que brilla, y siémbralo de Castillo: es gratis', dice: 'Empecemos por el más cerquita de la casa.', lleva: unaVez('siembra', (m) => sembrados(m) > 0), total: 1, vale: 8 },
+      { clave: 'cuadrilla', texto: 'Pon un Recibo junto al cafetal y una casa de trabajadores', dice: 'Aquí la gente madruga. Y el tinto también.', lleva: unaVez('cuadrilla', (m) => gente(m) > 0), total: 1, vale: 8, piezas: ['recibo', 'casa'] },
+      { clave: 'linea', texto: 'Arma el lavado hasta la marquesina, con una compostera para la pulpa', dice: 'Con una línea andando, ya podemos soñar en grande.', lleva: (m) => (m.verdesVendidos() ? 5 : hechos('seco')(m)), total: 5, vale: 8, piezas: ['despulpadora', 'tanque', 'lavadora', 'marquesina', 'compostera', 'brazo'] },
+      { clave: 'verde', texto: 'Sigue con trilladora, ensacadora y Despacho: vende un costal de café verde', dice: 'Primer café verde del Huila. Vamos bien.', lleva: (m) => m.verdesVendidos(), total: 1, vale: 8, piezas: ['trilladora', 'ensacadora', 'muelle', 'brazo'] },
       { clave: 'campos', texto: 'Siembra cuatro cafetales: con más cereza todo anda más rápido', dice: 'Así se ve un cafetal del Huila: hasta donde da el ojo.', lleva: sembrados, total: 4 },
       { clave: 'gente', texto: 'Junta 10 trabajadores', dice: 'Vamos a necesitar una olla más grande.', lleva: gente, total: 10 },
       { texto: 'Vende café verde de cualquier proceso', dice: 'Ya preguntan por nosotros en el puerto.', lleva: (m) => m.verdesVendidos(), total: 20 },

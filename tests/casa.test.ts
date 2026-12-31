@@ -61,7 +61,7 @@ describe('la casa principal', () => {
     const libre = hitosDe(null).reduce((a, h) => a + h.vale, 0), todo = TAMANOS.reduce((a, t) => a + t.precio, 0) + PRECIO_PINTURA.reduce((a, n) => a + n, 0) + cosasPara(null).reduce((a, id) => a + COSAS[id].precio, 0); expect(libre).toBeGreaterThanOrEqual(todo);
   });
   it('las mascotas son de lo último, andan sueltas, y quien ya tenía el perro no queda debiendo', () => {
-    for (const n of NIVELES) expect(cosasPara(n).filter(esMascota)).toEqual(n === sierra ? ['perro', 'gato'] : []);
+    for (const n of NIVELES) expect(cosasPara(n).filter(esMascota)).toEqual(n === sierra ? ['perro', 'gato'] : n === huila ? ['gato'] : []);
     const otras = Object.entries(COSAS).filter(([id]) => !esMascota(id)).map(([, c]) => c.precio); expect(Math.min(COSAS.perro.precio, COSAS.gato.precio)).toBeGreaterThan(Math.max(...otras));
     const m = nueva(sierra); m.comprarCosa('perro'); m.comprarCosa('gato'); expect(puestasEn(m.casa, m.finca, 'afuera', true)).toEqual([]); expect(m.correrCosa('gato', 200, 300)).toBe(false);
     const c = new Mundo(Mapa.de('sierra'), sierra); cargar(c, guardar(m, Mapa.de('sierra'))); expect(Object.keys(c.casa.cosas)).toEqual(['perro', 'gato']); expect(c.orgullo).toBe(m.orgullo);

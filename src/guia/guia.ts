@@ -244,7 +244,7 @@ function laCasa() {
   const nace = (id: IdCosa) => ('solo' in COSAS[id] ? ` · solo ${n.donde}` : COSAS[id].desde ? ` · desde ${NIVELES[COSAS[id].desde]!.donde.replace('en ', '')}` : '');
   cosas.append(...cosasPara(n).filter((id) => !esMascota(id)).map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`))); s.append(cosas);
   if (sueltas.length) {
-    bloque('Las mascotas', 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato vive afuera. Tócalos: contestan.');
+    bloque(sueltas.length > 1 ? 'Las mascotas' : 'La mascota', sueltas.length > 1 ? 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato vive afuera. Tócalos: contestan.' : 'Es lo último y lo más caro del patio. El gato vive afuera y sale a la finca. Tócalo: contesta.');
     const m = crear('div', 'cosas'); m.append(...sueltas.map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`, 'mascotas'))); s.append(m);
   }
 

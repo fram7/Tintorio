@@ -63,7 +63,7 @@ export class Avisos {
     for (const c of m.campos) if (c.variedad && madura(c)) {
       if (c.variedad === 'geisha' && c.efecto <= 0 && !c.abonoPremium !== !c.fertilizante) lista.push(enCampo(c, `A ${c.nombre} le falta ${c.fertilizante ? 'abono premium: sale de la compostera con pulpa y cisco, o tráelo de la Tienda en nivel 2' : 'fertilizante: tráelo de la Tienda en nivel 3, con un brazo'}`));
       if (c.edad >= MATA.crece && ![...m.recibos].some((r) => camposCerca(m, r).includes(c))) lista.push(enCampo(c, `Nadie cosecha ${c.nombre}: pon un Recibo cerca`));
-      else if (c.roya > ROYA.ticks * 0.3 && c.efecto <= 0) lista.push(enCampo(c, `${c.nombre} tiene roya: ${c.variedad === 'geisha' ? 'dale abono premium y fertilizante, o fumígalo' : c.variedad === 'sl28' ? 'dale abono premium o fumígalo' : 'abónalo o fumígalo'}`));
+      else if (c.roya > ROYA.ticks * 0.3 && c.efecto <= 0) lista.push(enCampo(c, `${c.nombre} tiene roya: ${c.variedad === 'geisha' ? 'con abono premium y fertilizante no le vuelve; fumigar dura poco' : c.variedad === 'sl28' ? 'con abono premium no le vuelve; fumigar dura poco' : 'con abono no le vuelve; fumigar dura poco'}`));
     }
     for (const e of piezas) {
       if (esBrazo(e) || !madura(e)) continue;

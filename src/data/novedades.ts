@@ -2,6 +2,17 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.3', fecha: '30 de diciembre de 2026', titulo: 'Menos espera, más construir', cambios: [
+    ['Huila también te lleva de la mano', 'Empieza con un cafetal y una línea, y brilla dónde va cada pieza. Luego vienen los cuatro cafetales y la gente.'],
+    ['La garrucha hay que usarla', 'La meta se cumple cuando algo llega al otro lado, no al instalarla. Lleva café, abono, costales: cualquier cosa. El puente, igual.'],
+    ['Menos espera en el Cauca', 'La meta de café verde baja de 8 costales a 4.'],
+    ['El abuelo te da una mano', 'Si un brazo tranca la banda o a las matas les da roya, te lo dice en ese momento y brilla lo que lo arregla.'],
+    ['Las mejoras de la casa, en claro', 'Primero dice qué ganas: «Todas tus máquinas trabajan 10 % más rápido». Se compran una vez y ayudan solas.'],
+    ['Tinto llega antes', 'El gato ya se consigue desde el Huila. Tócalo: contesta.'],
+    ['La roya, más clara', 'El juego te dice que con abono en las matas no vuelve, y que fumigar solo la quita por un rato.'],
+    ['Un tip para el honey', 'Ármalo en una línea nueva, así no le quitas café a la que ya vende.'],
+    ['Gracias, Josias Penagos', 'Por probar el juego finca por finca y contarnos dónde se trababa. Casi todo lo de esta versión salió de ahí.'],
+  ] },
   { version: '0.7.2', fecha: '30 de diciembre de 2026', titulo: 'Llegar al Cauca sin perderse', cambios: [
     ['El Cauca te lleva de la mano', 'La primera meta pedía toda la línea de una vez. Ahora va por pasos: siembra, gente, lavado y venta, y brilla dónde va cada pieza.'],
     ['Que la pulpa no te tranque', 'La guía del comienzo también te muestra dónde poner la compostera.'],

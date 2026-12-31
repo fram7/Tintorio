@@ -51,7 +51,7 @@ export const COSAS = {
   banderaHuila: { desde: 2, solo: true, precio: 40, nombre: 'Bandera del Huila', dice: 'Blanca, verde y amarilla. En junio la sacan a bailar.', x: 177, y: 396 },
   banderaMagdalena: { desde: 3, solo: true, precio: 45, nombre: 'Bandera del Magdalena', dice: 'Una estrella por cada municipio, y brisa le sobra.', x: 177, y: 396 },
   perro: { desde: 3, precio: 50, nombre: 'Tocayo', dice: 'Perro criollo, fiel y buen celador hasta las ocho. Anda por toda la casa.', x: 180, y: 372 },
-  gato: { desde: 3, precio: 70, nombre: 'Tinto', dice: 'Gato negro como el café. Vive afuera, y adentro ni se asoma.', x: 290, y: 350 },
+  gato: { desde: 2, precio: 70, nombre: 'Tinto', dice: 'Gato negro como el café. Vive afuera, y adentro ni se asoma.', x: 290, y: 350 },
 } satisfies Record<string, Cosa>;
 export type IdCosa = keyof typeof COSAS;
 /** Andan sueltas por el patio y por la finca: no ocupan sitio ni se guardan. */
