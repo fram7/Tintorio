@@ -29,4 +29,9 @@ describe('la historia del abuelo', () => {
     f.pasar('huila'); expect([f.abierta(huila), f.abierta(sierra), f.enVenta(sierra)]).toEqual([true, false, true]);
     d.set(f.CARTAS, '{roto'); expect(f.historia().nombre).toBe('');
   });
+  it('los mapas libres se abren solo al completar las cuatro fincas', () => {
+    expect(f.libreAbierto()).toBe(false);
+    for (const n of [valle, cauca, huila]) { f.pasar(n.id); expect(f.libreAbierto(), n.id).toBe(false); }
+    f.pasar('sierra'); expect(f.libreAbierto()).toBe(true);
+  });
 });

@@ -3,6 +3,7 @@ import { NIVELES, type IdNivel, type Nivel } from '../data/niveles';
 import { limpiarPersona } from '../data/historia';
 import { Mapa, type Region } from '../sim/mapa';
 import { leerCodigo, type MapaLibre } from '../data/libre';
+import { esNombreDeFinca, nombreDeFincaAlAzar } from '../data/nombres-fincas';
 
 /** Cada finca tiene su propia partida: las cuatro de la historia y las del juego libre. */
 export type IdPartida = `historia-${IdNivel}` | `libre-${number}` | 'libre-sierra' | 'libre-huila' | 'libre-valle';
@@ -41,7 +42,32 @@ const LIBRES: Partida[] = [
   { id: 'libre-valle', clave: `${PRE}partida`, region: 'valle', nivel: null },
 ];
 export const PARTIDAS: readonly Partida[] = [...NIVELES.map((n): Partida => ({ id: `historia-${n.id}`, clave: `${PRE}historia-${n.id}`, region: n.region, nivel: n })), ...LIBRES];
-export const ACTUAL = `${PRE}finca`, AVANCE = `${PRE}historia`, ANTES = `${PRE}antes`, RELOJ = `${PRE}reloj`, CARTAS = `${PRE}cartas`;
+export const ACTUAL = `${PRE}finca`, AVANCE = `${PRE}historia`, ANTES = `${PRE}antes`, RELOJ = `${PRE}reloj`, CARTAS = `${PRE}cartas`, USADOS = `${PRE}nombres-usados`;
+/** Los nombres de la lista que este jugador ya gastó, aunque haya borrado o cambiado la finca. */
+const leerUsados = (): string[] => { try { const d: unknown = JSON.parse(leer(USADOS) ?? '[]'); return Array.isArray(d) ? d.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+/** Todos los nombres que ya son de alguna finca guardada o que se usaron antes en este navegador. */
+export function nombresUsados(): Set<string> {
+  const usados = new Set(leerUsados());
+  for (const p of PARTIDAS) {
+    const g = leer(p.clave); if (!g) continue;
+    try { const n = (JSON.parse(g) as { nombre?: unknown }).nombre; if (typeof n === 'string' && n) usados.add(n); } catch { /* Una partida dañada se aparta al abrirla; aquí no estorba. */ }
+  }
+  return usados;
+}
+/** Aparta un nombre de la lista para que el sorteo no lo vuelva a dar a este jugador. */
+export function anotarNombre(nombre: string) {
+  const usados = leerUsados();
+  if (!esNombreDeFinca(nombre) || usados.includes(nombre)) return;
+  usados.push(nombre);
+  try { guardado?.setItem(USADOS, JSON.stringify(usados)); } catch (e) { console.error('No se pudo guardar el nombre usado', e); }
+}
+/** El nombre de una finca nueva: la del abuelo en el Valle es fija; las demás salen al azar sin repetir. */
+export function nombreParaFinca(nivel: Nivel | null, azar: () => number = Math.random): string | null {
+  if (nivel?.id === 'valle') return nivel.finca;
+  const nombre = nombreDeFincaAlAzar(nombresUsados(), azar);
+  if (nombre) anotarNombre(nombre);
+  return nombre;
+}
 /** `curso`: está en la escuelita; `lista`: ya salió y sigue el Valle, sin repetir las cartas. */
 export const ESCUELA = `${PRE}escuela`;
 /** En qué lección se iba y cómo estaba la finca: si se cierra a la mitad, se retoma. */
@@ -92,6 +118,8 @@ export function historia(): { nombre: string; compradas: IdNivel[] } {
 }
 export function anotarHistoria(c: Partial<ReturnType<typeof historia>>) { try { localStorage.setItem(CARTAS, JSON.stringify({ ...historia(), ...c })); } catch (e) { console.error('No se pudo guardar la historia', e); } }
 export const abierta = (n: Nivel) => PRUEBAS || n === NIVELES[0] || historia().compradas.includes(n.id);
+/** Los mapas libres son el premio por completar las cuatro fincas. Los que ya estaban creados se siguen abriendo. */
+export const libreAbierto = () => PRUEBAS || pasados().size === NIVELES.length;
 /** Se puede comprar al completar la anterior. */
 export const enVenta = (n: Nivel) => { const antes = NIVELES[NIVELES.indexOf(n) - 1]; return !!antes && !abierta(n) && pasados().has(antes.id); };
 /** Sin partida, o abierta sin haber sembrado ni puesto nada: puede haber corrido unos pasos mientras se leía. */

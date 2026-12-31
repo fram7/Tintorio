@@ -30,18 +30,20 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | Archivo | Contenido |
 |---|---|
 | **[07 · Cómo funciona hoy](docs/07-como-funciona-hoy.md)** | **Lo que ya se puede jugar, con cifras. Empieza por aquí** |
-| **[Tareas](TAREAS.md)** | **Qué sigue y qué está hecho, por prioridad** |
+| **[AGENTS.md](AGENTS.md)** | **Reglas del proyecto y forma de trabajar. Lo primero que debe leer una IA** |
+| **[Tareas](TAREAS.md)** | **Dónde vamos y qué sigue** |
 | [01 · Visión e historia](docs/01-vision-e-historia.md) | Pilares, capítulos, personajes y tono |
 | [02 · Automatización](docs/02-automatizacion.md) | Transporte, máquinas, insumos y proporciones |
 | [03 · Café y calidad](docs/03-cafe-y-calidad.md) | Variedades, procesos, fermentación y puntaje de taza |
 | [04 · Economía y marca](docs/04-economia-y-marca.md) | Precios, Federación, reputación, empaques, etiquetas, regiones y exportación |
 | [05 · MVP y técnica](docs/05-mvp-y-tecnica.md) | Alcance original, arquitectura, reglas de celular e hitos |
 | [06 · Árbol de investigación](docs/06-arbol-de-investigacion.md) | Muestras, ramas, tiendas y desbloqueos |
-| [08 · Balanceo](docs/08-balanceo.md) | Lo que se midió con un jugador automático y qué precios cambiaron |
+| **[08 · Balanceo](docs/08-balanceo.md)** | **Reglas vigentes para mover precios**, y la historia de lo medido |
 | [09 · Ideas de otros juegos](docs/09-ideas-de-otros-juegos.md) | Qué hacen otros juegos y qué convendría agregar |
 | [10 · Validación de UX](docs/10-ux.md) | Problemas de uso encontrados y qué se arregló |
 | [11 · Ideas para después](docs/11-ideas-para-despues.md) | Lo que se guardó para más adelante |
 | [12 · Publicar](docs/12-publicar.md) | Cómo sale cada versión y qué datos se recogen |
+| **[13 · Guía, textos y dibujos](docs/13-guia-textos-y-dibujos.md)** | **Cómo se manejan la guía, las novedades, los textos, los dibujos y las marcas** |
 | [Investigación](docs/investigacion-cafe-colombia.md) | Estado real del café en Colombia, con fuentes |
 
 ## Cómo está armado el código
@@ -53,10 +55,11 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | `src/render/` | El dibujo con PixiJS: `vista.ts`, `atlas.ts` (iconos) y `maquinas/` (cada pieza en sus tres versiones) |
 | `src/ui/` | Menús, fichas y paneles en HTML (`interfaz.ts`), la casa, el mapa de Colombia y la escuelita |
 | `src/controles.ts` | Ratón, teclado y dedos |
-| `src/sonido.ts`, `src/musica.ts` | Los sonidos y las cinco canciones, hechos por código |
+| `src/sonido.ts`, `src/musica.ts` | Los sonidos y las cinco canciones (`src/sonidos/`, `src/canciones/`), hechos con ElevenLabs |
 | `src/save/` | Guardar y abrir partidas, y convertir las de versiones viejas |
 | `src/guia/` | La página de la guía |
 | `tests/` | Pruebas: juegan las fincas completas, no solo piezas sueltas |
+| `herramientas/` | Guiones para revisar las fincas, medir el balance y publicar |
 | `video/` | El video para redes y cómo volver a armarlo |
 
 **Al agregar una pieza:** va en `catalogo.ts` (nombre, costo, receta), se desbloquea en `mejoras.ts`, tiene tres dibujos en `render/maquinas/` y queda escrita en [07](docs/07-como-funciona-hoy.md) y en `novedades.ts`. Si cambia lo guardado, `save/partida.ts` debe poder abrir las partidas viejas.
@@ -68,7 +71,7 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | Vista | 2D desde arriba, tipo Factorio |
 | Librería | PixiJS (se descartaron el 3D y Three.js) |
 | Inicio | Heredas la finca del abuelo, con una escuelita opcional antes de empezar |
-| Lugar | Cuatro fincas en orden: **Valle del Cauca**, **Cauca**, **Huila** y **Sierra Nevada**. «Juego libre» es una finca de la Sierra Nevada sin metas; la del Huila sigue para quien ya la tenía |
+| Lugar | Cuatro fincas en orden: **Valle del Cauca**, **Cauca**, **Huila** y **Sierra Nevada**. Al completarlas se abren los **mapas libres**, que cada quien arma a su gusto |
 | Construir | Poner cuesta monedas; quitar devuelve el 100 % |
 | Nombres | El juego se los pregunta al jugador: su nombre, el del abuelo o abuela, la finca, la mascota y la marca |
 | Realismo | La automatización puede ser fantasiosa; el sabor cafetero, no |

@@ -1,6 +1,6 @@
 import { Avisos } from '../src/sim/avisos';
 import { describe, expect, it } from 'vitest';
-import type { IdFinca } from '../src/data/finca';
+import { LARGO_NOMBRE, type IdFinca } from '../src/data/finca';
 import { COMPRADORES, precioCon, type IdComprador, type TipoCostal, FINAS, MATA, NOMBRE_OBJETO, PRECIO, REGALO, ROYA, RECETAS, suma } from '../src/data/catalogo';
 import { cargar, guardar } from '../src/save/partida';
 import { areaDe, camposCerca, cosechaDe, maduras, rindeCampo } from '../src/sim/campos';
@@ -254,7 +254,7 @@ describe('casas, precios y mejoras', () => {
     const m = huila(); m.monedas = 299; expect(m.mejorarFinca('almuerzo')).toBe(false); m.monedas = 9999;
     for (const n of [9699, 8499, 4999]) { expect(m.mejorarFinca('almuerzo')).toBe(true); expect(m.monedas).toBe(n); }
     expect(m.mejorarFinca('almuerzo')).toBe(false); m.bautizar('  La   Esperanza  '); m.bautizar('   '); expect(m.nombre).toBe('La Esperanza');
-    m.bautizar('x'.repeat(60)); expect(m.nombre).toHaveLength(24); m.bautizar('<b>Ñandú</b>');
+    m.bautizar('x'.repeat(60)); expect(m.nombre).toHaveLength(LARGO_NOMBRE); m.bautizar('<b>Ñandú</b>');
     const n = huila(); expect(cargar(n, guardar(m, huila().mapa))).toBe(true); expect([n.nombre, n.efecto('almuerzo'), n.efecto('fama')]).toEqual(['<b>Ñandú</b>', 1.5, 1]);
   });
   it('cada mejora de la gente hace coger más, y parecido a lo que dice la ficha', () => {

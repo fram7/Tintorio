@@ -22,7 +22,7 @@ import { version } from '../../package.json';
 import type { Datos } from '../datos';
 import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, type Cara, type Carta } from '../data/historia';
 import { escena, retrato } from './abuelo';
-import { vieneDeEscuela, abierta, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
+import { vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
 import { resumen } from '../save/partida';
 import { sinGuardado } from '../save/almacen';
 import { ALTO, ANCHO, dibujarColombia, LETREROS } from './colombia';
@@ -839,7 +839,11 @@ export class Interfaz {
     caja.append(crear('h3', '', `Mis mapas libres${hay.length ? ` (${hay.length} de ${puestos})` : ''}`));
     // El abierto va primero; los demás, del más reciente al más viejo.
     hay.sort((a, b) => +(b.p.id === this.partida) - +(a.p.id === this.partida) || (b.g?.fecha ?? 0) - (a.g?.fecha ?? 0));
-    if (hay.length < puestos) {
+    if (!libreAbierto()) {
+      const listas = pasados(), van = crear('div', 'faltan');
+      for (const n of NIVELES) van.append(crear('span', listas.has(n.id) ? 'lista' : '', `${listas.has(n.id) ? '✓ ' : ''}${n.nombre}`));
+      caja.append(crear('p', '', `Completa las cuatro fincas y arma tu propio mapa. Llevas ${listas.size} de ${NIVELES.length}.`), van);
+    } else if (hay.length < puestos) {
       const b = crear('button'), t = crear('span'); t.append(crear('strong', '', 'Crear mapa libre'), crear('small', '', 'Escoge región, tamaño, tecnología y semilla')); b.append(t); b.onclick = () => this.armarLibre(); caja.append(b);
     } else caja.append(crear('p', '', `Caben ${puestos}. Borra uno para crear otro.`));
     for (const { p, g } of hay) {
@@ -851,7 +855,7 @@ export class Interfaz {
         boton('Guardar', () => this.destello(this.accionesFinca.guardar() ? 'Guardado' : 'No se pudo guardar: tu navegador no tiene espacio', true), '');
         boton('Cerrar', () => { if (!this.accionesFinca.cerrarLibre()) this.destello('No se pudo guardar, así que no se cerró', true); });
       } else boton('Abrir', () => this.accionesFinca.viajar(p.id), '');
-      if (hay.length < puestos) boton('Copia', () => { const n = this.accionesFinca.copiarLibre(p.id); this.enViajes(); this.destello(n ? `Copia guardada: ${n}` : 'No se pudo guardar la copia', true); });
+      if (hay.length < puestos && libreAbierto()) boton('Copia', () => { const n = this.accionesFinca.copiarLibre(p.id); this.enViajes(); this.destello(n ? `Copia guardada: ${n}` : 'No se pudo guardar la copia', true); });
       boton('Compartir', () => void this.compartir(l));
       if (!aqui) boton('Borrar', () => this.mostrarCartel(`¿Borrar ${h.textContent}?`, 'Se pierde lo que construiste ahí. El mapa lo puedes volver a crear con la misma semilla.', [], [['No, dejarla', () => {}], ['Borrar', () => { this.accionesFinca.borrarLibre(p.id); this.enViajes(); }]], 0), 'borrar');
       fila.append(t, pie); caja.append(fila);
@@ -868,6 +872,7 @@ export class Interfaz {
   /** Alguien abrió un enlace con un mapa. */
   invitar(l: MapaLibre, no: () => void) {
     const { datos } = this.accionesFinca, primera = this.mundo.tick < 1200 && !!this.mundo.nivel, ya = PARTIDAS.some((p) => p.libre && codigoDe(p.libre) === codigoDe(l));
+    if (!ya && !libreAbierto()) return this.mostrarCartel('Te compartieron un mapa', `${senasDe(l)}. Los mapas libres se abren al completar las cuatro fincas.`, [`Llevas ${pasados().size} de ${NIVELES.length}`, 'Guarda el enlace: el mapa te espera'], [[primera ? 'Empezar por la historia' : 'Seguir en mi finca', no]]);
     this.mostrarCartel(ya ? 'Ya tienes este mapa' : 'Te compartieron un mapa', `${senasDe(l)}. Semilla ${l.semilla}.`, primera && !ya ? ['Si es tu primera vez, empieza por la historia: ahí se aprende a jugar. El mapa te espera en el mismo enlace'] : ya ? [] : ['Tus otras fincas no cambian'], [
       [ya ? 'Seguir en ese mapa' : 'Jugar este mapa', () => { datos.aceptar(); const falla = this.accionesFinca.crearLibre(l); if (falla) this.mostrarCartel('No se pudo crear', falla, [], [['Ver mis mapas', () => this.abrirPanel('viajes')], ['Seguir en mi finca', no]]); }],
       [primera ? 'Empezar por la historia' : 'Ahora no', no],
@@ -1069,7 +1074,7 @@ export class Interfaz {
   private celebrar() {
     const n = this.mundo.nivel!, otra = siguienteNivel(n), { logra } = HISTORIA[n.id], { nombre } = historia(), abuelo = { finca: n.id, gesto: logra.gesto };
     const cuentas = [`Costales y cajas vendidos: ${numero(costalesVendidos(this.mundo))}`, `Trabajadores: ${numero([...this.mundo.recibos].reduce((a, r) => a + r.recolectores.length, 0))}`], titulo = conNombre(logra.titulo, nombre), texto = conNombre(logra.texto, nombre);
-    if (!otra) return this.mostrarCartel(titulo, texto, ['Completaste las cuatro fincas', ...cuentas], [['Seguir jugando', () => {}]], undefined, abuelo);
+    if (!otra) return libreAbierto() ? this.mostrarCartel(titulo, texto, ['Completaste las cuatro fincas', '¡Se abrieron los mapas libres! Arma el tuyo como quieras', ...cuentas], [['Crear mi mapa libre', () => { this.abrirPanel('viajes'); this.armarLibre(); }], ['Seguir jugando', () => {}]], undefined, abuelo) : this.mostrarCartel(titulo, texto, cuentas, [['Seguir jugando', () => {}]], undefined, abuelo);
     if (abierta(otra)) return this.mostrarCartel(titulo, texto, cuentas, [[`Ir ${aDonde(otra)}`, () => this.accionesFinca.viajar(`historia-${otra.id}`)], ['Quedarme un rato', () => {}]], undefined, abuelo);
     const falta = otra.vale - this.mundo.monedas, lista = [...cuentas, `La finca ${deDonde(otra)} vale ${numero(otra.vale)} monedas${falta > 0 ? `. Te faltan ${numero(falta)}: cuando las juntes, cómprala desde las metas o el mapa` : ''}`, 'Esta queda tuya y sigue trabajando'];
     this.mostrarCartel(titulo, texto, lista, falta > 0 ? [['Seguir aquí', () => {}]] : [[`Comprarla por ${numero(otra.vale)}`, () => this.comprarFinca(otra)], ['Quedarme un rato', () => {}]], undefined, abuelo);

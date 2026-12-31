@@ -10,3 +10,7 @@ video/.hyperframes
 # Sonidos y música sueltos: su licencia es para usarlos en el video, no para repartirlos
 video/assets/sonidos/*.mp3
 video/assets/musica.mp3
+# Lo propio de este computador: dirección del juego, cuentas y palabras que no deben publicarse
+PRIVADO.md
+herramientas/local.json
+herramientas/fotos

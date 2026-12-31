@@ -615,6 +615,8 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 .ropero :is(.hoja-i, .hoja-d) { transform-origin: 0 50%; transition: transform .4s ease-in-out; }
 .ropero .hoja-d { transform-origin: 100% 50%; }
 .ropero.abierta :is(.hoja-i, .hoja-d) { transform: scaleX(.12); }
+.guardado { opacity: 0; transform: translateY(26px); transition: transform .3s ease-out, opacity .12s; } .destapado .guardado { opacity: 1; transform: none; }
+[data-v=axion] .tapa { transform-box: fill-box; transform-origin: 0 100%; transition: transform .35s ease-out; } .destapado .tapa { transform: translate(-34px, -44px) rotate(-38deg); }
 .nevera .hoja { transform-origin: 100% 50%; transition: transform .28s ease-out .28s; }
 .nevera .dentro { transform-origin: 0 50%; transform: scaleX(0); transition: transform .28s ease-in; }
 .nevera.abierta .hoja { transform: scaleX(0); transition: transform .28s ease-in; }
@@ -816,6 +818,7 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 
 /* Mapas libres: la lista y la pantalla para armar uno. */
 .libres { display: grid; gap: 6px; } .viajes:not(.ajustes) > :is(.libres, .armar) { grid-column: 1 / -1; }
+.faltan { display: flex; flex-wrap: wrap; gap: 6px; } .faltan span { padding: 5px 11px; border-radius: 99px; background: var(--crema-2); color: var(--tinta-2); font-size: 14px; font-weight: 700; } .faltan .lista { background: #dcebd2; color: var(--verde); }
 .libre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 9px 11px; border-radius: 8px; background: var(--crema-2); } .libre.aqui { background: #dcebd2; }
 .libre strong { overflow-wrap: anywhere; } .libre .botones { display: flex; flex-wrap: wrap; gap: 6px; } @media (max-width: 760px) { .libre .botones { width: 100%; } .viajes .libre .botones button { flex: 1 1 auto; padding: 6px 8px; } }
 .viajes .libre button, .viajes .armar button { min-height: 44px; padding: 6px 13px; justify-content: center; font-weight: 700; font-size: 14px; }

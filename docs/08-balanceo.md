@@ -1,5 +1,58 @@
 # 08 · Balanceo
 
+## Reglas vigentes
+Es lo que hay que respetar al mover un número. Más abajo está la historia de las mediciones, en orden: **ahí hay cifras que ya cambiaron**. Las de hoy están en `src/data/` y en [07](07-como-funciona-hoy.md).
+
+### Qué se busca
+| Regla | Medida |
+|---|---|
+| La primera venta llega pronto | Unos 5 minutos a 1×, nunca más de 8 (`tests/historia.test.ts`) |
+| Cada finca dura un rato, no una tarde | Valle unos 65 min, Cauca 95, Huila 106 y Sierra 111, a 1× |
+| No hay esperas largas sin nada que hacer | Lo más largo sin poder comprar: 19 min. Si un cambio lo sube, no sirve |
+| Se llega a cada finca con lo justo | 85, 250, 800 y 2.000 monedas. **No debe alcanzar para un desbloqueo grande en el minuto 0**: ya pasó y se corrigió |
+| Procesar más paga más | Cada paso, al menos 15 % más por kilo de cereza que el anterior (`tests/balanceo.test.ts`) |
+| En el Valle vale la pena secar | 30 % más que vender húmedo |
+| Mejorar compite con repetir | Doblar una máquina cuesta 4 veces su precio; ahorra espacio, brazos y bandas |
+| Cada comprador es el mejor para algo | Ninguno gana en todo |
+| La variedad se paga, menos en el cofermentado | Castillo 1, Caturra 1,3, SL28 2,4 y Geisha 4 veces. En el cofermentado, máximo +12 % |
+| El mejor empaque sube el precio | +5 y +10 % por nivel; la bolsa de 250 g, 30 % más por kilo |
+| La plata llega seguido | Costales pequeños: mejor cobrar el doble de veces que un golpe grande |
+| Nadie se castiga por probar | Quitar devuelve el 100 % |
+
+**De dónde sale la gracia:** el café más caro (Geisha) rinde menos y pide más cuidado; el proceso que más paga (anaeróbico) es más lento o pide más máquinas; el rápido y barato (cofermentado) paga menos que el anaeróbico. Un café nuevo debe tener un pero.
+
+### Cómo cambiar un número
+1. **Mide antes:** `npm run medir`. Da la ganancia de cada producto por kilo de cereza y el ingreso de cada finca de muestra.
+2. Cambia **una cosa a la vez**, en `src/data/catalogo.ts`, `mejoras.ts`, `finca.ts` o `niveles.ts`.
+3. Mide otra vez y corre `npm test`. Si una prueba de balance falla, pregúntate primero si la regla sigue siendo buena; no la aflojes para que pase.
+4. Si abarata algo ya comprado, no hay que devolver: cada pieza guarda lo que costó.
+5. Anota aquí qué cambió, por qué y el antes y después, y corrige las tablas de 07.
+6. Prefiere cambiar precios a sumar mecánicas.
+
+**Qué no dice la medición.** `npm run medir` mide fincas de muestra ya terminadas, no cuánto se demora alguien en llegar. Solo el Valle tiene un jugador automático completo, en `tests/historia.test.ts`; los que midieron Cauca, Huila y Sierra no se conservaron. Para volver a medir esas duraciones habría que escribirlos. Y ningún número dice si la espera aburre: para eso están la gente que prueba y [los datos de juego](12-publicar.md).
+
+### Punto de partida (31 de diciembre de 2026, versión 0.8.1)
+Ingreso por minuto de las fincas de muestra, una hora después de 30 minutos de arranque: Valle 25, Cauca 279, Huila 1.422 y Sierra 1.119. No comparan una región con otra, porque cada muestra tiene un tamaño distinto: sirven para comparar **la misma finca antes y después**.
+
+Monedas por kilo de cereza Castillo con el mejor comprador, sin mejoras y ya pagada la fruta:
+
+| Producto | | Producto | |
+|---|---:|---|---:|
+| Cereza | 0,68 | Cofermentado | 3,41 |
+| Pergamino húmedo | 0,88 | Supremo | 3,86 |
+| Pergamino seco | 1,50 | Anaeróbico | 5,01 |
+| Verde | 1,77 | Tostado en kilo | 6,61 |
+| *Honey* | 2,84 | Anaeróbico tostado, kilo | 8,72 |
+| Natural | 3,35 | Anaeróbico tostado, 250 g | 11,34 |
+
+### Abierto
+- **Sobra plata al final del Huila:** faltan cosas en qué gastar.
+- **El precio del gancho filtro** (250 el desbloqueo) puede ser alto para lo poco que se entiende.
+- **El *honey* tostado** gana un poco menos que el lavado tostado (6,20 contra 6,61), aunque en verde gana más. Falta decidir si se corrige.
+- **Mejoras de la casa** que no se notaban al medir: almuerzo, canastos, cuartel y máquinas. Después se abarataron, y almuerzo y canastos ahora también dan un poco más de café; falta medirlas otra vez.
+
+# Historia de las mediciones
+
 Medido el 28 de diciembre de 2026 con la simulación real, no a ojo. Un bot juega cada finca desde cero, con la plata y los desbloqueos de la historia, y siempre con el mismo recorrido. Las cifras del juego viven en `src/data/`; las vigentes están en [07](07-como-funciona-hoy.md).
 
 **En corto:** había productos y mejoras que no valía la pena comprar. Secar casi no pagaba más que vender húmedo, y el natural rendía menos que el *honey*, que se desbloquea antes. Se corrigieron con precios, sin mecánicas nuevas.

@@ -11,7 +11,7 @@ import { HERENCIA } from './data/catalogo';
 import { Mundo, TPS } from './sim/mundo';
 import { cargar, deOtroMapa, guardar, resumen } from './save/partida';
 import { armarMuestra } from './sim/muestra';
-import { ACTUAL, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
+import { ACTUAL, libreAbierto, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ, USADOS, nombreParaFinca, anotarNombre } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
 import { AvisoPlata, Domicilio } from './ui/visitas';
@@ -68,7 +68,11 @@ async function iniciar() {
   let fallo = sinGuardado;
   /** Lo guardado que no se pudo abrir. */
   let danada: string | null = null, mudada = false;
-  const estrenar = () => { if (nivel) mundo.estrenar(nivel); else if (libre) mundo.estrenarLibre(libre); else { mundo.monedas = HERENCIA; mundo.bautizar('Mi finca libre'); } };
+  const estrenar = () => {
+    if (nivel) mundo.estrenar(nivel, nombreParaFinca(nivel) ?? undefined);
+    else if (libre) mundo.estrenarLibre(libre, nombreParaFinca(null) ?? undefined);
+    else { mundo.monedas = HERENCIA; mundo.bautizar(nombreParaFinca(null) ?? 'Mi finca libre'); }
+  };
   if (guardando) try {
     const g = localStorage.getItem(CLAVE);
     danada = g;
@@ -82,14 +86,19 @@ async function iniciar() {
     mundo = new Mundo(mapaDe(partida), nivel); // Pudo quedar a medio llenar.
     estrenar();
   }
+  // Las fincas de antes traen el nombre genérico: se les da uno de la lista, una sola vez.
+  const nombreViejo = (m: Mundo) => { const n = m.nivel, c = m.campos[0]; return !n ? m.nombre === 'Mi finca libre' || (!!c && m.nombre === `Finca ${c.nombre}`) : n.id !== 'valle' && m.nombre === n.finca; };
+  let renombrada = false;
+  if (!fallo && guardando && nombreViejo(mundo)) { const n = nombreParaFinca(mundo.nivel); if (n) { mundo.nombre = n; renombrada = true; } }
   // Las otras fincas siguen trabajando mientras se juega en una: al volver se ponen al día. Un mapa libre cerrado se queda como se dejó.
   let reloj = leerReloj(), solo = 0, gano = 0;
   if (guardando && danada && !libre) { solo = atraso(reloj, resumen(danada).reloj); if (solo > 1200) gano = await ponerseAlDia(mundo, solo); }
   mundo.sinFondo = !!libre?.infinito || (PRUEBAS && !!nivel && guardando);
   /** Un mapa libre sin empezar, listo para guardar. */
-  const recien = (l: MapaLibre) => { const m = new Mundo(Mapa.libre(l)); m.estrenarLibre(l); return guardar(m, Mapa.libre(l), reloj, Date.now()); };
+  const recien = (l: MapaLibre) => { const m = new Mundo(Mapa.libre(l)); m.estrenarLibre(l, nombreParaFinca(null) ?? undefined); return guardar(m, Mapa.libre(l), reloj, Date.now()); };
   let contado = mundo.tick;
   const guardarAhora = (): boolean => { if (guardando) try { reloj += mundo.tick - contado; contado = mundo.tick; localStorage.setItem(RELOJ, String(reloj)); localStorage.setItem(CLAVE, guardar(mundo, original, reloj, Date.now())); return true; } catch (e) { console.error('No se pudo guardar', e); } return false; };
+  if (renombrada) guardarAhora();
   setInterval(guardarAhora, 10_000);
   addEventListener('pagehide', guardarAhora);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); });
@@ -108,7 +117,7 @@ async function iniciar() {
     deshacer: () => controles.deshacer(),
     rehacer: () => controles.rehacer(),
     comprar: (id) => { const si = mundo.comprar(id); if (si) sonar('logro'); return si; },
-    reiniciar: () => { guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); location.reload(); },
+    reiniciar: () => { anotarNombre(mundo.nombre); guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); location.reload(); },
     filtrar: (t) => controles.filtrar(t),
     copiar: () => controles.copiar(),
     mover: () => controles.mover(),
@@ -130,16 +139,17 @@ async function iniciar() {
     soloExceso: (si) => controles.soloExceso(si),
     pedir: (q) => controles.pedir(q),
     mejorar: (p, todas) => controles.mejorar(p, todas),
-    bautizar: (n) => { mundo.bautizar(n); guardarAhora(); },
+    bautizar: (n) => { mundo.bautizar(n); anotarNombre(mundo.nombre); guardarAhora(); },
     crearLibre: (l) => {
       const ya = PARTIDAS.find((p) => p.libre && codigoDe(p.libre) === codigoDe(l)), p = ya ?? puestoLibre();
+      if (!ya && !libreAbierto()) return 'Los mapas libres se abren al completar las cuatro fincas.';
       if (!p) return 'Ya tienes doce mapas guardados. Borra uno para crear este.';
       if (sinGuardado) return 'Tu navegador no deja guardar, así que no se puede crear.';
       try { guardarAhora(); if (!ya) { localStorage.setItem(p.clave, recien(l)); mira.uso('libre'); } recordar(p.id); if (compartido && enEscuela()) marcarEscuela(null); } catch (e) { console.error(e); if (!ya) localStorage.removeItem(p.clave); return 'No hay espacio para guardar otro mapa. Borra alguno que no uses.'; }
       void datos.enviar(); location.href = location.pathname;
       return null;
     },
-    borrarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || id === partida.id) return; localStorage.removeItem(p.clave); p.libre = null; },
+    borrarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || id === partida.id) return; try { const g = localStorage.getItem(p.clave); if (g) anotarNombre((JSON.parse(g) as { nombre?: string }).nombre ?? ''); } catch { /* Si no se puede leer, igual se borra. */ } localStorage.removeItem(p.clave); p.libre = null; },
     copiarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || (id === partida.id && !guardarAhora())) return null; try { return copiarPartida(p); } catch (e) { console.error(e); return null; } },
     cerrarLibre: () => { if (!guardarAhora() && guardando) return false; recordar(ultima()); location.href = location.pathname; return true; },
     viajar: (id) => { guardarAhora(); recordar(id); location.href = location.pathname; },
@@ -154,14 +164,14 @@ async function iniciar() {
     probar: (si) => { guardarAhora(); ponerPruebas(si); location.href = location.pathname; },
     armar: async () => {
       const m = new Mundo(mapaDe(partida), nivel);
-      if (nivel) m.estrenar(nivel);
+      if (nivel) m.estrenar(nivel, nombreParaFinca(nivel) ?? undefined);
       armarMuestra(m);
       guardando = false;
       await ponerseAlDia(m, 72_000);
       localStorage.setItem(CLAVE, guardar(m, original, reloj));
       location.reload();
     },
-    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
+    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, USADOS, ESCUELA, APUNTE]) localStorage.removeItem(k); location.href = location.pathname; },
     escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) location.href = location.pathname; },
     velocidad: (v) => controles.ritmo(v),
     irA: (x, y) => { camara.x = x; camara.y = y; camara.limitar(); },

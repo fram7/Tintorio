@@ -1,3 +1,5 @@
+> **Primero:** lee [LEEME.md](LEEME.md), que dice cómo se hace este video, y las reglas del proyecto en [../AGENTS.md](../AGENTS.md). Lo de abajo es la ayuda general de HyperFrames.
+
 # HyperFrames Composition Project
 
 This folder is a [HyperFrames](https://hyperframes.heygen.com) video: HTML, CSS and seekable

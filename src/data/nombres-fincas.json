@@ -1,0 +1,543 @@
+{
+  "juego": "Tintorio",
+  "titulo": "Nombres de fincas aprobados",
+  "fecha": "2026-12-31",
+  "criterio": "Todos sirven en cualquier región. La única finca con nombre fijo es la del abuelo en el Valle, en modo historia; en modo libre se puede escoger cualquiera, incluso en el Valle.",
+  "total": 58,
+  "fincaFijaDelAbuelo": {
+    "nombre": "La finca del abuelo",
+    "mapa": "valle",
+    "modo": "historia",
+    "estado": "confirmado",
+    "nota": "Es el nombre fijo del mapa Valle en modo historia y no entra en el sorteo. Hacienda El Paraíso (84) sigue en la lista de nombres escogibles."
+  },
+  "notas": [
+    "La Roya (37) se sumó por el «había una con roya»; Casablanca (71) ya estaba aprobada y su nota también menciona la roya.",
+    "No se incluyeron los números 1–60, 115–122, 124, 126 y 128–130: no fueron aprobados.",
+    "Quedaron fuera los guiños regionales (La Tatacoa, Ciudad Perdida, El Viche, La Lechona, La Marimba) porque la idea es que cualquier nombre sirva en cualquier región."
+  ],
+  "aprobados": [
+    {
+      "n": 37,
+      "nombre": "La Roya",
+      "titulo": "Finca La Roya",
+      "categoria": "café",
+      "deDonde": "Término cafetero: enfermedad de la hoja del café",
+      "nota": "la finca que se enferma",
+      "estado": "aprobado"
+    },
+    {
+      "n": 61,
+      "nombre": "Macondo",
+      "titulo": "Hacienda Macondo",
+      "categoria": "libros",
+      "deDonde": "Cien años de soledad, de Gabriel García Márquez",
+      "nota": "todos llegan, nadie sabe cómo",
+      "estado": "aprobado"
+    },
+    {
+      "n": 62,
+      "nombre": "La Hojarasca",
+      "titulo": "Finca La Hojarasca",
+      "categoria": "libros",
+      "deDonde": "La hojarasca, de Gabriel García Márquez",
+      "nota": "el abuelo no barre",
+      "estado": "aprobado"
+    },
+    {
+      "n": 63,
+      "nombre": "La Casa Grande",
+      "titulo": "Hacienda La Casa Grande",
+      "categoria": "libros",
+      "deDonde": "La casa grande, de Álvaro Cepeda Samudio; también es finca cafetera real del Eje Cafetero",
+      "nota": "la casa grande, el café pequeño",
+      "estado": "aprobado"
+    },
+    {
+      "n": 64,
+      "nombre": "La Vorágine",
+      "titulo": "Finca La Vorágine",
+      "categoria": "libros",
+      "deDonde": "La vorágine, de José Eustasio Rivera",
+      "nota": "la finca que se traga a los trabajadores",
+      "estado": "aprobado"
+    },
+    {
+      "n": 65,
+      "nombre": "El Coronel",
+      "titulo": "Finca El Coronel",
+      "categoria": "libros",
+      "deDonde": "El coronel no tiene quien le escriba, de Gabriel García Márquez",
+      "nota": "espera la pensión y el comprador",
+      "estado": "aprobado"
+    },
+    {
+      "n": 66,
+      "nombre": "La Mamá Grande",
+      "titulo": "Hacienda La Mamá Grande",
+      "categoria": "libros",
+      "deDonde": "Los funerales de la Mamá Grande, de Gabriel García Márquez",
+      "nota": "la finca que manda en el pueblo",
+      "estado": "aprobado"
+    },
+    {
+      "n": 67,
+      "nombre": "Crónica de una Cosecha Anunciada",
+      "titulo": "Finca Crónica de una Cosecha Anunciada",
+      "categoria": "libros",
+      "deDonde": "Juego con Crónica de una muerte anunciada, de Gabriel García Márquez",
+      "nota": "todos saben que la roya va a llegar",
+      "estado": "aprobado"
+    },
+    {
+      "n": 68,
+      "nombre": "El Amor en los Tiempos del Café",
+      "titulo": "Finca El Amor en los Tiempos del Café",
+      "categoria": "libros",
+      "deDonde": "Juego con El amor en los tiempos del cólera, de Gabriel García Márquez",
+      "nota": "el abuelo y la abuela se conocieron en la cosecha",
+      "estado": "aprobado"
+    },
+    {
+      "n": 69,
+      "nombre": "El Náufrago",
+      "titulo": "Finca El Náufrago",
+      "categoria": "libros",
+      "deDonde": "Relato de un náufrago, de Gabriel García Márquez",
+      "nota": "sobrevive sola en el mar de deudas",
+      "estado": "aprobado"
+    },
+    {
+      "n": 70,
+      "nombre": "El General en su Cafetal",
+      "titulo": "Hacienda El General en su Cafetal",
+      "categoria": "libros",
+      "deDonde": "Juego con El general en su laberinto, de Gabriel García Márquez",
+      "nota": "el abuelo da órdenes a un ejército de recolectores",
+      "estado": "aprobado"
+    },
+    {
+      "n": 71,
+      "nombre": "Casablanca",
+      "titulo": "Hacienda Casablanca",
+      "categoria": "telenovelas",
+      "deDonde": "Café con aroma de mujer",
+      "nota": "la hacienda de los Vallejo, pero con roya",
+      "estado": "aprobado"
+    },
+    {
+      "n": 72,
+      "nombre": "Los Gavilanes",
+      "titulo": "Hacienda Los Gavilanes",
+      "categoria": "telenovelas",
+      "deDonde": "Pasión de Gavilanes",
+      "nota": "tres hermanos y una hacienda",
+      "estado": "aprobado"
+    },
+    {
+      "n": 73,
+      "nombre": "La Gaviota",
+      "titulo": "Finca La Gaviota",
+      "categoria": "telenovelas",
+      "deDonde": "Café con aroma de mujer",
+      "nota": "una finca cafetera con nombre de pájaro de playa",
+      "estado": "aprobado"
+    },
+    {
+      "n": 74,
+      "nombre": "El Edén",
+      "titulo": "Hacienda El Edén",
+      "categoria": "telenovelas",
+      "deDonde": "La esclava blanca",
+      "nota": "perfecta, con serpiente incluida",
+      "estado": "aprobado"
+    },
+    {
+      "n": 75,
+      "nombre": "Los Cristales",
+      "titulo": "Hacienda Los Cristales",
+      "categoria": "telenovelas",
+      "deDonde": "Las Juanas",
+      "nota": "no le tires piedras",
+      "estado": "aprobado"
+    },
+    {
+      "n": 76,
+      "nombre": "Betty, la Fea",
+      "titulo": "Finca Betty, la Fea",
+      "categoria": "telenovelas",
+      "deDonde": "Yo soy Betty, la fea",
+      "nota": "la más querida y la menos fotogénica",
+      "estado": "aprobado"
+    },
+    {
+      "n": 77,
+      "nombre": "El Cartel de los Sapos",
+      "titulo": "Finca El Cartel de los Sapos",
+      "categoria": "telenovelas",
+      "deDonde": "El cartel de los sapos",
+      "nota": "una finca llena de sapos; y de sapos que cantan",
+      "estado": "aprobado"
+    },
+    {
+      "n": 78,
+      "nombre": "La Reina del Café",
+      "titulo": "Finca La Reina del Café",
+      "categoria": "telenovelas",
+      "deDonde": "Juego con La reina del flow",
+      "nota": "la finca que se cree reina",
+      "estado": "aprobado"
+    },
+    {
+      "n": 79,
+      "nombre": "Nuevo Rico, Nuevo Pobre",
+      "titulo": "Finca Nuevo Rico, Nuevo Pobre",
+      "categoria": "telenovelas",
+      "deDonde": "Nuevo rico, nuevo pobre",
+      "nota": "cambia de dueño cada cosecha",
+      "estado": "aprobado"
+    },
+    {
+      "n": 80,
+      "nombre": "La Tormenta",
+      "titulo": "Hacienda La Tormenta",
+      "categoria": "telenovelas",
+      "deDonde": "La Tormenta",
+      "nota": "nombre de pronóstico del IDEAM",
+      "estado": "aprobado"
+    },
+    {
+      "n": 81,
+      "nombre": "Hacienda Nápoles",
+      "titulo": "Hacienda Nápoles",
+      "categoria": "lugares reales",
+      "deDonde": "Finca real de Pablo Escobar en Puerto Triunfo, Antioquia",
+      "nota": "la más famosa del país; hoy con hipopótamos y todo. Si va, va con ironía",
+      "estado": "aprobado"
+    },
+    {
+      "n": 82,
+      "nombre": "Hacienda La Manuela",
+      "titulo": "Hacienda La Manuela",
+      "categoria": "lugares reales",
+      "deDonde": "Finca real de Pablo Escobar en Guatapé, Antioquia",
+      "nota": "la otra famosa; sin dobles fondos",
+      "estado": "aprobado"
+    },
+    {
+      "n": 83,
+      "nombre": "Hacienda La María",
+      "titulo": "Hacienda La María",
+      "categoria": "lugares reales",
+      "deDonde": "Cali, Valle del Cauca",
+      "nota": "la finca que llora en el mismo capítulo que el abuelo",
+      "estado": "aprobado"
+    },
+    {
+      "n": 84,
+      "nombre": "Hacienda El Paraíso",
+      "titulo": "Hacienda El Paraíso",
+      "categoria": "lugares reales",
+      "deDonde": "El Cerrito, Valle del Cauca; la hacienda de María, de Jorge Isaacs",
+      "nota": "el paraíso con hipoteca",
+      "estado": "aprobado"
+    },
+    {
+      "n": 85,
+      "nombre": "Hacienda Cañasgordas",
+      "titulo": "Hacienda Cañasgordas",
+      "categoria": "lugares reales",
+      "deDonde": "Cali, Valle del Cauca",
+      "nota": "la que se cayó y nadie levantó",
+      "estado": "aprobado"
+    },
+    {
+      "n": 86,
+      "nombre": "Hacienda El Limonar",
+      "titulo": "Hacienda El Limonar",
+      "categoria": "lugares reales",
+      "deDonde": "Cali, Valle del Cauca",
+      "nota": "todo sabe a limón, menos el café",
+      "estado": "aprobado"
+    },
+    {
+      "n": 87,
+      "nombre": "Hacienda La Concepción",
+      "titulo": "Hacienda La Concepción",
+      "categoria": "lugares reales",
+      "deDonde": "Amaime, Valle del Cauca; finca real donde se grabó La esclava blanca",
+      "nota": "la que no concibe café",
+      "estado": "aprobado"
+    },
+    {
+      "n": 88,
+      "nombre": "Hacienda El Pórtico",
+      "titulo": "Hacienda El Pórtico",
+      "categoria": "lugares reales",
+      "deDonde": "Antiguo restaurante El Pórtico, en la vía Bogotá–Chía; locación de Pasión de Gavilanes",
+      "nota": "el pórtico es la entrada, no la finca",
+      "estado": "aprobado"
+    },
+    {
+      "n": 89,
+      "nombre": "Hacienda Venecia",
+      "titulo": "Hacienda Venecia",
+      "categoria": "lugares reales",
+      "deDonde": "Manizales, Caldas; locación de la Hacienda Casablanca en Café con aroma de mujer",
+      "nota": "sin góndolas, pero el café flota",
+      "estado": "aprobado"
+    },
+    {
+      "n": 90,
+      "nombre": "Hacienda Guayabal",
+      "titulo": "Hacienda Guayabal",
+      "categoria": "lugares reales",
+      "deDonde": "Chinchiná, Caldas",
+      "nota": "guayabo seguro",
+      "estado": "aprobado"
+    },
+    {
+      "n": 91,
+      "nombre": "Hacienda Combia",
+      "titulo": "Hacienda Combia",
+      "categoria": "lugares reales",
+      "deDonde": "Quindío",
+      "nota": "suena a combo y a combate",
+      "estado": "aprobado"
+    },
+    {
+      "n": 92,
+      "nombre": "Hacienda Bambusa",
+      "titulo": "Hacienda Bambusa",
+      "categoria": "lugares reales",
+      "deDonde": "Quindío",
+      "nota": "se dobla, pero no se rompe",
+      "estado": "aprobado"
+    },
+    {
+      "n": 93,
+      "nombre": "Hacienda Flandes",
+      "titulo": "Hacienda Flandes",
+      "categoria": "lugares reales",
+      "deDonde": "Girardot, Cundinamarca",
+      "nota": "suena a país y queda en Girardot",
+      "estado": "aprobado"
+    },
+    {
+      "n": 94,
+      "nombre": "Hacienda San José",
+      "titulo": "Hacienda San José",
+      "categoria": "lugares reales",
+      "deDonde": "Tuluá, Valle del Cauca",
+      "nota": "el santo de los carpinteros, no de los cafeteros",
+      "estado": "aprobado"
+    },
+    {
+      "n": 95,
+      "nombre": "Finca La Leona",
+      "titulo": "Finca La Leona",
+      "categoria": "lugares reales",
+      "deDonde": "Finca cafetera del Eje Cafetero",
+      "nota": "muerde, pero paga",
+      "estado": "aprobado"
+    },
+    {
+      "n": 96,
+      "nombre": "Finca La Divisa de Don Juan",
+      "titulo": "Finca La Divisa de Don Juan",
+      "categoria": "lugares reales",
+      "deDonde": "Finca cafetera del Eje Cafetero",
+      "nota": "la finca con nombre de tesis",
+      "estado": "aprobado"
+    },
+    {
+      "n": 97,
+      "nombre": "Finca Las Acacias",
+      "titulo": "Finca Las Acacias",
+      "categoria": "lugares reales",
+      "deDonde": "Finca cafetera del Eje Cafetero",
+      "nota": "no dan café, pero dan sombra",
+      "estado": "aprobado"
+    },
+    {
+      "n": 98,
+      "nombre": "Hacienda La Esperanza",
+      "titulo": "Hacienda La Esperanza",
+      "categoria": "lugares reales",
+      "deDonde": "Nombre repetido en fincas de todo Colombia",
+      "nota": "la del 14, ahora con título completo; de las más repetidas y todas se llaman igual",
+      "estado": "aprobado"
+    },
+    {
+      "n": 99,
+      "nombre": "Hacienda Buenos Aires",
+      "titulo": "Hacienda Buenos Aires",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "suena a tango y huele a café",
+      "estado": "aprobado"
+    },
+    {
+      "n": 100,
+      "nombre": "Hacienda La Primavera",
+      "titulo": "Hacienda La Primavera",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "florece cuando quiere",
+      "estado": "aprobado"
+    },
+    {
+      "n": 101,
+      "nombre": "Hacienda El Retiro",
+      "titulo": "Hacienda El Retiro",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "el retiro que no llega",
+      "estado": "aprobado"
+    },
+    {
+      "n": 102,
+      "nombre": "Hacienda La Trinidad",
+      "titulo": "Hacienda La Trinidad",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "tres socios, un solo pleito",
+      "estado": "aprobado"
+    },
+    {
+      "n": 103,
+      "nombre": "Hacienda Santa Bárbara",
+      "titulo": "Hacienda Santa Bárbara",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que protege de los rayos y de la roya",
+      "estado": "aprobado"
+    },
+    {
+      "n": 104,
+      "nombre": "Hacienda El Carmen",
+      "titulo": "Hacienda El Carmen",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que se fue y volvió",
+      "estado": "aprobado"
+    },
+    {
+      "n": 105,
+      "nombre": "Hacienda La Aurora",
+      "titulo": "Hacienda La Aurora",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que amanece primero",
+      "estado": "aprobado"
+    },
+    {
+      "n": 106,
+      "nombre": "Hacienda Los Almendros",
+      "titulo": "Hacienda Los Almendros",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que da sombra y no da café",
+      "estado": "aprobado"
+    },
+    {
+      "n": 107,
+      "nombre": "Hacienda El Rosario",
+      "titulo": "Hacienda El Rosario",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que reza por la cosecha",
+      "estado": "aprobado"
+    },
+    {
+      "n": 108,
+      "nombre": "Hacienda La Floresta",
+      "titulo": "Hacienda La Floresta",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que se llenó de monte",
+      "estado": "aprobado"
+    },
+    {
+      "n": 109,
+      "nombre": "Hacienda El Descanso",
+      "titulo": "Hacienda El Descanso",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "el descanso del abuelo, que trabaja más que nunca",
+      "estado": "aprobado"
+    },
+    {
+      "n": 110,
+      "nombre": "Hacienda El Refugio",
+      "titulo": "Hacienda El Refugio",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "el refugio de los que no pagan",
+      "estado": "aprobado"
+    },
+    {
+      "n": 111,
+      "nombre": "Hacienda Villa María",
+      "titulo": "Hacienda Villa María",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la villa que se cree ciudad",
+      "estado": "aprobado"
+    },
+    {
+      "n": 112,
+      "nombre": "Hacienda La Cabaña",
+      "titulo": "Hacienda La Cabaña",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la cabaña que resultó finca",
+      "estado": "aprobado"
+    },
+    {
+      "n": 113,
+      "nombre": "Hacienda El Mirador",
+      "titulo": "Hacienda El Mirador",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que mira y no produce",
+      "estado": "aprobado"
+    },
+    {
+      "n": 114,
+      "nombre": "Hacienda La Loma",
+      "titulo": "Hacienda La Loma",
+      "categoria": "clásicas",
+      "deDonde": "Nombre clásico repetido en fincas colombianas",
+      "nota": "la que se sube y no se baja",
+      "estado": "aprobado"
+    },
+    {
+      "n": 123,
+      "nombre": "Finca La Chuspa",
+      "titulo": "Finca La Chuspa",
+      "categoria": "otras",
+      "deDonde": "Inventada; la chuspa es la bolsa de la cosecha",
+      "nota": "la que se carga al hombro",
+      "estado": "aprobado"
+    },
+    {
+      "n": 125,
+      "nombre": "Finca El Guarapo",
+      "titulo": "Finca El Guarapo",
+      "categoria": "otras",
+      "deDonde": "Inventada; bebida de caña",
+      "nota": "el que se endulza",
+      "estado": "aprobado"
+    },
+    {
+      "n": 127,
+      "nombre": "Finca El Marrano",
+      "titulo": "Finca El Marrano",
+      "categoria": "otras",
+      "deDonde": "Inventada; el marrano es el cerdo y también el desorden",
+      "nota": "el que ensucia todo",
+      "estado": "aprobado"
+    }
+  ]
+}

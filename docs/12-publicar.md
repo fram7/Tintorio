@@ -1,5 +1,18 @@
 # Publicar el juego
 
+## Paso a paso
+**Cada versión necesita el permiso de Francisco.** Un sí anterior no sirve para la siguiente.
+
+1. Sube `version` en `package.json` y en `package-lock.json` (`npm version 0.9.0 --no-git-tag-version`).
+2. Escribe lo nuevo en `src/data/novedades.ts`, de primero ([cómo](13-guia-textos-y-dibujos.md)).
+3. `npm run fincas`, y mira en el juego lo que cambió.
+4. `bash herramientas/publicar.sh 0.9.0 --ensayo`: tipos, pruebas, versión armada, datos privados y ZIP. No sube nada.
+5. **Con el sí de Francisco:** `bash herramientas/publicar.sh 0.9.0`. Usa la sesión de Cloudflare de este computador. Al final debe decir «0 distintos», «errores []» y la versión nueva. Si aparece la anterior, espera unos segundos y corre `npm run publica`.
+6. Si también pidió subir a GitHub: `git add -A`, `git commit`, `git tag -a v0.9.0 -m v0.9.0` y `git push --follow-tags origin main`. Corre antes `npm run privados`.
+7. Pon al día «Dónde vamos» en `TAREAS.md`.
+
+**Si algo sale mal:** vuelve a la etiqueta anterior en otra carpeta (`git worktree add ../tintorio-antes v0.8.0`), arma ahí con `npm install` y `npm run publico`, y publica esa carpeta. También pide permiso.
+
 `npm run publico` arma en `publico/` la versión para la gente: sin modo de pruebas, sin velocidad 10× y sin direcciones que abran fincas cerradas. Funciona en cualquier carpeta y dentro de otra página.
 
 ## Dónde

@@ -1,68 +1,38 @@
 # Tareas de Tintorio
 
-Lo que falta, en orden de prioridad. Se marca al quedar hecho **y probado**. Lo que ya salió en cada versión está en `src/data/novedades.ts`.
+## Dónde vamos
+**Al terminar cada sesión, actualiza esta parte.** Es lo que lee la siguiente IA para no empezar de cero.
 
-**Estado:** `[ ]` pendiente · `[~]` a medias · `[x]` hecho y probado · `[?]` espera una decisión
+*31 de diciembre de 2026*
 
-## Versión 0.6.0: más fácil de jugar
+| | |
+|---|---|
+| Publicado en tintorio.pages.dev | **0.8.0** |
+| En GitHub | **0.8.1**, con el audio, el video y la documentación |
 
-La regla de esta versión: alguien que nunca ha jugado algo parecido debe saber qué tocar sin que nadie le explique.
+**Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle queda fija como «La finca del abuelo». Está probada.
 
-### 1. El menú de construir
-- [x] Pestañas por camino del café: Campo, Lavado, Honey, Natural y Vender, con las máquinas en el orden en que se usan. Una máquina que sirve en dos caminos sale en los dos
-- [x] Una pestaña de utilidad con lo que mueve el café: bandas, brazos, subterránea, puente, garrucha, divisor, filtros y bodega
-- [x] Las pestañas que la finca todavía no usa no se muestran
-- [~] Con el celular acostado, el árbol y Ajustes todavía se deslizan
-- [x] `Q` y `E` cambian de pestaña, con la tecla dibujada a cada lado (en computador)
+**Esperando a Francisco**
+- [?] Oír el video (`video/tintorio-teaser-0.8.mp4`): la música repite un tramo.
+- [?] «Nu», que mencionó para las novedades: ¿es Nequi o el banco Nu? Si es Nequi y quiere sorpresa, quitar «Nequi te avisa» de la 0.8.0. Si es Nu, sería una marca nueva.
+- [?] ¿Quiere una hoja con la imagen de cada marca, para mostrarla a las empresas?
+- [?] Publicar la 0.8.1 en la página: ya está en GitHub, con la música y los sonidos nuevos. Falta el permiso de Francisco, y la etiqueta `v0.8.1` se pone al publicar. El video muestra los mapas propios como premio: conviene publicarla antes de compartirlo. Lo de la licencia del audio está en `PRIVADO.md`.
+- [?] ¿Un tip del abuelo en el Valle: «Guarda para El Samán»?
 
-### 2. Menús largos
-- [x] Escoger producto (filtros, ganchos, bodega, empacadoras) por categorías, sin deslizar
-- [x] Árbol de mejoras sin deslizar en computador ni en celular parado
+## Qué sigue
+Lo que falta, en orden. `[ ]` pendiente · `[~]` a medias · `[?]` espera una decisión.
 
-### 3. Mejoras, mapa, guía y ajustes por separado
-- [x] Cada uno con su botón: ya no comparten ventana
-- [x] Ajustes ordenados por grupos: juego, sonido, partida y pruebas
-
-### 4. Controles
-- [x] Panel de controles con X, y que `Esc` lo cierre
-- [x] En computador se muestran teclas y ratón; en celular, los gestos. Nunca los dos
-- [x] Primero los seis que se usan siempre; el resto, por grupos
-- [x] Decir claro que el clic derecho quita una pieza
-- [x] Revisar que ningún control se contradiga entre computador y celular
-
-### 5. Detalles que dan vida
-- [x] La pesa del Recibo muestra los kilos que hay de verdad
-- [x] Quien no tiene puesto en el Recibo se queda en su casa, y se ve
-- [x] Movimiento en trilladora, zaranda, ensacadora, tostador, empacadoras y las demás que estén quietas
-- [x] Girar el Despacho, para que el burro salga hacia otro lado
-- [x] El gato dice «miau» y no sale de la casa; el perro dice «guau» y anda suelto por toda la casa
-- [x] Los cuartos de la casa se abren al ampliarla: corredor y taller, sala y alcoba, patio
-
-### 6. Sonido
-- [x] Efectos: poner, quitar, vender, desbloquear, gato y perro, con volumen y silencio en Ajustes
-- [x] Música: cinco canciones en ritmos colombianos hechas por el juego, sin archivos ni licencias
-- [x] Los recuadros de la izquierda, del mismo ancho
-- [x] Apartado en la guía sobre quién lo hizo y la inspiración
-- [x] Sonido al tocar gallinas, vacas y peces
-- [x] El gato vive afuera, en el patio y en la finca: ya no entra a la casa
-- [x] El cofermentador: una sola fruta, visible en la olla, y avisa si falta
-- [?] Cambiarla o sumarle pistas de una librería libre, si la de ahora no gusta
-
-### 7. Cierre de la versión
-- [x] Guía, escuelita, documentos y novedades al día
-- [x] Probado en pantallas de computador, celular grande y celular pequeño; las cuatro fincas abren
-- [x] Escoger en el menú con qué nivel se pone cada pieza (clic derecho o dejar el dedo encima)
-- [x] La Tienda vende abono premium, y su letrero muestra lo que compra
-- [x] Cada nivel de la Tienda abre productos: D1, Olímpica y Carulla
-- [x] Revisión independiente, con sus siete arreglos
-- [ ] Probado en un celular de verdad, con el sonido puesto
-- [x] Publicar la 0.6.0
-
-## Después de la 0.6.0
+- [ ] Que alguien que nunca ha jugado haga la escuelita y el Valle sin ayuda, y mirar dónde se enreda
+- [ ] Probar en un celular de verdad, con el sonido puesto
+- [ ] Mirar en PostHog cómo le va a la gente en el Huila y la Sierra
+- [ ] Guiar el comienzo de la Sierra, como se hizo en Cauca y Huila
+- [ ] Balance abierto: plata que sobra en el Huila, precio del gancho filtro y *honey* tostado ([08](docs/08-balanceo.md))
+- [~] Con el celular acostado, Mejoras, Ajustes y algunas fichas todavía se deslizan
 - [ ] Girar otros edificios además del Despacho, si se siente necesario
-- [ ] Medir en PostHog si la gente nueva avanza más que con la 0.5.9
-- [ ] Bajar el precio del gancho filtro y revisar la plata que sobra al final del Huila
-- [ ] Que alguien que nunca ha jugado haga la escuelita sin ayuda
+- [?] Correo de contacto para los términos, y licencia del código
 
 ## Ideas, sin fecha
-Están en [Ideas para después](docs/11-ideas-para-despues.md): almácigo, tipos de tueste, café molido, cafetería y etiqueta propia.
+Están en [Ideas para después](docs/11-ideas-para-despues.md). No empezarlas sin que las pida.
+
+## Hecho
+Lo de cada versión está en `src/data/novedades.ts` y en el historial de git, con una etiqueta por versión publicada.

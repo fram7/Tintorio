@@ -257,11 +257,11 @@ export class Mundo {
 
   campoEn(x: number, y: number): Campo | null { return this.mapa.dentro(x, y) ? this.campos[this.mapa.zona[this.mapa.indice(x, y)]! - 1] ?? null : null; }
 
-  /** Deja lista una finca nueva de la historia, con su plata y lo que ya se sabe. */
-  estrenar(n: Nivel) { this.monedas = n.monedas; this.nombre = n.finca; for (const id of aprendido(n)) this.mejoras.add(id); }
-  /** Deja listo un mapa libre, con lo que se escogió al crearlo. */
-  estrenarLibre(l: MapaLibre) {
-    this.nombre = `Finca ${this.mapa.campos[0]!.nombre}`; this.monedas = SABERES[l.saber].monedas; this.sinFondo = l.infinito;
+  /** Deja lista una finca nueva de la historia, con su plata y lo que ya se sabe. Sin nombre, usa el de su nivel. */
+  estrenar(n: Nivel, nombre?: string | null) { this.monedas = n.monedas; this.nombre = nombre || n.finca; for (const id of aprendido(n)) this.mejoras.add(id); }
+  /** Deja listo un mapa libre, con lo que se escogió al crearlo. Sin nombre, usa el del primer cafetal. */
+  estrenarLibre(l: MapaLibre, nombre?: string | null) {
+    this.nombre = nombre || `Finca ${this.mapa.campos[0]!.nombre}`; this.monedas = SABERES[l.saber].monedas; this.sinFondo = l.infinito;
     for (const id of l.saber === 2 ? MEJORAS.map((x) => x.id) : l.saber ? aprendido(NIVELES[2]!) : []) this.mejoras.add(id);
   }
   permite(id: IdMejora) { return this.permitidas.has(id); }

@@ -31,7 +31,7 @@ Cuatro fincas, en orden (`src/data/niveles.ts`). Cada una empieza sin nada const
 | Monedas al llegar | 85 | 250 | 800 | 2.000 |
 | Comprarla cuesta | Te la da el abuelo | 200 | 2.000 | 10.000 |
 | Se aprende | Bodega, cruces, puente, divisor, abono, secado | Caturra, gancho, garrucha, exportación, *honey* | Selección, camas, natural, biorreactor, SL28 | Tienda, cofermentado, Geisha, tostado, marca propia |
-| Metas | Despulpar, fermentar, lavar, 3 costales de húmedo, El Samán, un puente, 4 trabajadores, 8 kg de abono, 3 de seco | 2 costales de seco, 8 de verde, mejorar una máquina, tres cafetales, comprar una mejora de la casa, 8 de Caturra, cafetal al otro lado de un cañón con garrucha, 3 de *honey* | Cuatro cafetales, 10 trabajadores, 20 costales de verde, 3 de supremo, 8 de anaeróbico, 8 de SL28 | Cuatro cafetales, sembrar Geisha, 15 costales de verde o tostado, 4 pacas de tostado, 3 costales de cofermentado, 1 paca de Geisha tostado, 4 pacas de 250 g con marca propia, 4 costales de Geisha anaeróbico |
+| Metas | Despulpar, fermentar, lavar, 3 costales de húmedo, El Samán, un puente, 4 trabajadores, 8 kg de abono, 3 de seco | 2 costales de seco, 4 de verde, mejorar una máquina, tres cafetales, comprar una mejora de la casa, 8 de Caturra, cafetal al otro lado de un cañón con garrucha, 3 de *honey* | Cuatro cafetales, 10 trabajadores, 20 costales de verde, 3 de supremo, 8 de anaeróbico, 8 de SL28 | Cuatro cafetales, sembrar Geisha, 15 costales de verde o tostado, 4 pacas de tostado, 3 costales de cofermentado, 1 paca de Geisha tostado, 4 pacas de 250 g con marca propia, 4 costales de Geisha anaeróbico |
 | Duración medida, a 1× | 65 min | 95 min | 106 min | 111 min |
 
 - **En el Valle la plata inicial solo alcanza para el cafetal pequeño**, que es gratis. El Samán cuesta 150: 110 del terreno y 40 de semilla. Las 85 monedas quedan libres: toda la primera línea, hasta el café lavado, se arma con piezas gratis.
@@ -176,14 +176,14 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
 
 ## Sonido
-Todo lo hace el juego en el momento (`src/sonido.ts`), sin grabaciones: los toques, construir, quitar, girar, vender, mejorar, las mascotas y la música. Son cinco canciones propias que rotan (`src/musica.ts`): porro, cumbia, paseo vallenato, currulao y pasillo; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
+Los 39 efectos (`src/sonidos/`) y las cinco canciones (`src/canciones/`) se hicieron con ElevenLabs y Francisco los escogió oyéndolos. Las canciones rotan, con tres segundos de silencio entre una y otra (`src/musica.ts`): pasillo, cumbia, bambuco, porro y paseo vallenato. Cada una se baja cuando le toca; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
-- **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): en «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Se guardan solos y caben doce (`pachorio-libre-1` a `12`), con Guardar, Abrir, Cerrar, Copia, Compartir y Borrar. Cerrado, un mapa libre no avanza; «Cerrar» vuelve a la última finca de la historia.
+- **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): **se abren al completar las cuatro fincas** (`libreAbierto`); antes, «Mapa» muestra cuántas van, y un enlace compartido avisa y espera. Los que ya estaban creados se siguen abriendo. En «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Se guardan solos y caben doce (`pachorio-libre-1` a `12`), con Guardar, Abrir, Cerrar, Copia, Compartir y Borrar. Cerrado, un mapa libre no avanza; «Cerrar» vuelve a la última finca de la historia.
   - El código lo dice todo: `H22N-CAFETO` es Huila, mediano, a medio camino, plata normal y semilla CAFETO. Con el mismo código sale el mismo mapa, casilla por casilla. **El generador no se cambia**: si cambia, los mapas compartidos y los guardados dejan de coincidir. `tests/libre.test.ts` guarda una huella de cada región para avisar.
   - Cada mapa trae siempre los sitios históricos de su región (`SITIOS`), y al tocarlos cuentan qué son.
   - Se comparte con el enlace `?mapa=CÓDIGO`. Quien lo abre escoge si lo juega; sus fincas no cambian. La semilla no se manda a las estadísticas.
-- La historia usa tres mapas propios (abajo). El **juego libre** conserva las fincas de antes: Huila (160 × 160, 12 campos de 24 a 98 matas, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`, solo aparece si ya se jugó). Se viaja desde Mejoras → Viajar.
+- La historia usa cuatro mapas propios. Dos fincas de versiones viejas se conservan para quien ya las jugó: Huila (160 × 160, `pachorio-partida-huila`) y el Valle con lotes (128 × 128, `pachorio-partida`). Se viaja desde «Mapa».
 - En un campo cada casilla es una mata: brote, joven, flor, verde, pintona y madura. La semilla se paga por mata; el primer campo pequeño de Castillo es gratis, para que nadie quede sin salida.
 - En el Valle del juego libre no hay campos: se ponen lotes de 3 × 3. Los 3 primeros son gratis; después, Castillo cuesta 9, Caturra 36, SL28 90 y Geisha 180.
 - Al lado de cada campo hay casa, platanera, almácigo, estanque de tilapia, huerta, potrero, gallinero o colmenas. Por ahora solo ambientan: no producen.
@@ -263,7 +263,7 @@ La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. **
 ## Monedas y desbloqueos
 En el juego libre se empieza con 60 monedas (la herencia); en la historia, con lo que dice cada finca. Siempre está lo mínimo: semilla, recibo, casa, banda, brazo, ensacadora y despacho. Las demás piezas se ven en gris en el menú. **El menú solo muestra lo que cuesta construir**; lo que cuesta desbloquear se ve en el árbol de Mejoras, que se abre al tocar una pieza gris. Al vender costales se ganan monedas.
 
-**Poner cuesta, quitar devuelve todo.** Cada pieza guarda lo que costó (`pagado`) y lo que se le metió en mejoras (`invertido`); al quitarla vuelve el 100 %, igual que la semilla al arrancar un campo. No se devuelven los desbloqueos ni la fumigada. Las primeras son gratis (`GRATIS`), para que siempre se pueda armar una línea que venda: 25 bandas, 5 brazos, recibo, casa, ensacadora, despacho, una despulpadora, un tanque y una lavadora. **Después del Valle** solo son gratis el recibo, la casa, 3 brazos, la ensacadora y el despacho (`GRATIS_LUEGO`). Del segundo despacho en adelante cuestan 400. Los costos están en `COSTO`.
+**Poner cuesta, quitar devuelve todo.** Cada pieza guarda lo que costó (`pagado`) y lo que se le metió en mejoras (`invertido`); al quitarla vuelve el 100 %, igual que la semilla al arrancar un campo. No se devuelven los desbloqueos ni la fumigada. Las primeras son gratis (`GRATIS`), para que siempre se pueda armar una línea que venda: 25 bandas, 6 brazos, recibo, casa, ensacadora, despacho, una despulpadora, un tanque y una lavadora. **Después del Valle** solo son gratis el recibo, la casa, 3 brazos, la ensacadora y el despacho (`GRATIS_LUEGO`). Del segundo despacho en adelante cuestan 400. Los costos están en `COSTO`.
 | Pieza | Monedas | Pieza | Monedas |
 |---|---:|---|---:|
 | Banda | 1 | Despulpadora, tanque, lavadora | 20 |
@@ -305,7 +305,7 @@ Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una
 | Puente | 90 | Cruces | Puente |
 | Divisor y filtro | 150 | – | Divisor y filtro |
 | Caturra | 300 | – | Semilla de Caturra |
-| Gancho filtro | 220 | Divisor y filtro | Gancho, corto y largo |
+| Gancho filtro | 250 | Divisor y filtro | Gancho, corto y largo |
 | Abono | 130 | – | Compostera |
 | Secado | 180 | – | Marquesina |
 | SL28 | 1.200 | Caturra | Semilla de SL28 |
@@ -317,6 +317,7 @@ Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una
 | Biorreactor | 2.000 | Camas africanas | Natural anaeróbico |
 | Garrucha | 300 | Puente | Garrucha |
 | Selección | 1.000 | Café de exportación | Zaranda y mesa de escogida |
+| Tienda | 500 | Abono | Tienda |
 | Cofermentado | 1.800 | Biorreactor | Cofermentador y secadora |
 | Tostado | 2.000 | Selección | Tostador y empacadora de kilo |
 | Marca propia | 3.000 | Tostado | Empacadora de 250 g |
@@ -333,18 +334,18 @@ Compra sola, 20 kg por pedido. Es una sola tienda con tres niveles, y cada nivel
 El premium también sale gratis en la compostera, con pulpa y cisco. El letrero de la Tienda muestra lo que está comprando. Al abrir una partida anterior, la tienda que pedía algo de una cadena mejor queda en ese nivel sin costo.
 
 ## La casa y la finca
-El nombre de la finca se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
+Al estrenar una finca nueva, el juego le pone al azar un título de los 58 aprobados en `src/data/nombres-fincas.json` («Finca…» o «Hacienda…»), sin repetir entre las fincas guardadas ni los nombres ya usados en ese navegador. La del abuelo en el Valle, en modo historia, siempre se llama «La finca del abuelo»; en modo libre también recibe uno al azar. El nombre se cambia con el lápiz que tiene al lado, arriba a la izquierda (en computador) o al abrir la casa; si se escribe un nombre de la lista, queda apartado para el sorteo. Tocando la casa principal en el mapa se ven sus cifras (Afuera) y se compran mejoras para toda la finca (adentro, desde el Cauca). En el Valle todavía no hay mejoras, así que no se muestran los cuartos. Están en `src/data/finca.ts`, son permanentes y no se devuelven.
 
-| Mejora | Niveles, con sus nombres | Efecto | Monedas |
+| Mejora (`FINCA`) | Niveles, con sus nombres | Efecto | Monedas |
 |---|---|---|---|
-| Almuerzo | Sancocho con presa, asado huilense, lechona los viernes | Cogen +15, +30, +50 % | 300, 1.200, 4.000 |
-| Descanso | Radio con carrilera, hamacas en el corredor, la siesta sagrada | Caminan +30, +70, +120 % | 200, 800, 2.500 |
-| Canastos | Coco más grande, correa acolchada, faja del abuelo | Cargan 16, 20, 24 kg | 250, 1.000, 3.000 |
-| Cuartel | Camarotes, que vengan los primos | +1, +2 personas por casa | 800, 3.000 |
-| Cultivo | Sembrar en menguante, visita del agrónomo, hablarles a las matas | El café da +10, +20, +30 % | 500, 2.000, 6.000 |
-| Roya | Sombrío de guamo, sábila en la puerta, promesa a San Isidro | Avanza −25, −50, −75 % | 250, 900, 2.500 |
-| Máquinas | Alambre y cinta, un primo que sabe, repuestos originales | Van +10, +20, +30 % | 600, 2.200, 6.000 |
-| Buen nombre | Tinto para el que llegue, cancha de tejo, reinado del café | Todos pagan +5, +10, +15 % | 600, 1.800, 5.000 |
+| Almuerzo | Sancocho con presa, asado huilense, lechona los viernes | Cogen +15, +30, +50 % y sale +4, +8, +12 % más café | 300, 1.200, 3.500 |
+| Descanso | Radio con carrilera, hamacas en el corredor, la siesta sagrada | Caminan +30, +70, +120 % | 100, 350, 1.000 |
+| Canastos | Coco más grande, correa acolchada, faja del abuelo | Cargan 16, 20, 24 kg y sale +2, +5, +8 % más café | 200, 700, 2.000 |
+| Cuartel (`camarotes`) | Camarotes, que vengan los primos | +1, +2 personas por casa | 200, 600 |
+| Cultivo (`luna`) | Sembrar en menguante, visita del agrónomo, hablarles a las matas | El café da +10, +20, +30 % | 500, 2.000, 6.000 |
+| Roya (`sombra`) | Sombrío de guamo, sábila en la puerta, promesa a San Isidro | Avanza −25, −50, −75 % | 250, 900, 2.500 |
+| Máquinas (`mecanico`) | Alambre y cinta, un primo que sabe, repuestos originales | Van +10, +20, +30 % | 200, 700, 2.000 |
+| Buen nombre (`fama`) | Tinto para el que llegue, cancha de tejo, reinado del café, concurso de taza, subasta en el exterior | Todos pagan +5, +10, +15, +22, +30 % | 600, 1.800, 5.000, 12.000, 30.000 |
 
 ## Leer la finca de un vistazo
 - **Tocar una pieza** abre su ficha; el giro está explicado en «Borradores, mover y copiar en grupo». Filtro, gancho, bodega y las máquinas de empacar abren además su selector de producto. En gancho y filtro salen primero, con su nombre, los productos que pasan por ahí; el resto está en «Ver los demás productos».
@@ -408,6 +409,7 @@ Los nombres internos de los compradores no cambiaron, para no dañar las partida
 - **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata.
 - **Rappi:** cada 6 minutos de juego llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
 - **Ajustes:** el aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
+- **La nevera:** un solo tarro de Axion, que se destapa: guarda fríjoles con arroz.
 - **En la casa:** la cámara se acerca a lo que se toca: nevera, congelador, alacena, mesa de la cocina, olla, mecedora, televisor y mesa del patio. Cada producto es un dibujo de `PROD` en `src/render/marcas/arte.js`.
 
 **Precio base de la Federación, en Castillo.** Caturra paga 1,3 veces, SL28 2,4 y Geisha 4:
@@ -451,7 +453,7 @@ No volver a proponerlo sin que cambie la razón.
 | Subir el sueldo | Se cambió por mejoras con más gracia |
 
 ## Todavía no existe
-Otros personajes, nombre de la mascota, marca y etiqueta, bolsas, precio variable, contratos, reputación, laboratorio, lluvia, broca, puntaje de taza, otras regiones y sonido. La platanera, las gallinas, las colmenas y la tilapia solo ambientan.
+Otros personajes, ponerle nombre a la mascota, la etiqueta diseñada por quien juega, precio variable, contratos, reputación, laboratorio, lluvia, broca, puntaje de taza y otras regiones. La platanera, las gallinas, las colmenas y la tilapia solo ambientan.
 
 ## Máquinas que evolucionan
 Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (un archivo por máquina, con lo que gira, lo que va y viene —`mueve`, con movimientos comunes en `moviles.js`— y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.

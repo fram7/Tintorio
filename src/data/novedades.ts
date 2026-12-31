@@ -2,6 +2,13 @@
 export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.8.1', fecha: '31 de diciembre de 2026', titulo: 'El premio del final', cambios: [
+    ['Mapas libres', 'Ahora se abren al completar las cuatro fincas. En «Mapa» ves cuántas llevas. Los que ya tenías siguen ahí.'],
+    ['Nombres con gracia', 'Cada finca nueva recibe al azar un nombre de una lista de 58 fincas colombianas, y no se repite entre las tuyas. La del abuelo en el Valle se queda con el suyo.'],
+    ['Novedades con dibujos', 'Cada versión muestra lo que trajo.'],
+    ['Música y sonidos nuevos', 'Pasillo, cumbia, bambuco, porro y paseo vallenato, y otro sonido para todo: el gallo, la mula, las monedas y cada cosa de la casa.'],
+    ['Una sorpresa más en la cocina', 'Hay algo guardado donde menos se espera. Toca hasta encontrarlo.'],
+  ] },
   { version: '0.8.0', fecha: '31 de diciembre de 2026', titulo: 'La finca, con marcas de acá', dibujos: [
     ['local-federacion', 'La Federación'], ['local-intermediario', 'Starbucks'], ['pieza-tienda', 'D1'], ['carro-1', 'Servientrega'], ['carro-2', 'Avianca Cargo'], ['moto', 'Rappi'], ['mecedora', 'La mecedora'], ['producto-leche', 'Leche Colanta'], ['producto-diana', 'Arroz Diana'], ['producto-zenu', 'Salchichas Zenú'],
   ], cambios: [

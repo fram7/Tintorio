@@ -1,3 +1,5 @@
+import { NOMBRES_FINCAS } from './nombres-fincas';
+
 export type IdFinca = 'almuerzo' | 'descanso' | 'canastos' | 'camarotes' | 'luna' | 'sombra' | 'mecanico' | 'fama';
 export interface MejoraFinca {
   grupo: 'La gente' | 'El café' | 'El negocio';
@@ -34,4 +36,5 @@ export const FINCA: Record<IdFinca, MejoraFinca> = {
     ['Tinto para el que llegue', 'Nadie regatea con un tinto en la mano.'], ['Cancha de tejo', 'Los negocios se cierran entre mechas.'], ['Reinado del café', 'La finca ya sale en la emisora del pueblo.'], ['Concurso de taza', 'Los jueces repitieron. Dizque para estar seguros.'], ['Subasta en el exterior', 'Pujaron desde Tokio. Hubo que buscar traductor.']] },
 };
 export const NOMBRE_INICIAL = 'La finca del abuelo';
-export const LARGO_NOMBRE = 24;
+/** Cabe el título más largo de la lista de nombres, y un poco más. */
+export const LARGO_NOMBRE = Math.max(24, ...NOMBRES_FINCAS.map((n) => n.length));

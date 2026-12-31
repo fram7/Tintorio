@@ -1,7 +1,7 @@
 {
   "name": "pachorio",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,11 @@
     "build": "tsc --noEmit && vite build",
     "publico": "tsc --noEmit && vite build --mode publico --outDir publico --emptyOutDir",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fincas": "node herramientas/fincas.mjs",
+    "privados": "node herramientas/privados.mjs",
+    "publica": "node herramientas/publica.mjs",
+    "medir": "vitest run --config herramientas/medir.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",

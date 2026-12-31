@@ -1,5 +1,5 @@
 import { Mundo } from '../sim/mundo';
-import { ACTUAL, ANTES, AVANCE, CARTAS, mapaDe, PARTIDAS, RELOJ, type IdPartida } from './fincas';
+import { ACTUAL, ANTES, AVANCE, CARTAS, mapaDe, PARTIDAS, RELOJ, USADOS, type IdPartida } from './fincas';
 import { cargar } from './partida';
 
 /** Lo que se necesita de `localStorage`; en las pruebas es un mapa cualquiera. */
@@ -7,7 +7,7 @@ export type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 interface Respaldo { juego: 'pachorio'; respaldo: 1; fecha: string; datos: Record<string, string> }
 export interface FincaGuardada { id: IdPartida; nombre: string; monedas: number }
 
-const CLAVES = [...PARTIDAS.map((p) => p.clave), ACTUAL, AVANCE, RELOJ, CARTAS];
+const CLAVES = [...PARTIDAS.map((p) => p.clave), ACTUAL, AVANCE, RELOJ, CARTAS, USADOS];
 
 /** Junta todas las fincas y el avance de la historia en un solo texto. */
 export function crearRespaldo(a: Almacen, fecha = new Date()): string {
