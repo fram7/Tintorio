@@ -277,7 +277,15 @@ function dibujoNuevo(cual: string): HTMLElement {
   const [que, k] = cual.split('-') as [string, string?];
   if (que === 'carro') return atlas.icono(['willys', 'servientrega', 'avianca'][Number(k)]!, 240);
   if (que === 'moto') return atlas.icono('moto', 200);
-  if (que === 'tienda') return lienzo('tienda', {}, 240);
+  // `pieza-brazo-1` es un edificio en su nivel; `icono-lulo`, un dibujo del mapa; `cosa-gallo`, un adorno, y `casa-huila-2`, una fachada con su tamaño.
+  const resto = cual.slice(que.length + 1), [de, nivel = 0] = [resto.split('-')[0]!, Number(resto.split('-')[1] ?? 0)];
+  if (que === 'pieza') {
+    const t = de as TipoEdificio;
+    if (t === 'muelle') { const c = crear('canvas'); c.width = c.height = 192; iconoDespacho(atlas, c.getContext('2d')!, { trato: nivel }, 192); return c; }
+    return lienzo(t, nivel ? { [t === 'recibo' ? 'oficio' : t === 'casa' ? 'gente' : t === 'bodega' ? 'cupo' : 'ritmo']: nivel } : {}, t in DISENOS || t === 'casa' || t === 'bodega' || t in SIEMBRA ? 240 : 112);
+  }
+  if (que === 'icono') { const c = atlas.icono(resto, 160); if (!resto.startsWith('adorno')) c.className = 'chico'; return c; }
+  if (que === 'cosa' || que === 'casa') { const c = crear('span'); c.innerHTML = que === 'cosa' ? miniatura(de as IdCosa) : `<svg viewBox="0 -20 400 280">${fachada(de as Parameters<typeof fachada>[0], nivel, 0)}</svg>`; return c; }
   if (que === 'producto') { const [w, h, d] = PROD[k as keyof typeof PROD] as unknown as [number, number, string], c = crear('span', 'producto'); c.innerHTML = `<svg viewBox="${-w * 0.04} ${-h * 0.05} ${w * 1.08} ${h * 1.1}">${d}</svg>`; return c; }
   const svg = que === 'local' ? `<svg viewBox="0 0 260 190">${LOCAL[k as IdComprador]}</svg>` : `<svg viewBox="-60 -96 120 104">${MECEDORA_CUERDAS}</svg>`;
   const c = crear('span'); c.innerHTML = svg; return c;

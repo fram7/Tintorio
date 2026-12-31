@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COMPRADORES, precioCon, PRECIO, type IdComprador, type TipoCostal } from '../src/data/catalogo';
+import { COSAS } from '../src/data/casa';
+import { EDIFICIOS } from '../src/data/catalogo';
+import { NOVEDADES } from '../src/data/novedades';
 import { NIVELES, type Nivel } from '../src/data/niveles';
 import { cargar, guardar } from '../src/save/partida';
 import { Mapa } from '../src/sim/mapa';
@@ -29,5 +32,9 @@ describe('las marcas', () => {
   it('en una partida de antes, el Despacho que se trancaría cambia de comprador', () => {
     const abre = (c: IdComprador, t: TipoCostal) => { const m = nueva(), d = puesto(m); d.comprador = c; d.contenido[t] = 2; d.total = 2; const g = JSON.parse(guardar(m, Mapa.de(sierra.region))); delete g.mejorVenta; const n = nueva(); cargar(n, JSON.stringify(g)); return [...n.muelles][0]!.comprador; };
     expect(abre('intermediario', 'costalHumedo')).toBe('federacion'); expect(abre('tostadora', 'costalCofer')).toBe('exportador'); expect(abre('intermediario', 'costalCereza')).toBe('intermediario'); expect(abre('intermediario', 'bultoAbono')).toBe('federacion');
+  });
+  it('cada dibujo de las novedades existe', () => {
+    const vale: Record<string, (k: string) => boolean> = { pieza: (k) => k.split('-')[0]! in EDIFICIOS, cosa: (k) => k in COSAS, casa: (k) => NIVELES.some((n) => n.region === k.split('-')[0]), local: (k) => k in COMPRADORES, icono: (k) => !!k, producto: (k) => !!k, carro: (k) => /^[0-2]$/.test(k), moto: () => true, mecedora: () => true };
+    for (const n of NOVEDADES) for (const [cual] of n.dibujos ?? []) { const [que, ...k] = cual.split('-'); expect(vale[que!]?.(k.join('-')), `${n.version} ${cual}`).toBe(true); }
   });
 });
