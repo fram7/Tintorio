@@ -1,8 +1,10 @@
-import { CONTESTA_MASCOTA, ESCALA_AFUERA, abierto, TAMANO_DE, acomodar, cajaDe, COSAS, cosasPara, CUARTOS, encanto, esMascota, MASCOTAS, FAMA_CASA, MUESTRA_MEJORA, nombreDe, pinturasDe, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto, type Mascota } from '../data/casa';
+import { CONTESTA_MASCOTA, abierto, TAMANO_DE, acomodar, cajaDe, COSAS, cosasPara, CUARTOS, encanto, esMascota, MASCOTAS, FAMA_CASA, MUESTRA_MEJORA, nombreDe, pinturasDe, PRECIO_PINTURA, puestasEn, TAMANOS, topeCasa, type Cuarto, type IdCosa, type IdPuesto, type Mascota } from '../data/casa';
 import { conLapiz } from './lapiz';
 import { valorDe } from '../data/catalogo';
 import { FINCA, type IdFinca } from '../data/finca';
 import { NIVELES, topeFinca } from '../data/niveles';
+import { respondeEnCasa, restaurarCuarto, tocarCosa } from './cuartos';
+import { alumbrar, contesta, jugar, QUIETO, responde } from './adornos';
 import { sonar } from '../sonido';
 import { fondo, frente, miniatura, mueble, vistaDe } from '../render/casona';
 import { Paseo } from '../render/paseo';
@@ -19,7 +21,6 @@ const DICEN = ['Dicen en la vereda que llegó gente nueva.', 'Los vecinos ya pas
 
 /** Dónde anda cada mascota y cuánto le falta para cambiar de cuarto. */
 interface Suelta { g: SVGGElement; va: Paseo; donde: Cuarto; cambia: number }
-const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
 /** El paso y los descansos de cada mascota en el patio. */
 const PASEAN: Record<Mascota, readonly [paso: number, descansa: readonly [number, number]]> = { gallo: [32, [1, 4.5]], mula: [21, [4, 11]], gato: [30, [2.5, 8]], perro: [58, [0.8, 3.5]] };
 
@@ -31,7 +32,7 @@ export class CasaAbierta {
   private readonly lista = nuevo('div', 'cosas');
   private readonly saldo = nuevo('strong');
   private readonly plata = nuevo('span', 'plata');
-  private readonly pista = nuevo('p', 'pista', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3l3 3M12 22l-3-3m3 3l3-3M2 12l3-3m-3 3l3 3M22 12l-3-3m3 3l-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Arrastra las cosas para moverlas</span>');
+  private readonly pista = nuevo('p', 'pista', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3l3 3M12 22l-3-3m3 3l3-3M2 12l3-3m-3 3l3 3M22 12l-3-3m3 3l-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Toca las cosas, o arrástralas para moverlas</span>');
   private readonly nombre = nuevo('h2');
   private readonly avance = nuevo('p', 'avance');
   private readonly dicho = nuevo('p', 'dicho');
@@ -110,74 +111,11 @@ export class CasaAbierta {
     const sigue = [...g.parentNode!.children].find((h) => h !== g && Number((h as SVGGElement).dataset.y) > va.y) ?? null;
     if (g.nextElementSibling !== sigue) g.parentNode!.insertBefore(g, sigue);
   }
-  /** Un globito encima de lo que se tocó. */
-  private contesta(g: Element, dice: string, alto = 0) {
-    const n = document.createElementNS('http://www.w3.org/2000/svg', 'g'); n.classList.add('ladra'); if (alto) n.setAttribute('transform', `translate(0 ${-alto})`);
-    const w = Math.max(34, dice.length * 4.3);
-    n.innerHTML = `<path d="M${-w} -66h${w * 2}a8 8 0 018 8v12a8 8 0 01-8 8h${10 - w}l-8 8-4-8h${2 - w}a8 8 0 01-8-8v-12a8 8 0 018-8z" fill="#fff7de" stroke="#33241a" stroke-width="2"/><text y="-46.5" text-anchor="middle">${dice}</text>`;
-    g.querySelector('.ladra')?.remove(); g.append(n); setTimeout(() => n.remove(), 1500);
-  }
-  /** El Yipao pita y tiembla con el motor prendido. */
-  private pitar() {
-    const g = this.escena.querySelector('.mueble[data-id=willys]'); if (!g) return;
-    sonar('pito'); this.contesta(g, '¡Pi, piii!', 14);
-    if (!QUIETO.matches) g.querySelector(':scope > g')?.animate([0, -2, 0.6, -1.6, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 170, iterations: 7 });
-  }
-  private apagado = false;
-  /** Lo que hace cada adorno cuando lo tocan. */
-  private jugar(id: IdPuesto, x?: number) {
-    const g = this.escena.querySelector<SVGGElement>(`.mueble[data-id="${id}"] > g`); if (!g) return;
-    if (id === 'willys') this.pitar();
-    else if (id === 'materas') this.quebrar(g, x);
-    else if (id === 'naranjo') this.sacudir(g);
-    else if (id === 'fuente') this.pedirDeseo(g);
-    else if (id === 'farol') { this.apagado = !this.apagado; sonar('clic'); this.alumbrar(); this.decir(this.apagado ? 'Farol apagado' : 'Farol prendido'); }
-  }
-  private alumbrar() { this.escena.querySelector('.mueble[data-id=farol] .luz')?.setAttribute('opacity', this.apagado ? '0' : '1'); }
-  /** Se quiebra la matera que tocaron, y al rato ponen otra. */
-  private quebrar(g: SVGGElement, x?: number) {
-    const lejos = (m: Element) => { const q = m.getBoundingClientRect(); return Math.abs(q.left + q.width / 2 - x!); }, todas = [...g.querySelectorAll<SVGGElement>('.mt')];
-    const m = x === undefined ? todas[Math.floor(Math.random() * todas.length)]! : todas.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
-    sonar('quiebra'); this.decir('¡Uy, se quebró! Ya traen otra.');
-    if (QUIETO.matches) return;
-    const cx = Number(m.dataset.x), color = m.querySelector('.tiesto path')!.getAttribute('fill')!, todo = { duration: 3600 }, brota = { transform: 'scale(0)', opacity: 1, offset: 0.86, easing: 'cubic-bezier(.2, 1.5, .4, 1)' };
-    const planta = m.querySelector<SVGGElement>('.planta')!, tiesto = m.querySelector<SVGGElement>('.tiesto')!;
-    for (const p of [planta, tiesto]) p.style.transformOrigin = `${cx}px 0px`;
-    tiesto.animate([{ opacity: 1 }, { opacity: 0, offset: 0.01 }, { opacity: 0, transform: 'scale(0)', offset: 0.85 }, brota, { transform: 'none', opacity: 1 }], todo);
-    planta.animate([{ transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'translate(3px, 9px) rotate(24deg)', opacity: 1, offset: 0.07 }, { transform: 'translate(3px, 9px) rotate(24deg)', opacity: 1, offset: 0.76 }, { transform: 'translate(3px, 9px) rotate(24deg)', opacity: 0, offset: 0.84 }, { transform: 'scale(0)', opacity: 0, offset: 0.85 }, brota, { transform: 'none', opacity: 1 }], todo);
-    const trozos = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    trozos.innerHTML = `<ellipse cx="${cx}" cy="-1" rx="9" ry="2.6" fill="#5a3a22"/>${['M-4 -3L3 -4L1 3z', 'M-3 -3L4 -1L-1 3z', 'M-4 0L1 -4L4 2z', 'M-3 -2L3 -3L2 3L-2 2z', 'M-2 -3L4 0L-3 2z', 'M-3 1L0 -4L3 1z'].map((d) => `<path d="${d}" fill="${color}" stroke="#33241a" stroke-width=".5"/>`).join('')}`;
-    g.append(trozos);
-    trozos.querySelectorAll('path').forEach((t, k) => { const a = (k - 2.5) * 5.4, giro = (k % 2 ? 1 : -1) * (120 + k * 40); t.animate([{ transform: `translate(${cx + a * 0.4}px, -8px)`, easing: 'ease-out' }, { transform: `translate(${cx + a}px, ${-20 - (k % 3) * 4}px) rotate(${giro / 2}deg)`, offset: 0.4, easing: 'ease-in' }, { transform: `translate(${cx + a * 1.5}px, ${-1 + (k % 2) * 2}px) rotate(${giro}deg)` }], { duration: 460, fill: 'both' }); });
-    trozos.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], { duration: 3000, fill: 'forwards' }).onfinish = () => trozos.remove();
-  }
-  /** Caen todas las naranjas, ruedan un poco y vuelven a salir. */
-  private sacudir(g: SVGGElement) {
-    sonar('caen'); this.decir('¡Cayeron todas! Alcanza para el jugo.');
-    if (QUIETO.matches) return;
-    g.animate([0, -2.2, 2.2, -1.6, 1.2, 0].map((a) => ({ transform: `scale(${ESCALA_AFUERA}) rotate(${a}deg)` })), { duration: 380 });
-    g.querySelectorAll<SVGCircleElement>('.frutas circle').forEach((n, k) => {
-      const cae = -4 + (k % 3) * 2.5 - Number(n.getAttribute('cy')), rueda = (k % 2 ? 1 : -1) * (3 + (k * 5) % 13), en = (dx: number, dy: number) => `translate(${dx}px, ${dy}px)`;
-      n.style.transformBox = 'fill-box'; n.style.transformOrigin = 'center';
-      n.animate([{ transform: en(0, 0), easing: 'cubic-bezier(.5, 0, .9, .6)' }, { transform: en(0, cae), offset: 0.11, easing: 'ease-out' }, { transform: en(rueda * 0.5, cae - 9), offset: 0.15, easing: 'ease-in' }, { transform: en(rueda, cae), offset: 0.19 }, { transform: en(rueda * 1.3, cae), offset: 0.3 }, { transform: en(rueda * 1.3, cae), opacity: 1, offset: 0.72 }, { transform: en(rueda * 1.3, cae), opacity: 0, offset: 0.78 }, { transform: `${en(0, 0)} scale(0)`, opacity: 0, offset: 0.79 }, { transform: `${en(0, 0)} scale(0)`, opacity: 1, offset: 0.8, easing: 'cubic-bezier(.2, 1.4, .4, 1)' }, { transform: `${en(0, 0)} scale(1)`, opacity: 1 }], { duration: 4200, delay: 120 + k * 45 });
-    });
-  }
-  /** Una moneda da vueltas en el aire y cae al agua. */
-  private pedirDeseo(g: SVGGElement) {
-    sonar('moneda'); this.decir('Pide un deseo. En voz baja.');
-    if (QUIETO.matches) return;
-    const n = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    n.innerHTML = '<g class="va"><g class="gira"><circle r="6" fill="#f2b632" stroke="#8a5a12" stroke-width="1.4"/><circle r="3.4" fill="#ffd95a"/></g></g><g class="salta" opacity="0"><ellipse cx="14" cy="-20" rx="9" ry="2.6" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 -23l-4 -9M14 -24v-12M20 -23l4 -9" stroke="#e8f8fb" stroke-width="2.4" stroke-linecap="round"/></g>';
-    g.append(n);
-    n.querySelector('.va')!.animate([{ transform: 'translate(-34px, -8px)', easing: 'ease-out' }, { transform: 'translate(-8px, -92px)', offset: 0.5, easing: 'ease-in' }, { transform: 'translate(14px, -21px)', opacity: 1, offset: 0.98 }, { transform: 'translate(14px, -19px)', opacity: 0 }], { duration: 780, fill: 'forwards' });
-    n.querySelector('.gira')!.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(.12)' }, { transform: 'scaleX(1)' }], { duration: 200, iterations: 4 });
-    n.querySelector('.salta')!.animate([{ opacity: 1, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(-3px)', offset: 0.4 }, { opacity: 0, transform: 'translateY(2px)' }], { duration: 520, delay: 770 }).onfinish = () => n.remove();
-  }
   private consentir(id: Mascota) {
     const v = this.sueltas.get(id)!, dichos = MIMOS[id];
     const { dice, suena, quieto } = CONTESTA_MASCOTA[id];
     v.va.quieto(quieto); sonar(suena);
-    this.contesta(v.g, dice, id === 'mula' ? 18 : 0);
+    contesta(v.g, dice, id === 'mula' ? 18 : 0);
     this.decir(dichos[Math.floor(Math.random() * dichos.length)]!);
     if (QUIETO.matches) return;
     // La mula no brinca: se sienta, y se para cuando le da la gana.
@@ -243,17 +181,20 @@ export class CasaAbierta {
   private dibujar(estrena?: IdPuesto) {
     const { casa, finca, mapa: { region } } = this.mundo, c = this.cuarto, firma = `${c}${casa.tamano}${casa.pintura}`, puestas = puestasEn(casa, finca, c), v = vistaDe(c);
     // El cuarto solo se vuelve a dibujar si cambió; los muebles, siempre.
-    if (firma !== this.firma) { this.firma = firma; this.escena.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); this.escena.innerHTML = `<g>${fondo(region, c, casa)}</g><g class="muebles"></g><g pointer-events="none">${frente(region, c, casa)}</g>`; }
+    if (firma !== this.firma) { this.firma = firma; this.escena.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); this.escena.innerHTML = `<g>${fondo(region, c, casa)}</g><g class="muebles"></g><g pointer-events="none">${frente(region, c, casa)}</g>`; this.escena.dataset.cuarto = c; restaurarCuarto(this.escena, c); }
     this.escena.querySelector('.muebles')!.innerHTML = puestas.map(({ id, x, y }) => {
       const { w, h, y: alto } = cajaDe(id, 0, 0);
       return `<g class="mueble${id === this.escogida ? ' escogido' : ''}${id === estrena ? ' estrena' : ''}" data-id="${id}" data-y="${y}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${nombreDe(id)}. Se mueve arrastrando o con las flechas"><rect class="toque" x="${-Math.max(w, 34) / 2 - 3}" y="${alto - 4}" width="${Math.max(w, 34) + 6}" height="${Math.max(h, 30) + 8}" rx="6"/><g>${mueble(id)}</g>${id === this.escogida ? `<g class="asa" transform="translate(0 ${alto - 4})"><circle r="11"/><path d="M0 -6V6M-6 0H6M-2 -4L0 -6 2 -4M-2 4L0 6 2 4M-4 -2L-6 0 -4 2M4 -2L6 0 4 2"/></g>` : ''}</g>`;
     }).join('');
     if (QUIETO.matches) this.escena.pauseAnimations();
-    this.alumbrar();
+    alumbrar(this.escena);
     this.soltarMascotas();
     this.escena.setAttribute('aria-label', `${CUARTOS[c]} de la casa`);
-    const id = this.escogida;
-    this.pista.hidden = !!id || !puestas.length || !!localStorage.getItem(MOVIO);
+    this.ponerBarra();
+  }
+  private ponerBarra() {
+    const { escogida: id } = this;
+    this.pista.hidden = !!id || !this.escena.querySelector('.mueble') || !!localStorage.getItem(MOVIO);
     this.barra.hidden = !id;
     if (!id) return;
     const b = nuevo('button', '', 'Guardar');
@@ -261,32 +202,46 @@ export class CasaAbierta {
     this.barra.replaceChildren(nuevo('span', '', nombreDe(id)), b);
   }
 
+  private hacerLoSuyo(id: IdPuesto, x?: number) {
+    this.escogida = id;
+    for (const m of this.escena.querySelectorAll('.escogido')) { m.classList.remove('escogido'); m.querySelector('.asa')?.remove(); }
+    const g = this.escena.querySelector<SVGGElement>(`.mueble[data-id="${id}"]`)!;
+    this.ponerBarra(); g.classList.add('juega'); setTimeout(() => g.classList.remove('juega'), 2500);
+    const dice = responde(id) ? jugar(id, g, x) : tocarCosa(id, g.querySelector<SVGGElement>(':scope > g')!, x ?? 0); if (dice) this.decir(dice);
+  }
+
   /** Los muebles se corren con el dedo, el ratón o las flechas. */
   private arrastrar() {
     const s = this.escena, en = (e: PointerEvent) => { const q = s.getBoundingClientRect(); const v = vistaDe(this.cuarto); return { x: v.x + (e.clientX - q.left) * v.w / q.width, y: v.y + (e.clientY - q.top) * v.h / q.height }; };
-    let va: { id: IdPuesto; dx: number; dy: number; g: SVGGElement; x: number; y: number; movido: boolean; con: number } | null = null;
+    let va: { id: IdPuesto; dx: number; dy: number; g: SVGGElement; x: number; y: number; movido: boolean; con: number; px: number; py: number } | null = null;
+    s.addEventListener('pointerdown', (e) => { const q = s.getBoundingClientRect(); s.parentElement!.classList.toggle('arriba', this.cuarto !== 'afuera' && !!(e.target as Element).closest('.vivo, .mueble') && e.clientY < q.top + q.height * 0.5); });
+    let toca: { g: SVGGElement; x: number; y: number } | null = null;
     s.addEventListener('pointerdown', (e) => {
       if (va) return;
       const suelta = (e.target as Element).closest<SVGGElement>('.mascota');
       if (suelta) { this.consentir(suelta.dataset.id as Mascota); return; }
       const g = (e.target as Element).closest<SVGGElement>('.mueble');
+      const vivo = g ? null : (e.target as Element).closest<SVGGElement>('.vivo');
+      if (vivo) toca = { g: vivo, x: e.clientX, y: e.clientY };
       if (!g) { if (this.escogida) { this.escogida = null; this.dibujar(); } return; }
       const id = g.dataset.id as IdPuesto, p = en(e), q = puestasEn(this.mundo.casa, this.mundo.finca, this.cuarto).find((z) => z.id === id)!;
-      va = { id, g, dx: q.x - p.x, dy: q.y - p.y, x: q.x, y: q.y, movido: false, con: e.pointerId };
+      va = { id, g, dx: q.x - p.x, dy: q.y - p.y, x: q.x, y: q.y, movido: false, con: e.pointerId, px: e.clientX, py: e.clientY };
       s.setPointerCapture(e.pointerId); g.classList.add('alzado');
     });
     s.addEventListener('pointermove', (e) => {
       if (!va || e.pointerId !== va.con) return;
       const p = en(e), q = acomodar(va.id, p.x + va.dx, p.y + va.dy);
-      if (!va.movido && Math.hypot(q.x - va.x, q.y - va.y) < 4) return;
+      if (!va.movido && Math.hypot(e.clientX - va.px, e.clientY - va.py) < (e.pointerType === 'mouse' ? 5 : 11)) return; // El dedo tiembla más que el ratón.
       va.movido = true; va.x = q.x; va.y = q.y; va.g.setAttribute('transform', `translate(${q.x} ${q.y})`);
     });
     const soltar = (e: PointerEvent) => {
+      if (toca) { const { g, x, y } = toca; toca = null; if (e.type === 'pointerup' && Math.hypot(e.clientX - x, e.clientY - y) < 12) { const dice = tocarCosa(g.dataset.v!, g, e.clientX); if (dice) this.decir(dice); } }
       if (!va || e.pointerId !== va.con) return;
-      const { id, x, y, movido } = va; va = null;
+      const { id, x, y, movido, g } = va; va = null;
+      // Un toque lo pone a hacer lo suyo, sin marco que lo tape; para moverlo se arrastra.
+      if (!movido && e.type === 'pointerup' && (responde(id) || respondeEnCasa(id))) { g.classList.remove('alzado'); this.hacerLoSuyo(id, e.clientX); return; }
       if (movido) { localStorage.setItem(MOVIO, '1'); if (this.mundo.correrCosa(id, x, y)) { const q = this.mundo.casa.cosas[id]!; this.decir(Math.hypot(q.x - x, q.y - y) > 12 ? 'Ahí no cabía: quedó en el sitio libre más cercano' : ''); } this.al.guardar(); this.escogida = id; } else this.escogida = this.escogida === id ? null : id;
       this.dibujar();
-      if (!movido) this.jugar(id, e.clientX);
     };
     s.addEventListener('pointerup', soltar); s.addEventListener('pointercancel', soltar);
     s.addEventListener('keydown', (e) => {
@@ -299,7 +254,7 @@ export class CasaAbierta {
       if (d) { this.mundo.correrCosa(id, q.x + d[0]!, q.y + d[1]!); this.al.guardar(); }
       this.escogida = id; this.dibujar();
       this.escena.querySelector<SVGGElement>(`[data-id="${id}"]`)?.focus();
-      if (!d) this.jugar(id);
+      if (!d && (responde(id) || respondeEnCasa(id))) this.hacerLoSuyo(id);
     });
   }
 

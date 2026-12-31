@@ -2,6 +2,13 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.5', fecha: '30 de diciembre de 2026', titulo: 'Toca la casa', cambios: [
+    ['La casa está viva', 'El fogón arde, la olla echa vapor y el tinajero gotea. Toca lo que quieras: casi todo hace algo.'],
+    ['Cuarto por cuarto', 'Quiebra un plato, voltea la arepa, cierra las ventanas, cambia de canal, mece la hamaca o prende el motor del taller.'],
+    ['Lo que compras también', 'Cada mejora trae su gracia: la radio cambia de canción, el tejo revienta la mecha y San Isidro hace llover.'],
+    ['Los adornos, desde la finca', 'La matera, el naranjo, la fuente, el farol y el Yipao responden ahí mismo. Para entrar, toca la casa.'],
+    ['Adentro se ven mejor', 'Un toque los pone en acción, sin el marco encima. Para moverlos, arrástralos.'],
+  ] },
   { version: '0.7.4', fecha: '30 de diciembre de 2026', titulo: 'Un patio con vida', cambios: [
     ['Una mascota en cada finca', 'Despertador, el gallo, en el Valle, y Terca, la mula arriera, en el Cauca. Tinto te espera en el Huila y Tocayo, en la Sierra.'],
     ['Toca los adornos', 'La matera se quiebra, el naranjo suelta las naranjas, a la fuente le cae una moneda, el farol se prende y se apaga, y el Yipao pita.'],

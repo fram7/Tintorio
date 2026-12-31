@@ -1,3 +1,4 @@
+import { PatioVivo } from './ui/adornos';
 import { CONTESTA_MASCOTA, type Mascota } from './data/casa';
 import type { Giro } from './sim/mundo';
 import { conTuneles, nivelPara, type Tramo } from './trazo';
@@ -118,7 +119,9 @@ export class Controles {
   /** Quien juega intentó algo que no se puede. */
   alFallar: (motivo: string) => void = () => {};
 
+  private readonly patio: PatioVivo;
   constructor(lienzo: HTMLCanvasElement, private readonly mundo: Mundo, private readonly camara: Camara, private readonly vista: Vista) {
+    this.patio = new PatioVivo(mundo, camara, vista, lienzo);
     lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
     lienzo.addEventListener('pointerdown', (e) => {
       lienzo.setPointerCapture(e.pointerId);
@@ -298,6 +301,7 @@ export class Controles {
   /** Tocar el terreno vacío, o lo mismo otra vez, cierra la información. */
   private seleccionar(c: Punto) {
     if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), a = this.vista.animalEn(q.x, q.y); if (a) { this.vista.contestar(a); return sonar(a.tipo in CONTESTA_MASCOTA ? CONTESTA_MASCOTA[a.tipo as Mascota].suena : ({ vaca: 'muu', gallina: 'coco', pez: 'glu' } as const)[a.tipo as 'vaca' | 'gallina' | 'pez']); } }
+    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), id = this.patio.en(q.x, q.y); if (id) { this.cerrarInfo(); const dice = this.patio.tocar(id, this.cursor.px); if (dice) this.interfaz.destello(dice, true); return; } }
     if (this.enCasa(c)) { this.cerrarInfo(); return this.interfaz.abrirFinca(); }
     const dibujada = !this.girable && this.mundo.planos.en(c.x, c.y);
     if (dibujada) {

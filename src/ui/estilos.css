@@ -517,6 +517,12 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 .mueble .toque { fill: transparent; stroke: transparent; stroke-width: 2; stroke-dasharray: 6 5; }
 .mueble:hover .toque { stroke: rgba(255, 247, 222, .75); }
 .mueble.escogido .toque, .mueble:focus-visible .toque { stroke: #fff7de; fill: rgba(242, 182, 50, .2); }
+.mueble.juega .toque { stroke: transparent; fill: transparent; }
+.vivo { cursor: pointer; }
+.postigo { transform-box: fill-box; transition: transform .32s ease-in-out; } .postigo.i { transform-origin: 0 50%; } .postigo.d { transform-origin: 100% 50%; } .postigo.abierto.i { transform-origin: 100% 50%; } .postigo.abierto.d { transform-origin: 0 50%; }
+.postigo.cerrado, .cambiada .postigo.abierto { transform: scaleX(0); } .cambiada .postigo.cerrado { transform: none; }
+.penumbra { opacity: 0; transition: opacity .2s; } .cambiada .penumbra { opacity: .72; }
+.patio-vivo { position: absolute; pointer-events: none; overflow: visible; }
 .mueble.alzado { cursor: grabbing; } .mueble.alzado > g { transform: translateY(-5px); filter: drop-shadow(0 6px 3px rgba(20, 15, 8, .4)); }
 .mueble.estrena > g { animation: estrena .5s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes estrena { from { transform: translateY(-34px) scale(.6); opacity: 0; } }
@@ -580,6 +586,8 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 @keyframes gano { from { opacity: 0; transform: translate(-50%, 12px); } }
 @media (max-width: 420px) { .casa-abierta .plata small { display: none; } }
 .casa-abierta .mandos-cosa:not([hidden]) ~ .dicho { top: 64px; } .casa-abierta .pista:not([hidden]) ~ .dicho { top: 52px; }
+/* Si se toca algo de la pared, los letreros salen abajo para no taparlo. */
+.casa-abierta .ver.arriba .mandos-cosa { top: auto; bottom: 9px; } .casa-abierta .ver.arriba .dicho, .casa-abierta .ver.arriba .pista:not([hidden]) ~ .dicho { top: auto; bottom: 10px; } .casa-abierta .ver.arriba .mandos-cosa:not([hidden]) ~ .dicho { top: auto; bottom: 64px; }
 .pedidos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .pedidos button { display: grid; justify-items: center; gap: 1px; padding: 6px 4px; border: 2px solid transparent; border-radius: 7px; background: var(--crema-2); line-height: 1.15; } .pedidos button[aria-pressed=true] { border-color: var(--rojo); background: #fff; } .pedidos canvas { width: 36px; height: 36px; } .pedidos button { align-content: center; font-size: 13px; } .pedidos small { color: var(--tinta-2); }
 
 /* La escuelita: una instrucción arriba, una pieza abajo y el sitio que brilla. */

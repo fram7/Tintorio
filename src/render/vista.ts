@@ -9,7 +9,8 @@ import { Atlas, CASILLA, CUADROS_BANDA, RES, type FormaBanda } from './atlas';
 import type { Camara } from './camara';
 import { camino } from './camino';
 import { alturaCasa, casaEnMapa, chimenea } from './casona';
-import { CONTESTA_MASCOTA, esMascota, MASCOTAS, type Mascota } from '../data/casa';
+import { CONTESTA_MASCOTA, esMascota, MASCOTAS, type IdPuesto, type Mascota } from '../data/casa';
+import { farolApagado } from '../ui/adornos';
 import { DISENOS, caraDe } from './maquinas';
 import type { Movil, Pose } from './maquinas/trazos';
 import { Paseo, type Punto } from './paseo';
@@ -519,12 +520,17 @@ export class Vista {
 
   private casaPintada = false;
   /** La casa principal se ve en el mapa como la dejan adentro: tamaño, colores y lo que hay en el patio. */
+  /** Los adornos que ahora se mueven por su cuenta encima del mapa. */
+  private sinAdornos: readonly IdPuesto[] = [];
+  private alPintarCasa: (() => void)[] = [];
+  /** Vuelve a pintar la casa sin esos adornos; `listo` avisa cuando ya se ve. */
+  repintarCasa(sin: readonly IdPuesto[] = this.sinAdornos, listo?: () => void) { this.sinAdornos = sin; if (listo) this.alPintarCasa.push(listo); this.crecerCasa(); }
   private crecerCasa() {
     if (!this.casa) return;
-    const { casa, mapa } = this.mundo, marca = JSON.stringify([casa.tamano, casa.pintura, casa.cosas]);
+    const { casa, mapa } = this.mundo, marca = JSON.stringify([casa.tamano, casa.pintura, casa.cosas, this.sinAdornos, farolApagado()]);
     if (marca === this.etapaCasa) return;
     this.etapaCasa = marca;
-    const svg = casaEnMapa(mapa.region, casa);
+    const svg = casaEnMapa(mapa.region, casa, this.sinAdornos, farolApagado());
     const img = new Image(), s = this.casa, a = mapa.adornos.find((z) => z.tipo === 'casa')!;
     img.onload = () => {
       if (marca !== this.etapaCasa || s.destroyed) return; // Ya cambió otra vez.
@@ -535,6 +541,7 @@ export class Vista {
       if (this.casaPintada) antes.destroy(true);
       this.casaPintada = s.visible = true;
       s.scale.set(a.w * CASILLA / 960);
+      for (const f of this.alPintarCasa.splice(0)) f();
     };
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     // El humo sale de la chimenea, que se corre al ampliar.
