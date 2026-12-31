@@ -172,3 +172,11 @@ Antes las bandas iban a 60, 120 y 240 y los brazos a 20, 40 y 75. Ingreso por mi
 | Sierra | 1.382 | 1.457 | 1.428 | 1.424 |
 
 Lo que frenaba eran los brazos, no las bandas: por eso nada se ahoga. A cambio, mejorar bandas y brazos se nota menos en la plata.
+
+## Compradores con marca (30 de diciembre de 2026)
+Starbucks reemplaza al intermediario y Differente Coffee a la tostadora de especialidad. El precio del mejor comprador casi no cambia:
+
+- **Cofermentado:** lo mejor sigue siendo +20 %, ahora con el exportador, que pide viaje completo.
+- **Pergamino seco:** el exportador paga +20 % en cualquier variedad. Trillarlo sigue dejando más.
+- **Abono:** baja de 18 a 15 por bulto (y el premium de 36 a 30), porque solo lo compra la Federación.
+- **Húmedo:** no cambia; la Federación ya era la mejor.

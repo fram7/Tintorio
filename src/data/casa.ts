@@ -144,10 +144,10 @@ export const chocan = (a: Caja, b: Caja) => a.x < b.x + b.w && b.x < a.x + a.w &
 const C = (x: number, y: number, w: number, h: number): Caja => ({ x, y, w, h });
 /** Lo que ya está dibujado en cada cuarto y no se debe tapar. Afuera es la casa en su tamaño más grande, para que ampliarla no se monte sobre los adornos. */
 const FIJOS: Record<Exclude<Cuarto, 'afuera'>, readonly Caja[]> = {
-  cocina: [C(0, 26, 114, 166), C(148, 66, 84, 52), C(242, 44, 100, 90), C(201, 164, 98, 62), C(337, 138, 46, 84)],
+  cocina: [C(0, 26, 114, 166), C(169, 40, 92, 84), C(263, 44, 100, 90), C(194, 158, 120, 68)],
   corredor: [C(150, 60, 64, 116), C(50, 70, 52, 62), C(272, 70, 52, 62), C(82, 162, 54, 72), C(56, 240, 80, 58), C(0, 34, 18, 266), C(382, 34, 18, 266)],
   sala: [C(0, 60, 62, 116), C(118, 56, 44, 56), C(74, 172, 112, 60), C(321, 138, 58, 76)],
-  alcoba: [C(22, 48, 88, 76), C(128, 58, 36, 56), C(118, 158, 116, 70), C(313, 100, 66, 114)],
+  alcoba: [C(22, 48, 88, 76), C(128, 58, 36, 56), C(121, 116, 110, 112), C(313, 100, 66, 114), C(217, 217, 34, 40)],
   patio: [C(133, 202, 134, 60)],
   taller: [C(22, 48, 88, 76), C(140, 50, 130, 76), C(322, 116, 64, 100)],
 };

@@ -25,7 +25,8 @@ describe('balance', () => {
     }
   });
   it('en el cofermentado la variedad casi no se paga, con ningún comprador', () => {
-    for (const c of ['federacion', 'intermediario', 'tostadora', 'exportador'] as const) { const g = precioCon(c, 'costalCofer_geisha') / precioCon(c, 'costalCofer'); expect(g).toBeGreaterThan(1); expect(g).toBeLessThan(1.15); }
+    for (const c of ['federacion', 'exportador'] as const) { const g = precioCon(c, 'costalCofer_geisha') / precioCon(c, 'costalCofer'); expect(g).toBeGreaterThan(1); expect(g).toBeLessThan(1.15); }
+    expect(precioCon('tostadora', 'costalCofer')).toBe(0); expect(precioCon('exportador', 'costalCofer')).toBeGreaterThan(precioCon('federacion', 'costalCofer'));
     expect(precioCon('exportador', 'costalNatural_geisha')).toBeGreaterThan(3 * precioCon('exportador', 'costalNatural'));
   });
   it('el cofermentado es un café sencillo: ya pagada la fruta, queda entre el honey y el anaeróbico', () => {
@@ -40,7 +41,11 @@ describe('balance', () => {
   });
   it('en el Valle cada comprador es el mejor para algo, y en lo que más importa gana la Federación', () => {
     for (const t of ['costalHumedo', 'costalSeco'] as const) expect(precioCon('federacion', t)).toBeGreaterThan(precioCon('intermediario', t));
-    for (const t of ['costalCereza', 'bultoAbono', 'costalPasilla'] as const) expect(precioCon('intermediario', t)).toBeGreaterThan(precioCon('federacion', t));
+    for (const t of ['costalCereza', 'costalPasilla', 'cajaCorriente'] as const) expect(precioCon('intermediario', t)).toBeGreaterThan(precioCon('federacion', t));
+  });
+  it('el exportador paga mejor el seco que la Federación, y trillarlo sigue dejando más', () => {
+    for (const v of ['', '_caturra', '_sl28', '_geisha'] as const) expect(precioCon('exportador', `costalSeco${v}` as TipoCostal)).toBeGreaterThan(precioCon('federacion', `costalSeco${v}` as TipoCostal));
+    expect(mejor('costalVerde')).toBeGreaterThan(mejor('costalSeco') * 1.15);
   });
   it('agrandar una casa cuesta parecido a poner otra', () => {
     expect(COSTO.casa + suma({ ...PISTAS.gente.precios } as Inventario)).toBeLessThanOrEqual(COSTO.casa * 2 * 1.15);

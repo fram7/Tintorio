@@ -123,7 +123,7 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 
 - **Reubicar una sola pieza** (ficha o `V`): igual, sin costo. Las bocas subterráneas solo se mueven dentro de un pedazo.
 - **Vaciar** (ficha de bandas y brazos): bota lo que llevan encima sin quitar la pieza, o toda la línea. Deshacer lo devuelve.
-- **Vender abono:** la ensacadora empaca 40 kg en un bulto. La Federación paga 15 y el intermediario 18; el premium, 30 y 36. La tostadora y el exportador no lo compran.
+- **Vender abono:** la ensacadora empaca 40 kg en un bulto. Solo lo compra la Federación: 15 el corriente y 30 el premium.
 - **Las iguales / Toda la línea:** sube de una vez todas las piezas del mismo tipo que van en el mismo nivel; en las bandas, solo las unidas entre sí.
 - **Cuánto falta:** Mejoras y «Comprar todo» estiman los minutos con lo vendido en los últimos 5 (`mundo.demora`).
 - **Girar e invertir garruchas, puentes y subterráneas** son dos botones de la ficha. «Girar» (o `R`) sale en la última torre de un cable y cambia hacia dónde entrega: al frente, derecha o izquierda (`girarPar`). «Invertir» sale en todas las puntas y voltea el sentido completo, con lo que lleva (`invertirPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
@@ -293,7 +293,7 @@ En el juego libre se empieza con 60 monedas (la herencia); en la historia, con l
 | Bodega | Rancho, bodega y bodegón | 1.000, 2.000, 4.000 kg | 30, 90 |
 | Ensacadora | Bolsa de papel, costal de fique y empaque al vacío | 100, 150, 200 %; el costal paga +0, +5 y +10 % | 60, 400 |
 | Máquinas | Velocidad | 100, 150, 200 % | 1 y 3 veces su costo |
-| Despacho | Transporte: burro, Willys y camión | 4, 8 y 12 costales; paga +0, +6 y +12 % | 120, 1.200 |
+| Despacho | Transporte: Willys, camión de Servientrega y avión de Avianca Cargo | 4, 8 y 12 costales; paga +0, +6 y +12 % | 120, 1.200 |
 
 ## Árbol de mejoras
 Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una pieza, su mejora salta y se marca en rojo todo lo que falta comprar antes. Está en `src/data/mejoras.ts`.
@@ -384,7 +384,7 @@ Se abre tocándola en el mapa. Cada finca tiene la suya. Los datos están en `sr
 - **Las cosas se mueven** arrastrándolas o con las flechas, y se pueden guardar y sacar sin pagar.
 - **Banderas de departamento:** cada finca vende solo la suya: Valle 15, Cauca 25, Huila 40 y Magdalena 45 (la Sierra del juego queda ahí). No pasa de una finca a otra.
 - **Mascotas:** en cada finca se estrena una, y es lo más caro que llega a su patio: Despertador, el gallo (25, Valle); Terca, la mula (45, Cauca); Tinto, el gato (70, Huila), y Tocayo, el perro (90, Sierra). Las de fincas anteriores también se consiguen. La mula se sienta cuando la tocan. Caminan solas por el patio y por la finca, no ocupan sitio y saludan al tocarlas (`MASCOTAS`, `src/render/paseo.ts`). Quien ya tenía el perro lo conserva y no se le cobra la diferencia.
-- **Cuartos vivos:** el fuego, el vapor y la gota del tinajero se mueven solos. Lo que viene con la casa y lo que se compra responde al tocarlo, con su sonido y una frase. En `casona.ts`, `V(...)` marca lo fijo y `q(...)` las partes que se mueven; en `src/ui/cuartos.ts`, `HACE` dice qué hace cada una. Las ventanas, las luces y el televisor siguen como los dejaron hasta recargar.
+- **Cuartos vivos:** el fuego y el vapor se mueven solos. Lo que viene con la casa y lo que se compra responde al tocarlo, con su sonido y una frase. En `casona.ts`, `V(...)` marca lo fijo y `q(...)` las partes que se mueven; en `src/ui/cuartos.ts`, `HACE` dice qué hace cada una. Las ventanas, las luces y el televisor siguen como los dejaron hasta recargar.
 - **Adornos que responden:** al tocarlos en la finca o dentro de la casa, una matera se quiebra y la reponen, el naranjo suelta sus naranjas, a la fuente le cae una moneda, el farol se prende o se apaga y el Yipao pita (`jugar` y `PatioVivo`, `src/ui/adornos.ts`). La fuente siempre bota agua y las banderas ondean. Nada de esto se guarda en la partida. En la finca, los demás adornos y la casa abren la casa; adentro, para mover un adorno hay que arrastrarlo.
 - **El piso** mejora solo al ampliar la casa.
 - **Partidas anteriores:** lo que se había comprado con monedas para decorar se devuelve, y lo de afuera queda regalado (`traerCasa`).
@@ -395,10 +395,20 @@ Cada despacho tiene su comprador (`COMPRADORES`), que se cambia al tocarlo. Los 
 
 | Comprador | Qué compra | Paga | Se interesa |
 |---|---|---|---|
-| La Federación | Todo | Precio fijo. La mejor para el pergamino, húmedo o seco | Siempre |
-| El intermediario | Todo | +35 % cereza, +40 % pasilla y corriente, +20 % abono; −15 % húmedo, −10 % seco y castiga lo fino | Siempre |
-| Tostadora de especialidad | Solo café verde | +10 a +25 %, y 10 % más por Caturra y Geisha, 20 % por SL28 | 3 costales de verde vendidos |
-| Exportador | Solo café verde, viaje completo | +20 a +50 %; 30 % más por Geisha, 15 % por SL28, 15 % menos por Castillo | 15 costales de verde vendidos |
+| La Federación | Todo | Precio fijo. La mejor para el pergamino húmedo y la única que compra abono | Siempre |
+| Starbucks (`intermediario`) | Solo cereza, pasilla y tostado corriente | +35 % cereza, +40 % pasilla y corriente | Siempre |
+| Differente Coffee (`tostadora`) | Solo café verde, sin el cofermentado | +10 a +25 %, y 10 % más por Caturra y Geisha, 20 % por SL28 | 3 costales de verde vendidos |
+| Exportador | Pergamino seco, café verde y tostado, en viaje completo | +20 % seco y cofermentado; +15 a +50 % en lo demás; 30 % más por Geisha, 15 % por SL28, 15 % menos por Castillo | 15 costales de verde vendidos |
+
+Los nombres internos de los compradores no cambiaron, para no dañar las partidas guardadas. Al abrir una partida anterior, un Despacho que recibía algo que su comprador ya no quiere pasa al exportador o a la Federación.
+
+**Marcas.** Los dibujos y logos están en `src/render/marcas/` y son de cada empresa: no se publican sin su permiso.
+
+- **Local del comprador:** sale en la ficha del Despacho, en el aviso de comprador nuevo y en la guía. En el mapa, cada Despacho lleva el logo de su comprador.
+- **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata.
+- **Rappi:** cada 6 minutos de juego llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
+- **Ajustes:** el aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
+- **En la casa:** la cámara se acerca a lo que se toca: nevera, congelador, alacena, mesa de la cocina, olla, mecedora, televisor y mesa del patio. Cada producto es un dibujo de `PROD` en `src/render/marcas/arte.js`.
 
 **Precio base de la Federación, en Castillo.** Caturra paga 1,3 veces, SL28 2,4 y Geisha 4:
 

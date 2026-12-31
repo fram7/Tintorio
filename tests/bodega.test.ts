@@ -28,7 +28,7 @@ describe('una bodega, un producto', () => {
   });
 });
 
-it('el burro, el Willys y el camión llevan cada vez más costales', () => {
+it('el Willys, el camión y el avión llevan cada vez más costales', () => {
   const lleva = (n: number) => { const m = plano(), d = m.construir('muelle', 5, 5) as Muelle; d.nivel.trato = n; d.contenido.costalSeco = 20; d.total = 20; correr(m, 1); return 20 - d.total; };
   expect([0, 1, 2].map(lleva)).toEqual(TRANSPORTES.map((t) => t.carga)); expect(lleva(0)).toBe(MUELLE.carga);
 });

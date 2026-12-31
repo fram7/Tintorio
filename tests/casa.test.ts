@@ -101,7 +101,7 @@ describe('la casa principal', () => {
     const ids = [...Object.keys(COSAS) as IdCosa[], ...FINCAS.flatMap((f) => FINCA[f].precios.map((_, i) => `${f}-${i + 1}`))] as IdPuesto[];
     for (const id of ids) expect(mueble(id), id).not.toMatch(/undefined|NaN/);
     for (let t = 0; t < 5; t++) expect(new Set(['cauca', 'huila', 'sierra'].map((r) => fachada(r as 'cauca', t, 1))).size).toBe(3);
-    const m = nueva(sierra); llenar(m); for (const c of TODOS) expect(fondo('sierra', c, m.casa)).not.toMatch(/undefined|NaN/); expect(casaEnMapa('huila', m.casa)).not.toMatch(/undefined|NaN/);
+    const m = nueva(sierra); llenar(m); for (const c of TODOS) expect(fondo('sierra', c, m.casa).replace(/data:[^"]+/g, '')).not.toMatch(/undefined|NaN/); expect(casaEnMapa('huila', m.casa)).not.toMatch(/undefined|NaN/);
   });
   it('la casa queda de postal cuando tiene todo lo de afuera', () => {
     expect(NIVELES.map(topeCasa)).toEqual([1, 2, 3, 4]); const m = nueva(); expect(encanto(m.casa, valle)).toMatchObject({ tiene: 0, puesto: 0 }); llenar(m); expect(encanto(m.casa, valle).puesto).toBe(4);

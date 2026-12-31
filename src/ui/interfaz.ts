@@ -1,4 +1,8 @@
 import { responde } from './adornos';
+import { recibe, recibir } from './visitas';
+import { iconoDespacho } from '../render/caras';
+import { LOCAL } from '../render/marcas/arte.js';
+import { EMBLEMA } from '../render/marcas/logos';
 import type { IdPuesto } from '../data/casa';
 import { otraCancion, suena, ponerVolumen, sonar, volumenDe } from '../sonido';
 import type { Giro } from '../sim/mundo';
@@ -135,7 +139,7 @@ const hecho = (m: Mundo, t: TipoBase, n = 1) => m.totalDe(m.producido, t) >= n;
 const vende = (m: Mundo, t: TipoBase) => m.totalDe(m.vendido, t) > 0;
 const vendeDe = (m: Mundo, v: Variedad) => (Object.keys(m.vendido) as TipoObjeto[]).some((t) => VARIEDAD_DE[t] === v);
 interface Meta { texto: string; lista: (m: Mundo) => boolean; /** Con campos ya arados o con lotes sueltos. */ campos?: boolean; meta?: MetaNivel; /** Piezas que pide, en orden: se resaltan en el menú. */ piezas?: readonly TipoEdificio[] }
-const CORTO_COMPRADOR: Record<IdComprador, string> = { federacion: 'Federación', intermediario: 'Intermediario', tostadora: 'Tostadora', exportador: 'Exportador' };
+const CORTO_COMPRADOR: Record<IdComprador, string> = { federacion: 'Federación', intermediario: 'Starbucks', tostadora: 'Differente', exportador: 'Exportador' };
 /** Primeros pasos que se enseñan en la primera finca de la historia. */
 const PASOS_HISTORIA = 3;
 const METAS: Meta[] = [
@@ -144,7 +148,7 @@ const METAS: Meta[] = [
   { texto: 'Pon un Recibo cerca: ahí se pesa la cereza', lista: (m) => m.recibos.size > 0, piezas: ['recibo'] },
   { texto: 'Construye una casa de trabajadores: 2 recolectores salen a coger lo maduro', lista: (m) => m.casas.size > 0, piezas: ['casa'] },
   { texto: 'Pon una ensacadora y llévale cereza con brazos y banda', lista: (m) => hecho(m, 'costalCereza'), piezas: ['ensacadora', 'brazo'] },
-  { texto: 'Pon el Despacho y pásale el costal con un brazo: el burro lo lleva y te pagan', lista: (m) => Object.keys(m.vendido).length > 0, piezas: ['muelle', 'brazo'] },
+  { texto: 'Pon el Despacho y pásale el costal con un brazo: el Willys lo lleva y te pagan', lista: (m) => Object.keys(m.vendido).length > 0, piezas: ['muelle', 'brazo'] },
   { texto: 'Toca una casa de trabajadores, el Recibo u otra pieza y mejórala', lista: (m) => [...m.entidades.values()].some((e) => e.invertido > 0) },
   { texto: 'Desbloquea una pieza: toca una gris para ver cómo', lista: (m) => m.mejoras.size > 0 },
   { texto: 'Vende un costal de pergamino húmedo: paga 3 veces más', lista: (m) => vende(m, 'costalHumedo') },
@@ -195,13 +199,6 @@ const numero = (n: number) => Math.round(n).toLocaleString('de-DE');
 const EN_BOLSA = ['cajaTostado', 'bolsaTostado', 'cajaHoney', 'bolsaHoney', 'cajaNatural', 'bolsaNatural', 'cajaBio', 'bolsaBio', 'cajaCofer', 'bolsaCofer'] as const;
 const cantidad = (t: TipoObjeto, n: number) => `${numero(n)}${esCostal(t) ? '' : ' kg'}`;
 const decimal = (n: number) => (Math.round(n * 10) / 10).toLocaleString('de-DE');
-/** Un almacén, un sombrero, una taza y un barco. */
-const ICONO_COMPRADOR: Record<IdComprador, string> = {
-  federacion: 'M3 10l9-6 9 6M5 10v10M19 10v10M3 20h18M10 20v-6h4v6',
-  intermediario: 'M2 15c3 3 17 3 20 0M6 15l1.5-8c.3-1.500 2.500-1 4.500 0 2-1 4.200-1.500 4.500 0L18 15M6.500 12.500h11',
-  tostadora: 'M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2.500 2.500 0 0 1 0 5h-2M8 7c-1-1.500 1-2 0-4M12 7c-1-1.500 1-2 0-4',
-  exportador: 'M3 14h18l-3 6H6zM7 14V9h10v5M12 9V4M12 4l4 2-4 1.500',
-};
 const MINUTO = 60 * TPS;
 const fila = (a: string, b: string | number) => `<dt>${a}</dt><dd>${b}</dd>`;
 /** En qué se empaca cada producto para venderlo. */
@@ -486,7 +483,7 @@ export class Interfaz {
       const s = n ? `-${n}` : '';
       if (t in DISENOS) return figura(t, n);
       if (t === 'casa' || t === 'bodega') return atlas.icono(t + s);
-      if (t === 'muelle') return atlas.icono(['burro', 'willys', 'camion'][n]!);
+      if (t === 'muelle') { const c = crear('canvas'); c.width = c.height = 128; iconoDespacho(atlas, c.getContext('2d')!, { trato: n }, 128); return c; }
       if (t === 'banda') return atlas.icono(`banda${s}-recta-6`);
       const c = crear('canvas'), g = c.getContext('2d')!; c.width = c.height = 96;
       if (esTipoBrazo(t)) { g.drawImage(atlas.icono(`${t}-base${s}`, 64), 28, 16); g.translate(60, 48); g.rotate(Math.PI); g.drawImage(atlas.icono(`${t}-brazo${s}`, 58), -8, -28); }
@@ -902,6 +899,12 @@ export class Interfaz {
     }
     const cancion = crear('button', 'cancion'), pone = () => { const c = suena(); cancion.replaceChildren(crear('span', '', `♪ ${c.nombre}`), crear('small', '', 'Otra canción')); };
     pone(); cancion.onclick = () => { otraCancion(); pone(); cancion.blur(); }; en!.append(cancion);
+    grupo('Avisos y visitas');
+    for (const [v, nombre, dice] of [['nequi', 'Aviso de Nequi', 'Cuando bates tu récord de venta'], ['rappi', 'Moto de Rappi', 'Pasa por un café y deja monedas']] as const) {
+      const b = crear('button', 'interruptor'), t = crear('span'); t.append(crear('strong', '', nombre), crear('small', '', dice)); b.append(t, crear('i'));
+      b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(recibe(v)));
+      b.onclick = () => { const si = !recibe(v); recibir(v, si); b.setAttribute('aria-checked', String(si)); b.blur(); }; en!.append(b);
+    }
     grupo('Copia de tus fincas'); en!.classList.add('pares');
     boton('Guardar una copia', 'Descarga un archivo con todas', () => {
       this.accionesFinca.guardar();
@@ -1278,7 +1281,7 @@ export class Interfaz {
         titulo.append(b);
       }
       this.mejorasPieza.replaceChildren(titulo, ...pistas.map((p) => {
-        const { nombre: suele } = PISTAS[p], n = e.nivel[p] ?? 0, topada = this.mundo.piezaTopada(e, p), nombre = ETAPAS[e.tipo] ? `${ETAPAS[e.tipo]![n]}${n < 2 && !topada ? ` → ${ETAPAS[e.tipo]![n + 1]![e.tipo === 'tienda' ? 'toString' : 'toLowerCase']().replace('willys', 'Willys')}` : ''}` : suele, ve = (k: number) => (p === 'paso' ? `${mueve(e.tipo as TipoBanda | TipoBrazo, k)}/min` : verNivel(e.tipo, p, k)), uno = this.mundo.precioMejora(e, p), precio = uno === null ? null : this.mundo.suben(e, p, todas).reduce((a, o) => a + this.mundo.precioMejora(o, p)!, 0), b = crear('button');
+        const { nombre: suele } = PISTAS[p], n = e.nivel[p] ?? 0, topada = this.mundo.piezaTopada(e, p), nombre = ETAPAS[e.tipo] ? `${ETAPAS[e.tipo]![n]}${n < 2 && !topada ? ` → ${ETAPAS[e.tipo]![n + 1]![e.tipo === 'tienda' || e.tipo === 'muelle' ? 'toString' : 'toLowerCase']()}` : ''}` : suele, ve = (k: number) => (p === 'paso' ? `${mueve(e.tipo as TipoBanda | TipoBrazo, k)}/min` : verNivel(e.tipo, p, k)), uno = this.mundo.precioMejora(e, p), precio = uno === null ? null : this.mundo.suben(e, p, todas).reduce((a, o) => a + this.mundo.precioMejora(o, p)!, 0), b = crear('button');
         b.append(crear('span', '', todas && uno !== null ? `${nombre} en ${van(p)}` : nombre), crear('strong', '', precio === null ? ve(n) : `${ve(n)} → ${ve(n + 1)}`), crear('span', 'precio', topada ? `Sigue ${NIVELES.find((x) => x.piezas > n)!.donde}` : precio === null ? 'Al máximo' : numero(precio)));
         if (precio !== null) b.lastElementChild!.prepend(this.grano('moneda' as TipoObjeto));
         b.dataset.precio = precio === null ? 'Infinity' : String(precio);
@@ -1457,7 +1460,7 @@ export class Interfaz {
       g.drawImage(atlas.icono(`${tipo}-recta-6`), 0, 0);
       g.drawImage(flecha, 16, 16);
     } else if (tipo === 'muelle') {
-      const l = icono.width; g.drawImage(atlas.icono('muelle', l), 0, 0); g.drawImage(atlas.icono('burro', l * 0.66), l * 0.35, l * 0.14);
+      iconoDespacho(atlas, g, {}, icono.width);
     } else {
       // Como en la finca: la pinza está donde toma y la flecha, donde suelta.
       g.drawImage(atlas.icono(`${tipo}-base`, esLargo(tipo) ? 50 : 64), esLargo(tipo) ? 28 : 14, esLargo(tipo) ? 19 : 12);
@@ -1596,6 +1599,8 @@ export class Interfaz {
   }
 
   /** Aviso corto que se quita solo. */
+  /** Hay algo abierto o un mensaje por leer: lo que se asoma debe esperar. */
+  get ocupada() { return !!this.urgente || [this.cartel, this.tienda, this.casa.marco].some((x) => x.getClientRects().length > 0); }
   destello(texto: string, bueno = false, dura = TIEMPO_DESTELLO) { this.urgente = { texto, hasta: performance.now() + dura, bueno }; }
 
   /** El costal en que se vende un producto, en la variedad que más se está sacando. */
@@ -1617,7 +1622,7 @@ export class Interfaz {
     const cual = `${p}${por}${otro ?? ''}`;
     if (en.dataset.cual !== cual) {
       en.dataset.cual = cual; en.classList.toggle('no', !p);
-      en.innerHTML = p ? `${numero(p)}${trazos(ICONO_COMPRADOR[mio!.quien], 2)}` : '–';
+      en.innerHTML = p ? `${numero(p)}${EMBLEMA[mio!.quien]}` : '–';
       en.title = p ? `Lo compra: ${COMPRADORES[mio!.quien].nombre}` : otro ? `Tu comprador no lo recibe; ${COMPRADORES[otro].nombre} sí` : c ? 'Nadie lo compra' : 'No se vende así: sigue procesándolo';
     }
     return p;
@@ -1634,9 +1639,10 @@ export class Interfaz {
     const cerrado = (c: IdComprador) => fama < COMPRADORES[c].pide, cuenta = (c: IdComprador) => (cerrado(c) ? `${COMPRADORES[c].nombre}: te compra cuando vendas ${COMPRADORES[c].pide} costales de café verde. Llevas ${fama}.` : COMPRADORES[c].dice);
     const suelto = () => { pie.textContent = cuenta(puesto); };
     const decir = (e: HTMLElement, texto: string) => { e.title = texto; e.onpointerenter = () => { pie.textContent = texto; }; e.onpointerleave = (o) => { if (o.pointerType === 'mouse') suelto(); }; };
+    const local = crear('div', 'local', `<svg viewBox="0 0 260 190" aria-hidden="true">${LOCAL[puesto]}</svg>`);
     tabla.style.setProperty('--columnas', String(quienes.length));
     tabla.append(crear('span'), ...quienes.map((c) => {
-      const b = crear('button', cerrado(c) ? 'cerrado' : '', trazos(ICONO_COMPRADOR[c], 2));
+      const b = crear('button', cerrado(c) ? 'cerrado' : '', `<i class="emblema">${EMBLEMA[c]}</i>`);
       b.append(crear('span', '', cerrado(c) ? `${fama} de ${COMPRADORES[c].pide}` : CORTO_COMPRADOR[c]));
       b.setAttribute('aria-label', `Venderle a ${COMPRADORES[c].nombre}`); b.setAttribute('aria-pressed', String(c === puesto)); b.setAttribute('aria-disabled', String(cerrado(c)));
       decir(b, cuenta(c)); b.onclick = () => { if (cerrado(c)) pie.textContent = cuenta(c); else this.venderA(c); b.blur(); };
@@ -1655,7 +1661,8 @@ export class Interfaz {
       }));
     }
     suelto();
-    return [crear('h3', '', 'A quién le vendes'), tabla, pie];
+    const junto = crear('div', 'compra'); junto.append(local, tabla, pie);
+    return [crear('h3', '', 'A quién le vendes'), junto];
   }
   private mejorPara(c: TipoCostal) { return (Object.keys(COMPRADORES) as IdComprador[]).filter((x) => this.mundo.compra(x) && this.mundo.precioDeVenta(x, c)).sort((a, b) => this.mundo.precioDeVenta(b, c) - this.mundo.precioDeVenta(a, c))[0]; }
   private cuentas!: HTMLElement;
@@ -1717,6 +1724,19 @@ export class Interfaz {
     if (this.botonRehacer.disabled === h.puedeRehacer) this.botonRehacer.disabled = !h.puedeRehacer;
   }
 
+  private abren: Set<IdComprador> | null = null;
+  /** Cuando un comprador nuevo se interesa en el café: un aviso grande, con su local. */
+  private revisarCompradores() {
+    const m = this.mundo, hoy = this.atienden().filter((c) => m.fama() >= COMPRADORES[c].pide);
+    if (!this.abren) { this.abren = new Set(hoy); return; } // Los que ya compraban al abrir no se anuncian.
+    if (hoy.length <= this.abren.size) return;
+    if (this.enCartel || this.casa.abierta || !this.tienda.hidden || (!this.info.hidden && this.info.classList.contains('fija')) || this.naceDe) return; // Espera su turno.
+    const c = hoy.find((x) => !this.abren!.has(x))!, muelle = [...m.muelles][0]; this.abren.add(c);
+    sonar('logro');
+    this.mostrarCartel(`${COMPRADORES[c].nombre.replace(/^Exportador$/, 'Un exportador')} quiere tu café`, `${COMPRADORES[c].dice}\n\nPara venderle, toca el Despacho y escógelo.`, [], muelle
+      ? [['Ver el Despacho', () => { this.accionesFinca.irA(muelle.x + 1.5, muelle.y + 1.5); this.accionesFinca.senalar({ x: muelle.x, y: muelle.y, lado: 3, alto: 3 }); }], ['Después', () => {}]] : [['¡Qué bien!', () => {}]]);
+    this.cartel.querySelector('section')!.prepend(crear('div', 'local grande', `<svg viewBox="0 0 260 190" aria-hidden="true">${LOCAL[c]}</svg>`));
+  }
   private readonly gano = crear('button', 'gano panel');
   private hitos = -1;
   private readonly tips: Tips;
@@ -1760,6 +1780,7 @@ export class Interfaz {
 
   actualizar() {
     this.casa.actualizar();
+    this.revisarCompradores();
     this.avisarOrgullo();
     this.revisarMejoras();
     this.revisarCostos();

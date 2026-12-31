@@ -14,7 +14,7 @@ import { farolApagado } from '../ui/adornos';
 import { DISENOS, caraDe } from './maquinas';
 import type { Movil, Pose } from './maquinas/trazos';
 import { Paseo, type Punto } from './paseo';
-import { adornosDe, baseDe, carroDe, nivelCara, sitioDe } from './caras';
+import { adornosDe, baseDe, carroDe, nivelCara, sitioDe, tamanoDe } from './caras';
 import { crearTerreno } from './terreno';
 
 const ESCALA = CASILLA / RES;
@@ -30,7 +30,7 @@ export interface Fantasma { tipo: TipoEdificio; x: number; y: number; dir: Dir; 
 /** La banda común cambia de cara con cada mejora. */
 type Aspecto = 'banda' | 'banda-1' | 'banda-2' | 'rapida';
 const ASPECTOS: readonly Aspecto[] = ['banda', 'banda-1', 'banda-2'];
-interface VistaEdificio { /** Piezas que van y vienen, con los segundos que lleva trabajando. */ mueve?: { s: Sprite; m: Movil; x: number; y: number }[]; /** Kilos en la pesa digital. */ letras?: Text; t: number; quieta?: boolean; marca?: Sprite; base: Sprite; gira?: Sprite; brilla?: Sprite; lleno?: Sprite; aviso?: Sprite; luz?: Sprite; barra?: Sprite; carro?: Sprite; /** Lo que se le agrega al mejorarla. */ extras: Sprite[]; nivel: number; entrada?: Medidor; salida?: Medidor }
+interface VistaEdificio { /** Piezas que van y vienen, con los segundos que lleva trabajando. */ mueve?: { s: Sprite; m: Movil; x: number; y: number }[]; /** Kilos en la pesa digital. */ letras?: Text; t: number; quieta?: boolean; marca?: Sprite; base: Sprite; gira?: Sprite; brilla?: Sprite; lleno?: Sprite; aviso?: Sprite; luz?: Sprite; barra?: Sprite; carro?: Sprite; /** La del avión. */ sombra?: Sprite; /** El distintivo de quien compra. */ vende?: Sprite; /** Lo que se le agrega al mejorarla. */ extras: Sprite[]; nivel: number; entrada?: Medidor; salida?: Medidor }
 /** Barra vertical que muestra qué tan lleno está algo. */
 interface Medidor { fondo: Sprite; nivel: Sprite; alto: number }
 /** `entra` y `sale` son las flechas que muestran de dónde toma y dónde suelta. */
@@ -195,6 +195,24 @@ export class Vista {
     if (g.de.s.destroyed) { g.caja.visible = false; return; }
     g.caja.visible = falta > 0; g.caja.position.set(g.de.s.x, g.de.s.y - 32);
     g.de.s.scale.set(ESCALA * (falta > 900 ? 1 + 0.16 * Math.abs(Math.sin(falta / 95)) : 1)); // Brinca al contestar.
+  }
+  private readonly moto = new Container();
+  private readonly plazo = new Graphics();
+  private monedas: { x: number; y: number; dx: number; t: number }[] = [];
+  private readonly saltos = new Graphics();
+  /** La moto del domicilio, en casillas. El aro muestra cuánto espera todavía. */
+  ponerMoto(p: { x: number; y: number; alfa: number; queda: number } | null) {
+    if (!this.moto.parent) { const s = new Sprite(this.atlas.obtener('moto')); s.anchor.set(0.5, 0.47); s.scale.set(ESCALA * 0.92); this.moto.addChild(this.plazo, s); this.capaAire.addChild(this.moto); }
+    this.moto.visible = !!p; if (!p) return;
+    const [, s] = this.moto.children as [Graphics, Sprite];
+    this.moto.position.set(p.x * CASILLA, p.y * CASILLA); this.moto.alpha = p.alfa; s.y = p.queda ? Math.sin(performance.now() / 45) * 0.3 : 0;
+    this.plazo.clear(); if (p.queda) this.plazo.arc(0, 0, 44, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.queda).stroke({ width: 3.5, color: 0xfff7de, cap: 'round' });
+  }
+  saltarMonedas(x: number, y: number) { for (let i = 0; i < 7; i++) this.monedas.push({ x: x * CASILLA, y: y * CASILLA - 6, dx: (i - 3) * 13, t: 0 }); if (!this.saltos.parent) this.capaAire.addChild(this.saltos); }
+  private moverMonedas(segundos: number) {
+    if (!this.monedas.length) return;
+    this.saltos.clear(); this.monedas = this.monedas.filter((m) => (m.t += segundos * 1.1) < 1);
+    for (const m of this.monedas) { const x = m.x + m.dx * m.t, y = m.y - Math.sin(m.t * Math.PI) * 42; this.saltos.circle(x, y + 0.8, 4.6).fill(0xa8791c).circle(x, y, 4.3).fill(0xf2b632).circle(x, y, 2.9).fill(0xffd95a); }
   }
   private moverMascotas(t: number) {
     const da = Math.min(0.1, Math.max(0, t - this.antesMascotas)); this.antesMascotas = t;
@@ -398,7 +416,7 @@ export class Vista {
       const nombre = esLote(e) ? `${e.tipo}-0` : e.tipo;
       const v: VistaEdificio = { base: crear(nombre, this.capaEdificios), extras: [], nivel: 0, t: azar(e.id, 1, 131) * 20 };
       const parte = (n: string, dx = 0, dy = 0) => { const s = crear(n, this.capaEdificios); s.position.set(cx + dx, cy + dy); return s; };
-      if (e.tipo === 'muelle') v.carro = parte('burro', 10, -4);
+      if (e.tipo === 'muelle') { v.sombra = parte('avianca-sombra'); v.carro = parte('willys'); this.capaAire.addChild(v.sombra, v.carro); v.vende = parte(`vende-${e.comprador}`); }
       if (e.tipo === 'bodega') { v.lleno = parte('letrero', 0, -8); v.marca = parte('cereza', 0, -8); v.marca.scale.set(ESCALA * 1.15); v.marca.visible = false; }
       if (empaca(e)) { v.lleno = parte('letrero', -9, -17); v.lleno.scale.set(ESCALA * 0.8); v.marca = parte('cereza', -9, -17); v.marca.visible = false; }
       if (e.tipo === 'tienda') { v.lleno = parte('letrero', 17, 16); v.lleno.scale.set(ESCALA * 0.92); v.marca = parte('cereza', 17, 16); v.marca.scale.set(ESCALA * 1.02); v.marca.visible = false; }
@@ -445,7 +463,7 @@ export class Vista {
       this.brazos.delete(e);
     } else {
       const v = this.edificios.get(e.id);
-      for (const s of [...v?.extras ?? [], ...(v?.mueve ?? []).map((p) => p.s), v?.letras, v?.base, v?.gira, v?.marca, v?.lleno, v?.aviso, v?.luz, v?.barra, v?.carro, v?.entrada?.fondo, v?.entrada?.nivel, v?.salida?.fondo, v?.salida?.nivel]) s?.destroy();
+      for (const s of [...v?.extras ?? [], ...(v?.mueve ?? []).map((p) => p.s), v?.letras, v?.base, v?.gira, v?.marca, v?.lleno, v?.aviso, v?.luz, v?.barra, v?.carro, v?.sombra, v?.vende, v?.entrada?.fondo, v?.entrada?.nivel, v?.salida?.fondo, v?.salida?.nivel]) s?.destroy();
       this.edificios.delete(e.id);
     }
   }
@@ -465,7 +483,7 @@ export class Vista {
     v.nivel = nivel;
     for (const s of v.extras) s.destroy();
     v.extras = [];
-    if (e.tipo === 'casa' || e.tipo === 'bodega' || e.tipo === 'ensacadora' || e.tipo === 'escogida') v.base.texture = this.atlas.obtener(baseDe(e.tipo, e.nivel));
+    if (e.tipo === 'casa' || e.tipo === 'bodega' || e.tipo === 'muelle' || e.tipo === 'ensacadora' || e.tipo === 'escogida') v.base.texture = this.atlas.obtener(baseDe(e.tipo, e.nivel));
     if (e.tipo === 'casa' || e.tipo === 'bodega') return;
     if (e.tipo in DISENOS) this.armar(e, v);
     if (v.carro) v.carro.texture = this.atlas.obtener(carroDe(e.nivel));
@@ -515,7 +533,11 @@ export class Vista {
   /** El puesto de cargue mira hacia donde sale el transporte. */
   private mirarMuelle(e: Muelle, v: VistaEdificio) {
     const a = e.dir * Math.PI / 2;
-    v.base.rotation = a; v.carro!.rotation = a; for (const s of v.extras) s.rotation = a;
+    v.base.rotation = a; v.carro!.rotation = v.sombra!.rotation = a;
+    // El letrero va atrás, en la esquina, y siempre derecho.
+    const [ux, uy] = [DX[e.dir], DY[e.dir]];
+    v.vende!.position.set((e.x + 1.5) * CASILLA - ux * 33 - uy * 34, (e.y + 1.5) * CASILLA - uy * 33 + ux * 34); v.vende!.texture = this.atlas.obtener(`vende-${e.comprador}`);
+    for (const s of v.extras) s.rotation = a;
   }
 
   private casaPintada = false;
@@ -579,11 +601,13 @@ export class Vista {
     if (e.tipo === 'muelle') {
       if (e.viaje === MUELLE.ticksViaje && this.ultimaVenta.get(e.id) !== this.mundo.tick) { this.ultimaVenta.set(e.id, this.mundo.tick); this.pulso(e.x, e.y, 3, AMBAR); if (seVe) this.alVender(); }
       // Sale hacia donde mira, desaparece y vuelve por el mismo lado.
-      const t = e.viaje / MUELLE.ticksViaje, fuera = e.viaje ? Math.min(1, (1 - t) / 0.06, t / 0.06) : 0;
-      const lejos = sitioDe(e.nivel) + fuera * fuera * 45, [ux, uy] = [DX[e.dir], DY[e.dir]];
-      v.carro!.position.set((e.x + 1.5) * CASILLA + ux * lejos + uy * 4, (e.y + 1.5) * CASILLA + uy * lejos - ux * 4);
+      const t = e.viaje / MUELLE.ticksViaje, vuela = (e.nivel.trato ?? 0) === 2, dura = vuela ? 0.12 : 0.06, fuera = e.viaje ? Math.min(1, (1 - t) / dura, t / dura) : 0;
+      const lejos = sitioDe(e.nivel) + fuera * fuera * (vuela ? 190 : 45), [ux, uy] = [DX[e.dir], DY[e.dir]], k = ESCALA * tamanoDe(e.nivel), cx = (e.x + 1.5) * CASILLA + ux * lejos + uy * 3, cy = (e.y + 1.5) * CASILLA + uy * lejos - ux * 3;
+      v.carro!.position.set(cx, cy - (vuela ? fuera * 14 : 0)); v.carro!.scale.set(k * (vuela ? 1 + fuera * 0.4 : 1));
       this.mirarMuelle(e, v);
-      v.carro!.alpha = 1 - fuera;
+      v.carro!.alpha = vuela ? Math.min(1, (1 - fuera) * 2.5) : 1 - fuera;
+      // El avión deja su sombra en el suelo mientras sube.
+      v.sombra!.visible = vuela; if (vuela) { v.sombra!.position.set(cx + 2 + fuera * 10, cy + 3 + fuera * 22); v.sombra!.scale.set(k); v.sombra!.alpha = 0.3 * v.carro!.alpha; }
     }
     const estado: Estado | null = e.tipo === 'bodega' ? (lleno.salida!.cantidad >= lleno.salida!.maximo * 0.95 ? 'salida-llena' : 'trabajando') : 'estado' in e ? e.estado : null;
     const trabaja = estado === 'trabajando' && (!('avance' in e) || esLote(e) || e.avance >= 0);
@@ -631,6 +655,7 @@ export class Vista {
     const visible = (x: number, y: number, lado = 0) => x + lado >= x0 && x <= x1 && y + lado >= y0 && y <= y1;
 
     // La textura avanza media casilla por ciclo, al mismo ritmo que los objetos.
+    this.moverMonedas(1 / 60);
     const cuadro = (v: number) => Math.floor(((mundo.tick + alfa) * v % SEPARACION) / SEPARACION * CUADROS_BANDA) % CUADROS_BANDA;
     const cuadroDe: Record<Aspecto, number> = { banda: cuadro(VELOCIDAD.banda), 'banda-1': cuadro(VELOCIDAD.banda * 2), 'banda-2': cuadro(VELOCIDAD.banda * 4), rapida: cuadro(VELOCIDAD.divisor) };
     const p = { x: 0, y: 0 };
@@ -926,7 +951,7 @@ export class Vista {
         if (f.valido) sale.tint = 0xffc83d;
         sale.alpha = 1;
         poner('flecha', -DX[f.dir] * (0.72 + mas), -DY[f.dir] * (0.72 + mas), ESCALA * 0.42, rot).alpha = 0.9;
-      } else { const sale = f.tipo === 'muelle', [ux, uy] = [DX[f.dir], DY[f.dir]]; poner(f.tipo in SIEMBRA ? `${f.tipo}-2` : baseDe(f.tipo, f.nivel ?? {}), 0, 0, ESCALA, sale ? rot : 0); if (sale) { poner(carroDe(f.nivel ?? {}), ux * 0.31 + uy * 0.12, uy * 0.31 - ux * 0.12, ESCALA, rot); poner('flecha', ux * 1.72, uy * 1.72, ESCALA * 0.7, rot).tint = f.valido ? 0xffc83d : tinte; } }
+      } else { const sale = f.tipo === 'muelle', [ux, uy] = [DX[f.dir], DY[f.dir]]; poner(f.tipo in SIEMBRA ? `${f.tipo}-2` : baseDe(f.tipo, f.nivel ?? {}), 0, 0, ESCALA, sale ? rot : 0); if (sale) { const n = f.nivel ?? {}, a = sitioDe(n) / CASILLA; poner(carroDe(n), ux * a + uy * 0.09, uy * a - ux * 0.09, ESCALA * tamanoDe(n), rot); poner('flecha', ux * 1.72, uy * 1.72, ESCALA * 0.7, rot).tint = f.valido ? 0xffc83d : tinte; } }
     }
   }
 

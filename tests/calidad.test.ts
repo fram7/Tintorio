@@ -71,7 +71,7 @@ describe('calidad de vida', () => {
     expect(RECETAS.ensacadora.filter((r) => 'bultoAbono' in r.sale)).toHaveLength(1);
     e.entrada.abono = 40; e.entrada.cereza = 40; const plata = m.monedas; m.paso(); expect(e.receta.sale).toHaveProperty('costalCereza');
     correr(m, 1200); expect(m.vendido).toMatchObject({ costalCereza: 1, bultoAbono: 1 }); expect(m.monedas - plata).toBe(35);
-    expect([precioCon('intermediario', 'bultoAbono'), precioCon('exportador', 'bultoAbono')]).toEqual([18, 0]);
+    expect((['federacion', 'intermediario', 'tostadora', 'exportador'] as const).map((c) => precioCon(c, 'bultoAbono'))).toEqual([15, 0, 0, 0]);
     expect(INSUMOS.abono.precio * 40).toBeGreaterThan(18); // Comprarlo para revenderlo no puede dejar plata.
   });
   it('vaciar bota lo que llevan la banda y el brazo, y deshacer lo devuelve', () => {

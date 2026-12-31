@@ -1,7 +1,7 @@
 import type { IdMejora } from '../data/mejoras';
 import { acomodar, COSAS, esMascota, MUESTRA_MEJORA, PRECIO_PINTURA, topeCasa, traerCasa, type CasaPrincipal, type IdPuesto } from '../data/casa';
 import { FINCA, type IdFinca } from '../data/finca';
-import { FRUTAS, INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
+import { COMPRADORES, precioCon, FRUTAS, INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
 import type { Dir } from '../sim/direcciones';
 import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
@@ -53,6 +53,8 @@ interface Guardada {
   vistos?: TipoBase[];
   /** Lo vendido en los últimos minutos. */
   ventas?: Mundo['ventas'];
+  /** Falta en las de antes de que cada comprador fuera una marca y dejara de recibir unas cosas. */
+  mejorVenta?: number;
   /** Falta en las de antes de que cada región tuviera su propia forma. */
   mapa?: number;
   edificios: ({ tipo: TipoEdificio; x: number; y: number; dir?: Dir; boca?: Boca; sigue?: Dir | null } & Record<string, unknown>)[];
@@ -68,7 +70,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number, fecha?: number
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, mejorVenta: m.mejorVenta, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);
@@ -163,6 +165,12 @@ export function cargar(m: Mundo, texto: string): boolean {
   // Antes una sola tienda vendía de todo: la que pide algo de una cadena mejor queda en esa, de regalo.
   for (const t of m.tiendas) if (t.pide && !surte(t, t.pide)) t.nivel.ritmo = INSUMOS[t.pide].nivel;
   m.reenlazar();
+  m.mejorVenta = d.mejorVenta ?? Math.max(0, ...m.ventas.map((v) => v.monto));
+  // Un Despacho que quedó con algo que su comprador ya no quiere pasa a uno que sí, para que no se tranque.
+  if (d.mejorVenta === undefined) for (const q of m.muelles) {
+    const trae = [...Object.keys(q.contenido).filter((t) => q.contenido[t as TipoCostal]), ...[...m.brazos].filter((b) => m.puntas(b).destino === q).flatMap((b) => { const { origen: o } = m.puntas(b); return [b.mano, ...(o && 'salida' in o ? Object.keys(o.salida).filter((t) => o.salida[t as TipoCostal]) : [])]; })].filter((t): t is TipoCostal => !!t && t in PRECIO);
+    if (trae.some((t) => !precioCon(q.comprador, t))) q.comprador = trae.every((t) => precioCon('exportador', t)) && m.compra('exportador') && m.fama() >= COMPRADORES.exportador.pide ? 'exportador' : 'federacion';
+  }
   if (!d.rumbos) for (const b of m.bandas) if (b.tipo === 'garrucha' && b.sigue !== null && !b.otra) m.ponerRumbo(b, null);
   // Si la finca ya no tiene ese campo, vuelve lo que costó sembrarlo.
   d.campos?.forEach((s, i) => { const c = m.campos[i]; if (!c) devuelve += s.pagado ?? 0; else { Object.assign(c, s); if (!d.precios && s.variedad && !(s.variedad === 'castillo' && areaDe(c) <= REGALO)) c.pagado = areaDe(c) * SEMILLA[s.variedad]; m.alCambiarCampo(c); } });

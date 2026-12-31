@@ -1,7 +1,7 @@
 /** Todo lo que suena lo hace el juego en el momento: no hay grabaciones que bajar ni permisos de nadie. */
 import { Banda, CANCIONES } from './musica';
 
-export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu' | 'pito' | 'quiebra' | 'caen' | 'moneda' | 'clic' | 'quiqui' | 'rebuzno' | 'fuego' | 'tapa' | 'puerta' | 'postigo' | 'madera' | 'tela' | 'metal' | 'hojas' | 'motor' | 'brillo' | 'mecha' | 'gota' | 'lluvia' | 'latido' | 'canal' | 'muerde' | 'brindis';
+export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu' | 'pito' | 'quiebra' | 'caen' | 'moneda' | 'clic' | 'quiqui' | 'rebuzno' | 'olla' | 'nequi' | 'fuego' | 'tapa' | 'puerta' | 'postigo' | 'madera' | 'tela' | 'metal' | 'hojas' | 'motor' | 'brillo' | 'mecha' | 'gota' | 'lluvia' | 'latido' | 'canal' | 'muerde' | 'brindis';
 const LLAVE = 'pachorio-sonido';
 /** Cada cuánto puede repetirse, en segundos: al trazar veinte bandas no suenan veinte golpes. */
 const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5, muu: 0.9, coco: 0.5, glu: 0.4, pito: 1.2, quiebra: 0.3, caen: 0.5, moneda: 0.4, clic: 0.1, quiqui: 1.6, rebuzno: 1.8, motor: 1, lluvia: 1, puerta: 0.6 };
@@ -66,6 +66,9 @@ function soplo(de: number, a: number, dura: number, fuerza: number, cuando = 0, 
 const HACE: Record<Sonido, () => void> = {
   fuego: () => { soplo(300, 900, 0.5, 0.7); [0.08, 0.17, 0.3, 0.38].forEach((t) => soplo(3200, 2400, 0.03, 0.6, t, 2)); },
   tapa: () => { [0, 0.09, 0.17, 0.23, 0.28].forEach((t, k) => { tono(1450 - k * 60, 1300, 0.07, 0.16 - k * 0.02, 'triangle', t); tono(2310, 2200, 0.05, 0.07, 'sine', t); }); soplo(5200, 6500, 0.4, 0.16, 0.05); },
+  // La válvula de la olla a presión, y el aviso de que llegó plata.
+  olla: () => { soplo(5200, 7000, 0.95, 0.5); for (let k = 0; k < 7; k++) tono(2300 + (k % 2) * 90, 2380, 0.12, 0.07, 'sine', k * 0.13); },
+  nequi: () => { tono(880, 880, 0.28, 0.26, 'triangle'); tono(1320, 1320, 0.42, 0.24, 'triangle', 0.12); tono(1760, 1760, 0.5, 0.12, 'sine', 0.24); },
   puerta: () => { [0, 0.14].forEach((t) => { tono(180, 95, 0.08, 0.5, 'triangle', t); soplo(700, 400, 0.04, 0.4, t); }); voz([210, 260, 240, 330, 290], [900, 1300, 1000, 1600, 1100], 0.5, 0.16, 0.42); },
   postigo: () => { voz([300, 360, 330], [1100, 1500, 1200], 0.22, 0.12); tono(150, 80, 0.09, 0.55, 'triangle', 0.27); soplo(900, 500, 0.05, 0.45, 0.27); },
   madera: () => { tono(260, 140, 0.07, 0.42, 'triangle'); soplo(900, 600, 0.04, 0.3); tono(220, 120, 0.07, 0.25, 'triangle', 0.13); },

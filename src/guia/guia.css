@@ -87,3 +87,15 @@ section { max-width: 1368px; margin: auto; padding: 22px 24px 120px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .autor .pieza > p { margin: 0; max-width: 62ch; font-size: 16px; line-height: 1.5; } .autor .firma { font-weight: 800; color: var(--verde); } .autor header canvas { width: 44px; height: 44px; }
+
+.dibujos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.dibujos figure { margin: 0; display: grid; grid-template-rows: 104px auto; gap: 5px; text-align: center; font-size: 13px; font-weight: 700; }
+.dibujos :is(canvas, span) { width: 100%; height: 104px; border-radius: 8px; background: #8cb05a; object-fit: contain; overflow: hidden; }
+.dibujos canvas { box-sizing: border-box; padding: 6px; }
+.dibujos span svg { display: block; width: 100%; height: 100%; background: #f1e4c4; }
+.locales { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.locales .pieza { padding: 0; overflow: hidden; }
+.locales .cab { padding: 0 14px 14px; }
+.locales svg { display: block; width: 100%; height: auto; }
+.nevera :is(.hoja, .dentro) { transform-box: fill-box; }
+.nevera.abierta .hoja { transform: scaleX(0); }

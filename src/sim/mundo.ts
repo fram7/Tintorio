@@ -1203,6 +1203,12 @@ export class Mundo {
     this.monedas -= cuesta; t.trae = t.pide; t.viaje = ticksPedido(t);
   }
 
+  /** La venta más grande de esta finca, desde la última vez que se avisó. */
+  mejorVenta = 0;
+  alRecord: (monto: number, quien: IdComprador) => void = () => {};
+  /** Un café para el del domicilio: lo que se vende en veinte segundos, y nunca menos de cinco. No cuenta como venta. */
+  cobrarDomicilio() { const da = Math.max(5, Math.round(this.gana() / 3)); this.monedas += da; return da; }
+
   private moverMuelle(m: Muelle) {
     // Un viaje a medio llenar solo cuenta por lo que lleva.
     const va = m.viaje > 0 ? m.carga : 0;
@@ -1211,18 +1217,20 @@ export class Mundo {
     if (!m.total) return;
     // Sale con lo que haya, primero lo que mejor paga.
     const { carga } = transporteDe(m);
-    let cupo: number = carga;
+    let cupo: number = carga, viaje = 0;
     if (COMPRADORES[m.comprador].completo && m.total < MUELLE.carga) return;
     for (const t of Object.keys(m.contenido).filter((k) => esCostal(k as TipoObjeto)).sort((a, b) => this.precioEn(m, b as TipoCostal) - this.precioEn(m, a as TipoCostal)) as TipoCostal[]) {
       const n = Math.min(cupo, m.contenido[t]!);
       cupo -= n; m.contenido[t]! -= n; m.total -= n;
       const monto = Math.round(this.precioEn(m, t) * (n + this.sacarEmpacados(t, n)));
-      this.monedas += monto;
+      this.monedas += monto; viaje += monto;
       if (n) this.ventas.push({ tick: this.tick, monto });
       if (n) this.vendido[t] = (this.vendido[t] ?? 0) + n;
     }
     m.carga = 1 - cupo / carga;
     m.viaje = MUELLE.ticksViaje;
+    // Tiene que ser bastante más que la anterior: si no, avisaría a cada rato.
+    if (viaje > this.mejorVenta * 1.25) { this.mejorVenta = viaje; this.alRecord(viaje, m.comprador); }
   }
 
   /** Lo que suma el empaque de `n` costales que se venden. Los de antes de llevar la cuenta no suman. */

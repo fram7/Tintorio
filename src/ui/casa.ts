@@ -51,13 +51,14 @@ export class CasaAbierta {
     this.marco.onclick = (e) => { if (e.target === this.marco) al.cerrar(); };
     titulo.append(conLapiz(this.nombre, () => mundo.nombre, (n) => { al.bautizar(n); this.nombre.textContent = mundo.nombre; }), this.avance); cab.append(titulo, this.plata, cerrar);
     this.dicho.setAttribute('role', 'status');
-    ver.append(this.escena, this.barra, this.pista, this.dicho);
+    this.lejos.hidden = true; this.lejos.onclick = () => { this.alejar(); this.decir(''); };
+    ver.append(this.escena, this.barra, this.pista, this.lejos, this.dicho);
     caja.append(cab, this.cuartos, ver, this.lista); this.marco.append(caja);
     this.arrastrar();
   }
 
   get abierta() { return !this.marco.hidden; }
-  abrir() { this.marco.hidden = false; this.escogida = null; this.firma = ''; this.dicho.textContent = ''; this.recibir(); this.pintar(); this.lista.scrollTop = 0; }
+  abrir() { this.marco.hidden = false; this.alejar(true); this.escogida = null; this.firma = ''; this.dicho.textContent = ''; this.recibir(); this.pintar(); this.lista.scrollTop = 0; }
   /** El perro llega corriendo a donde uno esté. */
   private recibir() { const v = this.sueltas.get('perro'); if (v) this.pasar('perro', v, this.cuarto); }
   /** Los cuartos por donde anda: el perro, por toda la casa; los demás, solo afuera. */
@@ -170,7 +171,7 @@ export class CasaAbierta {
         return b;
       }
       b.setAttribute('aria-pressed', String(c === this.cuarto));
-      b.onclick = () => { this.cuarto = c; this.escogida = null; this.recibir(); this.decir(''); this.pintar(); this.lista.scrollTop = 0; };
+      b.onclick = () => { this.cuarto = c; this.escogida = null; this.alejar(true); this.recibir(); this.decir(''); this.pintar(); this.lista.scrollTop = 0; };
       return b;
     }));
     this.cuartos.hidden = this.hayAqui.length < 2;
@@ -181,7 +182,7 @@ export class CasaAbierta {
   private dibujar(estrena?: IdPuesto) {
     const { casa, finca, mapa: { region } } = this.mundo, c = this.cuarto, firma = `${c}${casa.tamano}${casa.pintura}`, puestas = puestasEn(casa, finca, c), v = vistaDe(c);
     // El cuarto solo se vuelve a dibujar si cambió; los muebles, siempre.
-    if (firma !== this.firma) { this.firma = firma; this.escena.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); this.escena.innerHTML = `<g>${fondo(region, c, casa)}</g><g class="muebles"></g><g pointer-events="none">${frente(region, c, casa)}</g>`; this.escena.dataset.cuarto = c; restaurarCuarto(this.escena, c); }
+    if (firma !== this.firma) { this.firma = firma; this.cerca = null; this.ve = [v.x, v.y, v.w, v.h]; this.escena.setAttribute('viewBox', this.ve.join(' ')); this.escena.innerHTML = `<g>${fondo(region, c, casa)}</g><g class="muebles"></g><g pointer-events="none">${frente(region, c, casa)}</g>`; this.escena.dataset.cuarto = c; restaurarCuarto(this.escena, c); }
     this.escena.querySelector('.muebles')!.innerHTML = puestas.map(({ id, x, y }) => {
       const { w, h, y: alto } = cajaDe(id, 0, 0);
       return `<g class="mueble${id === this.escogida ? ' escogido' : ''}${id === estrena ? ' estrena' : ''}" data-id="${id}" data-y="${y}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${nombreDe(id)}. Se mueve arrastrando o con las flechas"><rect class="toque" x="${-Math.max(w, 34) / 2 - 3}" y="${alto - 4}" width="${Math.max(w, 34) + 6}" height="${Math.max(h, 30) + 8}" rx="6"/><g>${mueble(id)}</g>${id === this.escogida ? `<g class="asa" transform="translate(0 ${alto - 4})"><circle r="11"/><path d="M0 -6V6M-6 0H6M-2 -4L0 -6 2 -4M-2 4L0 6 2 4M-4 -2L-6 0 -4 2M4 -2L6 0 4 2"/></g>` : ''}</g>`;
@@ -202,6 +203,39 @@ export class CasaAbierta {
     this.barra.replaceChildren(nuevo('span', '', nombreDe(id)), b);
   }
 
+  /** Lo que se ve ahora, y a qué está cerca la cámara. */
+  private ve = [0, 0, 400, 300];
+  private cerca: Element | null = null;
+  private vuelo = 0;
+  private readonly lejos = nuevo('button', 'lejos', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10L3 3m0 5V3h5M14 14l7 7m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Ver todo');
+  private encuadrar(a: number[], yaMismo = false) {
+    cancelAnimationFrame(this.vuelo);
+    const poner = (v: number[]) => { this.ve = v; this.escena.setAttribute('viewBox', v.join(' ')); };
+    if (yaMismo || QUIETO.matches) return poner(a);
+    const de = this.ve, t0 = performance.now();
+    const paso = (t: number) => { const k = Math.min(1, Math.max(0, t - t0) / 600), z = 1 - (1 - k) ** 3; poner(a.map((n, i) => de[i]! + (n - de[i]!) * z)); if (k < 1) this.vuelo = requestAnimationFrame(paso); };
+    this.vuelo = requestAnimationFrame(paso);
+  }
+  /** La cámara se arrima a lo que tiene detalle: la nevera, el televisor, la mesa. */
+  private acercar(zona: Element) {
+    const [x, y, w, h] = zona.getAttribute('data-cerca')!.split(' ').map(Number) as [number, number, number, number], m = this.escena.getCTM()!.inverse().multiply((zona as SVGGElement).getCTM()!);
+    this.cerca = zona; this.lejos.hidden = false; this.escena.parentElement!.classList.add('cerca'); this.encuadrar([x * m.a + m.e, y * m.d + m.f, w * m.a, h * m.d]);
+  }
+  private alejar(yaMismo = false) {
+    if (!this.cerca && !yaMismo) return;
+    this.cerca?.classList.remove('abierta'); this.cerca = null; this.lejos.hidden = true; this.escena.parentElement?.classList.remove('cerca');
+    const v = vistaDe(this.cuarto); this.encuadrar([v.x, v.y, v.w, v.h], yaMismo);
+  }
+  /** Toca algo fijo del cuarto. Con la cámara cerca, tocar por fuera la aleja. */
+  private tocarFijo(g: SVGGElement, x: number) {
+    const zona = g.closest('[data-cerca]');
+    if (this.cerca && zona !== this.cerca) { this.alejar(); this.decir(''); return; }
+    // El primer toque a la nevera la abre, aunque caiga sobre algo de adentro.
+    if (zona && !this.cerca) { this.acercar(zona); if (zona.classList.contains('nevera')) g = zona as SVGGElement; }
+    const dice = tocarCosa(g.dataset.v!, g, x); if (dice) this.decir(dice);
+    if (g.classList.contains('nevera') && !g.classList.contains('abierta')) this.alejar();
+  }
+
   private hacerLoSuyo(id: IdPuesto, x?: number) {
     this.escogida = id;
     for (const m of this.escena.querySelectorAll('.escogido')) { m.classList.remove('escogido'); m.querySelector('.asa')?.remove(); }
@@ -212,12 +246,14 @@ export class CasaAbierta {
 
   /** Los muebles se corren con el dedo, el ratón o las flechas. */
   private arrastrar() {
-    const s = this.escena, en = (e: PointerEvent) => { const q = s.getBoundingClientRect(); const v = vistaDe(this.cuarto); return { x: v.x + (e.clientX - q.left) * v.w / q.width, y: v.y + (e.clientY - q.top) * v.h / q.height }; };
+    const s = this.escena, en = (e: PointerEvent) => { const q = s.getBoundingClientRect(); const [x, y, w, h] = this.ve as [number, number, number, number]; return { x: x + (e.clientX - q.left) * w / q.width, y: y + (e.clientY - q.top) * h / q.height }; };
     let va: { id: IdPuesto; dx: number; dy: number; g: SVGGElement; x: number; y: number; movido: boolean; con: number; px: number; py: number } | null = null;
     s.addEventListener('pointerdown', (e) => { const q = s.getBoundingClientRect(); s.parentElement!.classList.toggle('arriba', this.cuarto !== 'afuera' && !!(e.target as Element).closest('.vivo, .mueble') && e.clientY < q.top + q.height * 0.5); });
-    let toca: { g: SVGGElement; x: number; y: number } | null = null;
+    let toca: { g: SVGGElement | null; x: number; y: number } | null = null;
     s.addEventListener('pointerdown', (e) => {
       if (va) return;
+      // Con la cámara cerca no se mueve nada: tocar otra cosa solo aleja.
+      if (this.cerca) { const g = (e.target as Element).closest<SVGGElement>('.vivo'); toca = { g: g && this.cerca.contains(g) ? g : null, x: e.clientX, y: e.clientY }; return; }
       const suelta = (e.target as Element).closest<SVGGElement>('.mascota');
       if (suelta) { this.consentir(suelta.dataset.id as Mascota); return; }
       const g = (e.target as Element).closest<SVGGElement>('.mueble');
@@ -235,7 +271,7 @@ export class CasaAbierta {
       va.movido = true; va.x = q.x; va.y = q.y; va.g.setAttribute('transform', `translate(${q.x} ${q.y})`);
     });
     const soltar = (e: PointerEvent) => {
-      if (toca) { const { g, x, y } = toca; toca = null; if (e.type === 'pointerup' && Math.hypot(e.clientX - x, e.clientY - y) < 12) { const dice = tocarCosa(g.dataset.v!, g, e.clientX); if (dice) this.decir(dice); } }
+      if (toca) { const { g, x, y } = toca; toca = null; if (e.type === 'pointerup' && Math.hypot(e.clientX - x, e.clientY - y) < 12) { if (g) this.tocarFijo(g, e.clientX); else { this.alejar(); this.decir(''); } } }
       if (!va || e.pointerId !== va.con) return;
       const { id, x, y, movido, g } = va; va = null;
       // Un toque lo pone a hacer lo suyo, sin marco que lo tape; para moverlo se arrastra.

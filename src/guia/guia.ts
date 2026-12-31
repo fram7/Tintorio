@@ -1,4 +1,6 @@
 import { version } from '../../package.json';
+import { LOCAL, PROD } from '../render/marcas/arte.js';
+import { MECEDORA_CUERDAS } from '../render/marcas/casa.js';
 import { NOVEDADES } from '../data/novedades';
 import '@fontsource-variable/bricolage-grotesque';
 import './guia.css';
@@ -11,7 +13,7 @@ import { fachada, miniatura } from '../render/casona';
 import { abierta } from '../save/fincas';
 import { Atlas } from '../render/atlas';
 import { GRUPOS, grupoDe, ORDEN } from '../data/menu';
-import { adornosDe, baseDe, carroDe, nivelCara } from '../render/caras';
+import { adornosDe, baseDe, iconoDespacho, nivelCara } from '../render/caras';
 import { DISENOS, figura } from '../render/maquinas';
 
 const NOMBRE_MEJORA: Record<IdFinca, string> = { almuerzo: 'Almuerzo', descanso: 'Descanso', canastos: 'Canastos', camarotes: 'Camarotes', luna: 'Cuidado de las matas', sombra: 'Sombra', mecanico: 'Mecánico', fama: 'Fama' };
@@ -119,7 +121,7 @@ function lienzo(tipo: TipoEdificio, niveles: Record<string, number>, lado = 112)
   g.drawImage(atlas.icono(base, lado), 0, 0);
   for (const a of adornosDe(niveles)) g.drawImage(atlas.icono(a, lado), 0, 0);
   if (tipo === 'filtro') g.drawImage(atlas.icono('cereza', lado * 0.42), lado * 0.29, lado * 0.28);
-  if (tipo === 'muelle') g.drawImage(atlas.icono(carroDe(niveles), lado * 0.66), lado * 0.35, lado * 0.14);
+  if (tipo === 'muelle') iconoDespacho(atlas, g, niveles, lado);
   if (tipo === 'bodega') g.drawImage(atlas.icono('letrero-vacio', lado * 0.44), lado * 0.28, lado * 0.15);
   return c;
 }
@@ -169,7 +171,7 @@ function rutas() {
   const s = crear('section'), tope = Math.max(...HECHAS.flatMap((g) => g.rutas.map((h) => paga(h).total))), detalle = crear('aside', 'detalle'); detalle.hidden = true; detalle.setAttribute('aria-live', 'polite');
   const mandos = crear('div', 'mandos');
   if (variedades().length > 1) mandos.append(botones('Café', variedades().map((v) => [v, VARIEDADES[v].nombre] as const), () => variedad, (v) => { variedad = v; }));
-  mandos.append(botones('Le vendes a', [['mejor', 'El que mejor pague'], ...compradores().map((c) => [c, COMPRADORES[c].nombre.replace(/^La |^El /, '').replace(/^./, (l) => l.toUpperCase()).replace(' de especialidad', '')] as const)] as const, () => comprador, (c) => { comprador = c; }));
+  mandos.append(botones('Le vendes a', [['mejor', 'El que mejor pague'], ...compradores().map((c) => [c, COMPRADORES[c].nombre.replace(/^La |^El /, '').replace(/^./, (l) => l.toUpperCase())] as const)] as const, () => comprador, (c) => { comprador = c; }));
   const sube = NIVELES[finca]!.piezas;
   if (sube) mandos.append(botones('Máquinas', Array.from({ length: sube + 1 }, (_, n) => [String(n), `Nivel ${n + 1}`] as const), () => String(nivelRuta), (n) => { nivelRuta = Number(n); }));
   if (tiene('dosificadora')) mandos.append(botones('Tostado en bolsa', [['kilo', 'De un kilo'], ['250', 'De 250 g']] as const, () => bolsa, (b) => { bolsa = b; }));
@@ -188,7 +190,7 @@ function rutas() {
   const sobras = crear('header', 'proceso'); sobras.append(crear('h2', '', 'Lo que sobra también sirve'), crear('p', '', 'Si uno de estos restos se llena, la máquina para: dale salida con un brazo.'));
   const fila = crear('div', 'sobras');
   for (const [de, m, a, dice] of [[['pulpa'], 'compostera', 'abono', 'Abono normal: el café da un 66 % más.'], [['pulpa', 'cisco'], 'compostera', 'abonoPremium', 'Las dos juntas en la misma compostera: 10 kg de pulpa con 2 de cisco. El café da más del doble. La Tienda en nivel 2 también lo vende, pero hacerlo sale gratis.'], [['pasilla'], 'tostador', 'corriente', 'La pasilla son los granos partidos o con defecto. Tostada sale el café corriente, el del tinto de tienda: se vende barato, pero no se bota.']] as const) { if (!tiene(m) || (a === 'abonoPremium' && !tiene('trilladora'))) continue; const d = crear('div', 'sobra'), texto = crear('p'); texto.append(crear('strong', '', `${de.map((x) => NOMBRE_OBJETO[x]).join(' + ').replace('+ C', '+ c')} → ${NOMBRE_OBJETO[a].toLowerCase()}`), crear('span', '', dice)); const de2 = crear('div', 'junta'); de2.append(...de.map((x) => atlas.icono(x, 64))); d.append(de2, lienzo(m, { ritmo: nivelRuta }, 80), atlas.icono(a, 64), texto); fila.append(d); }
-  s.append(sobras, fila, detalle);
+  s.append(sobras, fila, losCompradores(), detalle);
   return s;
 }
 
@@ -270,6 +272,23 @@ function laCasa() {
   return s;
 }
 
+/** Los dibujos que acompañan las novedades. */
+function dibujoNuevo(cual: string): HTMLElement {
+  const [que, k] = cual.split('-') as [string, string?];
+  if (que === 'carro') return atlas.icono(['willys', 'servientrega', 'avianca'][Number(k)]!, 240);
+  if (que === 'moto') return atlas.icono('moto', 200);
+  if (que === 'producto') { const [w, h, d] = PROD[k as keyof typeof PROD] as unknown as [number, number, string], c = crear('span', 'producto'); c.innerHTML = `<svg viewBox="${-w * 0.04} ${-h * 0.05} ${w * 1.08} ${h * 1.1}">${d}</svg>`; return c; }
+  const svg = que === 'local' ? `<svg viewBox="0 0 260 190">${LOCAL[k as IdComprador]}</svg>` : `<svg viewBox="-60 -96 120 104">${MECEDORA_CUERDAS}</svg>`;
+  const c = crear('span'); c.innerHTML = svg; return c;
+}
+/** Los cuatro compradores, cada uno en su local. */
+function losCompradores() {
+  const s = crear('section', 'compradores'), van = crear('div', 'locales'), cab = crear('header', 'proceso');
+  cab.append(crear('h2', '', 'A quién le vendes'), crear('p', '', 'Toca el Despacho para escoger. Cada uno paga mejor algo distinto.'));
+  for (const c of compradores()) { const f = COMPRADORES[c], a = crear('article', 'pieza'), t = crear('div', 'cab'); t.append(crear('h3', '', f.nombre), crear('small', '', f.pide > (NIVELES[finca]!.fama ?? 0) ? `Llega con ${f.pide} costales de verde vendidos` : 'Desde el comienzo'), crear('p', '', f.dice)); const d = crear('div', 'local'); d.innerHTML = `<svg viewBox="0 0 260 190" aria-hidden="true">${LOCAL[c]}</svg>`; a.append(d, t); van.append(a); }
+  s.append(cab, van); return s;
+}
+
 /** Lo que trajo cada versión, de la última a la primera. */
 function novedades() {
   const s = crear('section', 'novedades');
@@ -278,7 +297,8 @@ function novedades() {
     const a = crear('article', 'pieza'), cab = crear('header'), lista = crear('ul');
     cab.append(crear('b', 'cual', `v${n.version}`), crear('h2', '', n.titulo), crear('small', '', n.version === version ? `${n.fecha} · la que tienes` : n.fecha));
     for (const [que, dice] of n.cambios) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
-    a.append(cab, lista); s.append(a);
+    if (n.dibujos) { const f = crear('div', 'dibujos'); for (const [cual, dice] of n.dibujos) { const q = crear('figure'); q.append(dibujoNuevo(cual), crear('figcaption', '', dice)); f.append(q); } a.append(cab, f, lista); } else a.append(cab, lista);
+    s.append(a);
   }
   return s;
 }

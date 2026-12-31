@@ -1,11 +1,13 @@
 import { bolsaCafe } from './maquinas/bolsas';
-import { BASES, FINAS, VARIEDADES, deVariedad, type TipoEdificio, type Variedad } from '../data/catalogo';
+import { BASES, COMPRADORES, FINAS, VARIEDADES, deVariedad, type IdComprador, type TipoEdificio, type Variedad } from '../data/catalogo';
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import type { Dir } from '../sim/direcciones';
 import { azar } from '../sim/mapa';
 import { camino } from './camino';
 import { DISENOS, caraDe } from './maquinas';
 import { ALTO, barra, pie } from './maquinas/brazos';
+import { pinceles } from './marcas/arte.js';
+import { letreroDe, PINTADOS } from './marcas/logos';
 import type { Diseno } from './maquinas/trazos';
 
 /** Píxeles de textura por casilla. */
@@ -449,57 +451,18 @@ export class Atlas {
 
   private maquinas() {
 
-    this.agregar('muelle', RES * 3, RES * 3, (g) => {
-      const W = RES * 3;
-      caja(g, 8, 12, W - 10, W - 14, 10, 'rgba(20,30,20,.3)'); caja(g, 4, 4, W - 10, W - 12, 9, '#6b655c'); caja(g, 7, 6, W - 16, W - 20, 8, '#aaa294');
-      caja(g, 12, 12, 62, W - 34, 5, '#6f4a28'); for (let y = 15; y < W - 30; y += 14) caja(g, 14, y, 58, 11, 2, '#a9733f');
-      // Franjas del puesto de cargue.
-      for (let n = 0; n < 11; n++) caja(g, 80, 14 + n * 14.4, 6, 8, 1, '#f2b632');
-      caja(g, 92, 16, 82, W - 44, 6, '#8d867a');
-    });
-    this.agregar('burro', 128, 76, (g) => {
-      g.fillStyle = 'rgba(20,20,20,.32)'; g.beginPath(); g.ellipse(58, 42, 50, 25, 0, 0, TAU); g.fill();
-      for (const [x, y] of [[28, 20], [28, 56], [76, 20], [76, 56]] as const) { caja(g, x - 5, y - 6, 14, 12, 5, '#3d342e'); }
-      g.strokeStyle = '#5f544b'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(16, 38); g.quadraticCurveTo(6, 36, 5, 46); g.stroke(); circulo(g, 5, 48, 4, '#2d2622');
-      g.fillStyle = '#5f544b'; g.beginPath(); g.ellipse(52, 38, 39, 20, 0, 0, TAU); g.fill(); g.fillStyle = '#94877a'; g.beginPath(); g.ellipse(52, 36.5, 37, 18, 0, 0, TAU); g.fill();
-      // Cuello, crin, orejas largas y hocico claro.
-      caja(g, 80, 28, 22, 20, 8, '#5f544b'); caja(g, 80, 28, 22, 17, 8, '#94877a'); g.fillStyle = '#3d342e'; g.fillRect(74, 35.5, 26, 4.5);
-      for (const s of [-1, 1]) { g.save(); g.translate(98, 38 + s * 10); g.rotate(s * 0.75 + Math.PI); g.fillStyle = '#5f544b'; g.beginPath(); g.ellipse(9, 0, 12, 5.4, 0, 0, TAU); g.fill(); g.fillStyle = '#e0b6a2'; g.beginPath(); g.ellipse(9, 0, 8, 2.8, 0, 0, TAU); g.fill(); g.restore(); }
-      g.fillStyle = '#5f544b'; g.beginPath(); g.ellipse(107, 38, 15, 11, 0, 0, TAU); g.fill(); g.fillStyle = '#a89a8c'; g.beginPath(); g.ellipse(106, 37, 13.5, 9.5, 0, 0, TAU); g.fill();
-      g.fillStyle = '#efe4d2'; g.beginPath(); g.ellipse(117, 37.5, 6.5, 7.4, 0, 0, TAU); g.fill(); for (const y of [34, 41]) circulo(g, 119, y, 1.4, '#33241a'); for (const y of [30, 45]) circulo(g, 106, y, 2.2, '#1d1a18');
-      // Enjalma y un costal a cada lado.
-      caja(g, 34, 14, 38, 48, 5, '#7c1f18'); caja(g, 36, 15, 34, 45, 4, '#c8352b'); g.fillStyle = '#f2b632'; g.fillRect(41, 15, 4, 45); g.fillRect(61, 15, 4, 45); g.fillStyle = '#1d5f8a'; g.fillRect(51, 15, 4, 45);
-      for (const y of [5, 47]) { caja(g, 30, y, 46, 24, 10, '#7d5e30'); caja(g, 32, y + 1, 42, 20, 9, '#dcbf85'); g.fillStyle = '#c8352b'; g.fillRect(51, y + 1, 4, 20); g.strokeStyle = '#8a6a3b'; g.lineWidth = 1.6; for (const x of [40, 66]) { g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x, y + 20); g.stroke(); } }
-    });
-    this.agregar('willys', 128, 76, (g) => {
-      caja(g, 6, 12, 116, 60, 12, 'rgba(20,20,20,.32)');
-      for (const x of [16, 88]) for (const y of [2, 60]) caja(g, x, y, 24, 13, 5, '#25211f');
-      caja(g, 4, 8, 72, 58, 6, '#7c1f18'); caja(g, 8, 11, 64, 52, 4, '#5b3a22');
-      for (const [x, y] of [[11, 14], [41, 14], [11, 39], [41, 39], [26, 26]] as const) { caja(g, x, y, 28, 22, 7, '#8a6a3b'); caja(g, x + 2, y + 1, 24, 19, 6, '#dcbf85'); g.fillStyle = '#c8352b'; g.fillRect(x + 2, y + 9, 24, 3); }
-      caja(g, 72, 6, 50, 62, 10, '#7c1f18'); caja(g, 74, 8, 46, 57, 9, '#d5422f');
-      caja(g, 74, 12, 14, 49, 3, '#fbf1d9'); caja(g, 89, 14, 7, 45, 2, '#8fd0ea'); caja(g, 100, 33, 20, 7, 2, '#f2b632');
-      for (const y of [16, 55]) circulo(g, 118, y, 4.5, '#ffe08a');
-    });
-    // Camión de estacas, pintado como chiva.
-    this.agregar('camion', 156, 88, (g) => {
-      caja(g, 7, 14, 146, 70, 9, 'rgba(20,20,20,.35)');
-      for (const x of [12, 38, 116]) for (const y of [1, 72]) caja(g, x, y, 24, 14, 5, '#25211f');
-      caja(g, 3, 7, 104, 74, 4, '#12402f'); caja(g, 7, 11, 96, 66, 2, '#5b3a22');
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const x = 9 + i * 23.4, y = 12 + j * 21.6; caja(g, x, y, 22, 20, 6, '#8a6a3b'); caja(g, x + 1.5, y + 1, 19, 17, 5, (i + j) % 3 ? '#dcbf85' : '#efd6a0'); g.fillStyle = (i + j) % 2 ? '#c8352b' : '#1d5f8a'; g.fillRect(x + 1.5, y + 8, 19, 3); }
-      for (const y of [6, 76]) for (let k = 0; k < 13; k++) caja(g, 4 + k * 8, y, 7.4, 6, 1, ['#f2b632', '#1d5f8a', '#c8352b'][k % 3]!);
-      for (const x of [3, 53, 101]) caja(g, x, 5, 5, 78, 1, '#2f7d5b');
-      caja(g, 108, 8, 44, 72, 10, '#12402f'); caja(g, 110, 10, 40, 67, 9, '#2f8a57'); caja(g, 111, 14, 17, 59, 4, '#fbf1d9'); for (const [k, c] of ['#f2b632', '#1d5f8a', '#c8352b'].entries()) caja(g, 113 + k * 4.6, 14, 4, 59, 0, c);
-      caja(g, 130, 16, 8, 55, 2, '#8fd0ea'); caja(g, 146, 22, 6, 44, 2, '#d8dee0'); for (const y of [17, 70]) circulo(g, 148, y, 5, '#ffe08a');
-    });
+    // Un patio y un transporte por nivel: Willys, Servientrega y Avianca Cargo.
+    const { PATIO, CARRO, moto } = pinceles(caja, circulo, PINTADOS);
+    PATIO.forEach((dibuja, n) => this.agregar(n ? `muelle-${n}` : 'muelle', RES * 3, RES * 3, dibuja));
+    (['willys', 'servientrega', 'avianca'] as const).forEach((nombre, n) => { const [w, h, dibuja] = CARRO[n]!; this.agregar(nombre, w, h, (g) => dibuja(g, false)); });
+    { const [w, h, dibuja] = CARRO[2]!; this.agregar('avianca-sombra', w, h, (g) => dibuja(g, true)); }
+    this.agregar('moto', 176, 72, (g) => { g.translate(88, 34); moto(g); });
+    for (const c of Object.keys(COMPRADORES) as IdComprador[]) this.agregar(`vende-${c}`, 62, 62, (g) => letreroDe(c, g));
     // Lo que se le nota a cada pieza cuando se mejora. Va encima de su dibujo.
     for (const n of [1, 2]) {
       this.agregar(`mejora-alcance-${n}`, RES * 2, RES * 2, (g) => { // Banderín en la esquina: lo ven desde más lejos.
         caja(g, 8, 82, 5, 38, 2, '#33241a'); caja(g, 9, 83, 3, 36, 1, '#fff7de');
         if (n < 2) { caja(g, 12, 83, 20, 15, 2, '#33241a'); caja(g, 13, 84.5, 17.5, 12, 1, '#f2b632'); } else { caja(g, 12, 81, 25, 20, 2, '#33241a'); caja(g, 13, 82.5, 22.5, 8.5, 1, '#f2b632'); caja(g, 13, 91, 22.5, 4.2, 0, '#1d5f8a'); caja(g, 13, 95.2, 22.5, 4.2, 1, '#c8352b'); }
-      });
-      this.agregar(`mejora-carga-${n}`, RES * 3, RES * 3, (g) => { // Plataforma con techo y costales listos.
-        for (let k = 0; k < n * 3; k++) { const x = 18 + (k % 2) * 25, y = 128 - Math.floor(k / 2) * 21; caja(g, x, y, 24, 19, 6, '#8a6a3b'); caja(g, x + 2, y + 1, 20, 15, 5, '#dcbf85'); g.fillStyle = '#1d5f8a'; g.fillRect(x + 2, y + 7, 20, 3); }
-        caja(g, 8, 12, 72, n > 1 ? 44 : 26, 4, 'rgba(20,20,15,.4)'); for (let k = 0; k < 7; k++) caja(g, 8 + k * 10, 7, 9.4, n > 1 ? 44 : 26, 3, n > 1 ? ['#d3703f', '#c96437'][k % 2]! : ['#c6d0d1', '#9ba8ab'][k % 2]!);
       });
     }
     const aviso = (nombre: string, color: string, dibujo: (g: C) => void) => this.agregar(nombre, 48, 48, (g) => { circulo(g, 24, 26, 21, 'rgba(0,0,0,.3)'); circulo(g, 24, 24, 21, '#fff7de'); circulo(g, 24, 24, 18, color); dibujo(g); });

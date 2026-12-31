@@ -137,6 +137,7 @@ const PAGA_COFER: Record<Variedad, number> = { castillo: 1, caturra: 1.04, sl28:
 /** Monedas que paga cada costal. */
 export const PRECIO = paraTodas({ costalCereza: 20, costalHumedo: 70, costalSeco: 100, costalVerde: 300, costalHoney: 425, costalNatural: 750, costalBio: 1100, costalCofer: 950, costalExcelso: 475, costalSupremo: 800, costalSelHoney: 600, costalSelNatural: 1075, costalSelBio: 1575, cajaTostado: 1200, cajaHoney: 900, cajaNatural: 1450, cajaBio: 1900, cajaCofer: 1300, bolsaTostado: 780, bolsaHoney: 585, bolsaNatural: 945, bolsaBio: 1235, bolsaCofer: 845, bultoAbono: 15, bultoPremium: 30, costalPasilla: 75, cajaCorriente: 100 }, (n, v, t) => Math.round(n * (conFruta(t) ? PAGA_COFER : { [v]: VARIEDADES[v].paga })[v]!)) as Record<TipoCostal, number>;
 
+/** Los nombres de adentro son los de siempre, por las partidas guardadas: el «intermediario» es Starbucks y la «tostadora», Differente Coffee. */
 export type IdComprador = 'federacion' | 'intermediario' | 'tostadora' | 'exportador';
 export interface Comprador {
   nombre: string; dice: string;
@@ -149,20 +150,20 @@ export interface Comprador {
 }
 /** Valores de juego. Cada uno es el mejor para algo: por eso puede convenir tener varios despachos. */
 export const COMPRADORES: Record<IdComprador, Comprador> = {
-  federacion: { nombre: 'La Federación', dice: 'Compra todo. Es la que mejor paga el pergamino, húmedo o seco.', pide: 0, variedad: { castillo: 1, caturra: 1, sl28: 1, geisha: 1 },
+  federacion: { nombre: 'La Federación', dice: 'Compra todo. Es la que mejor paga el pergamino húmedo, y el abono solo lo compra ella.', pide: 0, variedad: { castillo: 1, caturra: 1, sl28: 1, geisha: 1 },
     paga: { costalCereza: 1, costalHumedo: 1, costalSeco: 1, costalVerde: 1, costalHoney: 1, costalNatural: 1, costalBio: 1, costalCofer: 1, costalExcelso: 1, costalSupremo: 1, costalSelHoney: 1, costalSelNatural: 1, costalSelBio: 1, cajaTostado: 1, cajaHoney: 1, cajaNatural: 1, cajaBio: 1, cajaCofer: 1, bolsaTostado: 1, bolsaHoney: 1, bolsaNatural: 1, bolsaBio: 1, bolsaCofer: 1, bultoAbono: 1, bultoPremium: 1, costalPasilla: 1, cajaCorriente: 1 } },
-  intermediario: { nombre: 'El intermediario', dice: 'Paga más la cereza, la pasilla y el abono. Por el pergamino y lo fino ofrece menos.', pide: 0, variedad: { castillo: 1, caturra: 0.85, sl28: 0.75, geisha: 0.7 },
-    paga: { costalCereza: 1.35, costalHumedo: 0.85, costalSeco: 0.9, costalVerde: 0.7, costalHoney: 0.7, costalNatural: 0.7, costalBio: 0.6, costalCofer: 0.9, costalExcelso: 0.7, costalSupremo: 0.6, costalSelHoney: 0.7, costalSelNatural: 0.7, costalSelBio: 0.6, cajaTostado: 0.6, cajaHoney: 0.6, cajaNatural: 0.6, cajaBio: 0.6, cajaCofer: 0.8, bolsaTostado: 0.6, bolsaHoney: 0.6, bolsaNatural: 0.6, bolsaBio: 0.6, bolsaCofer: 0.8, bultoAbono: 1.2, bultoPremium: 1.2, costalPasilla: 1.4, cajaCorriente: 1.4 } },
-  tostadora: { nombre: 'Tostadora de especialidad', dice: 'Solo café verde. Le encantan el honey y el natural, y le gusta el cofermentado.', pide: 3, variedad: { castillo: 1, caturra: 1.1, sl28: 1.2, geisha: 1.1 },
-    paga: { costalVerde: 1.1, costalHoney: 1.25, costalNatural: 1.25, costalBio: 1.15, costalCofer: 1.2, costalExcelso: 1.15, costalSupremo: 1.25, costalSelHoney: 1.25, costalSelNatural: 1.25, costalSelBio: 1.15 } },
-  exportador: { nombre: 'Exportador', dice: 'Solo café verde o tostado, y viaje completo. Paga el Geisha y el anaeróbico como nadie.', pide: 15, completo: true, variedad: { castillo: 0.85, caturra: 1.1, sl28: 1.15, geisha: 1.3 },
-    paga: { costalVerde: 1.2, costalHoney: 1.2, costalNatural: 1.3, costalBio: 1.5, costalCofer: 0.9, costalExcelso: 1.15, costalSupremo: 1.15, costalSelHoney: 1.2, costalSelNatural: 1.3, costalSelBio: 1.5, cajaTostado: 1.2, cajaHoney: 1.2, cajaNatural: 1.2, cajaBio: 1.2, cajaCofer: 1, bolsaTostado: 1.2, bolsaHoney: 1.2, bolsaNatural: 1.2, bolsaBio: 1.2, bolsaCofer: 1 } },
+  intermediario: { nombre: 'Starbucks', dice: 'Compra café corriente, y en cantidad: cereza, pasilla y tostado corriente. Nadie los paga mejor.', pide: 0, variedad: { castillo: 1, caturra: 0.85, sl28: 0.75, geisha: 0.7 },
+    paga: { costalCereza: 1.35, costalPasilla: 1.4, cajaCorriente: 1.4 } },
+  tostadora: { nombre: 'Differente Coffee', dice: 'Solo café verde del bueno. Le encantan el honey, el natural y el supremo; el cofermentado no lo compra.', pide: 3, variedad: { castillo: 1, caturra: 1.1, sl28: 1.2, geisha: 1.1 },
+    paga: { costalVerde: 1.1, costalHoney: 1.25, costalNatural: 1.25, costalBio: 1.15, costalExcelso: 1.15, costalSupremo: 1.25, costalSelHoney: 1.25, costalSelNatural: 1.25, costalSelBio: 1.15 } },
+  exportador: { nombre: 'Exportador', dice: 'Pergamino seco, café verde y tostado, en viaje completo. Paga el Geisha, el anaeróbico y el cofermentado como nadie.', pide: 15, completo: true, variedad: { castillo: 0.85, caturra: 1.1, sl28: 1.15, geisha: 1.3 },
+    paga: { costalSeco: 1.2, costalVerde: 1.2, costalHoney: 1.2, costalNatural: 1.3, costalBio: 1.5, costalCofer: 1.2, costalExcelso: 1.15, costalSupremo: 1.15, costalSelHoney: 1.2, costalSelNatural: 1.3, costalSelBio: 1.5, cajaTostado: 1.2, cajaHoney: 1.2, cajaNatural: 1.2, cajaBio: 1.2, cajaCofer: 1.2, bolsaTostado: 1.2, bolsaHoney: 1.2, bolsaNatural: 1.2, bolsaBio: 1.2, bolsaCofer: 1.2 } },
 };
 /** Lo que paga un comprador por un costal; 0 si no lo compra. */
 export const precioCon = (c: IdComprador, t: TipoCostal) => {
   const { paga, variedad } = COMPRADORES[c];
   const base = baseDe(t) as CostalBase;
-  return Math.round(PRECIO[t] * (paga[base] ?? 0) * (conFruta(base) ? 1 : variedad[VARIEDAD_DE[t] ?? 'castillo']));
+  return Math.round(PRECIO[t] * (paga[base] ?? 0) * (conFruta(base) || base === 'costalSeco' ? 1 : variedad[VARIEDAD_DE[t] ?? 'castillo']));
 };
 export const esCostal = (t: TipoObjeto): t is TipoCostal => t in PRECIO;
 export const pesoDe = (t: TipoObjeto) => PESO[t] ?? 1;
@@ -322,13 +323,13 @@ export const CABLE = 2;
 export const alcanceDe = (t: TipoEdificio, nivel: Niveles = {}) => (ALCANCE[t] ?? 0) + (t === 'subterraneo' ? 2 * (nivel.paso ?? 0) : 0);
 /** Lo que gasta agua trabaja más rápido cerca de un pozo. */
 export const POZO = { alcance: 7, rinde: 1.5, usan: ['tanque', 'lavadora'] as readonly TipoEdificio[] };
-/** Costales por viaje de cada transporte; caben dos viajes en espera. `carga` es la del burro. */
+/** Costales por viaje de cada transporte; caben dos viajes en espera. `carga` es la del primero. */
 export const MUELLE = { ticksViaje: 400, carga: 4 };
-export const TRANSPORTES = [{ nombre: 'burro', carga: MUELLE.carga }, { nombre: 'Willys', carga: 8 }, { nombre: 'camión', carga: 12 }] as const;
+export const TRANSPORTES = [{ nombre: 'Willys', carga: MUELLE.carga }, { nombre: 'camión de Servientrega', carga: 8 }, { nombre: 'avión de Avianca Cargo', carga: 12 }] as const;
 export const transporteDe = (m: { nivel: Niveles }) => TRANSPORTES[m.nivel.trato ?? 0]!;
 /** Cómo se llama lo que hace cada nivel en las piezas que cambian de cara. */
 export const ETAPAS: Partial<Record<TipoEdificio, readonly [string, string, string]>> = {
-  escogida: ['Dos personas', 'Tres personas', 'Cuatro personas'], ensacadora: ['Bolsa de papel', 'Costal de fique', 'Empaque al vacío'], muelle: ['Burro', 'Willys', 'Camión'], bodega: ['Rancho', 'Bodega', 'Bodegón'],
+  escogida: ['Dos personas', 'Tres personas', 'Cuatro personas'], ensacadora: ['Bolsa de papel', 'Costal de fique', 'Empaque al vacío'], muelle: ['Willys', 'Servientrega', 'Avianca Cargo'], bodega: ['Rancho', 'Bodega', 'Bodegón'],
   compostera: ['Un cajón', 'Dos cajones', 'De ladrillo'], despulpadora: ['A mano', 'Con motor', 'Módulo de acero'], tanque: ['Una tina', 'Dos tinas', 'Tina de acero'], lavadora: ['Pala', 'Rastrillo', 'Canal redondo'],
   brazo: ['De palo', 'De hierro', 'Robot'], largo: ['De palo', 'De hierro', 'Robot'], gancho: ['De palo', 'De hierro', 'Robot'], ganchoLargo: ['De palo', 'De hierro', 'Robot'],
   marquesina: ['De guadua', 'De teja', 'Invernadero'], camas: ['Una cama', 'Dos camas', 'Tres camas'], biorreactor: ['Caneca', 'Tanque de acero', 'Con sensores'], cofermentador: ['Caneca', 'Con embudo', 'Automático'],

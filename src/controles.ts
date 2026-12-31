@@ -299,7 +299,10 @@ export class Controles {
   private enCasa({ x, y }: Punto) { const { zona, adornos } = this.mundo.mapa, z = this.mundo.mapa.dentro(x, y) ? zona[this.mundo.mapa.indice(x, y)]! : 0; return z > 100 && adornos[z - 101]!.tipo === 'casa'; }
 
   /** Tocar el terreno vacío, o lo mismo otra vez, cierra la información. */
+  /** Lo que llega de visita, como la moto del domicilio. Devuelve true si lo tocaron. */
+  tocarVisita: (x: number, y: number) => boolean = () => false;
   private seleccionar(c: Punto) {
+    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py); if (this.tocarVisita(q.x, q.y)) return; }
     if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), a = this.vista.animalEn(q.x, q.y); if (a) { this.vista.contestar(a); return sonar(a.tipo in CONTESTA_MASCOTA ? CONTESTA_MASCOTA[a.tipo as Mascota].suena : ({ vaca: 'muu', gallina: 'coco', pez: 'glu' } as const)[a.tipo as 'vaca' | 'gallina' | 'pez']); } }
     if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), id = this.patio.en(q.x, q.y); if (id) { this.cerrarInfo(); const dice = this.patio.tocar(id, this.cursor.px); if (dice) this.interfaz.destello(dice, true); return; } }
     if (this.enCasa(c)) { this.cerrarInfo(); return this.interfaz.abrirFinca(); }

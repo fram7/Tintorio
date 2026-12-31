@@ -14,6 +14,7 @@ import { armarMuestra } from './sim/muestra';
 import { ACTUAL, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
+import { AvisoPlata, Domicilio } from './ui/visitas';
 import { version } from '../package.json';
 import { Datos, Observador } from './datos';
 import './ui/estilos.css';
@@ -190,6 +191,10 @@ async function iniciar() {
   addEventListener('click', (e) => { if ((e.target as Element | null)?.closest?.('button')) sonar('boton'); }, { capture: true });
   const pinta = mundo.alCambiar; mundo.alCambiar = (e, c) => { pinta(e, c); sonar(c === 'alta' ? 'poner' : c === 'baja' ? 'quitar' : 'girar'); };
   vista.alVender = () => sonar('venta');
+  const plata = new AvisoPlata(() => interfaz.ocupada); document.getElementById('ui')!.append(plata.marco);
+  mundo.alRecord = (monto, quien) => { if (!enEscuela()) plata.mostrar(monto, quien); };
+  const domicilio = new Domicilio(mundo, vista, (t) => interfaz.destello(t, true), (x, y) => { const p = camara.escala; return Math.abs(x - camara.x) * p < camara.ancho / 2 && Math.abs(y - camara.y) * p < camara.alto / 2; });
+  controles.tocarVisita = (x, y) => domicilio.tocar(x, y);
   interfaz.alCambiarBarra = (abajo, arriba, izquierda, derecha) => { camara.margenAbajo = abajo; camara.margenArriba = arriba; camara.margenIzquierda = izquierda; camara.margenDerecha = derecha; camara.limitar(); };
   if (Math.min(innerWidth, innerHeight) < 500) { camara.zoom = 1.1; camara.limitar(); }
   // Una finca sin empezar abre mostrando completos el primer cafetal y la casa, no un potrero vacío.
@@ -236,6 +241,7 @@ async function iniciar() {
     acumulado += segundos * ritmo;
     while (acumulado >= PASO) { mundo.paso(); acumulado -= PASO; }
     controles.cuadro(segundos);
+    if (ritmo && !enEscuela()) domicilio.avanzar(segundos);
     vista.dibujar(acumulado / PASO, segundos * ritmo, controles.herramienta !== null);
     trabajo += performance.now() - t0;
     cuadros++;
@@ -250,7 +256,7 @@ async function iniciar() {
     requestAnimationFrame(cuadro);
   };
   requestAnimationFrame(cuadro);
-  if (import.meta.env.DEV) Object.assign(window, { pachorio: { mundo, camara, controles } });
+  if (import.meta.env.DEV) Object.assign(window, { pachorio: { mundo, camara, controles, domicilio, plata } });
 }
 
 iniciar().catch((error: unknown) => {

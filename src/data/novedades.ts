@@ -1,7 +1,18 @@
 /** Lo nuevo de cada versión publicada, de la más reciente a la primera. La primera de la lista debe ser la de `package.json`. */
-export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
+export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.8.0', fecha: '31 de diciembre de 2026', titulo: 'La finca, con marcas de acá', dibujos: [
+    ['local-federacion', 'La Federación'], ['local-intermediario', 'Starbucks'], ['carro-0', 'El Willys'], ['carro-1', 'Servientrega'], ['carro-2', 'Avianca Cargo'], ['moto', 'Rappi'], ['mecedora', 'La mecedora'], ['producto-leche', 'Leche Colanta'], ['producto-diana', 'Arroz Diana'], ['producto-zenu', 'Salchichas Zenú'],
+  ], cambios: [
+    ['A quién le vendes', 'La Federación compra todo. Starbucks, el café corriente. Differente Coffee, el verde bueno. Y el exportador se lleva el viaje completo.'],
+    ['Cambió quién compra qué', 'El abono solo lo compra la Federación. El exportador paga más que ella el pergamino seco y el cofermentado.'],
+    ['Tres transportes', 'El Despacho empieza con un Willys, sigue con Servientrega y termina con un avión de Avianca Cargo que despega.'],
+    ['Se ve a quién le vendes', 'Cada Despacho lleva el logo de su comprador, y te avisan cuando alguien nuevo quiere tu café.'],
+    ['Te llegó plata', 'Cuando bates tu récord de venta, Nequi te avisa.'],
+    ['¡Domicilio!', 'De vez en cuando pasa Rappi por un café. Toca la moto y te deja unas monedas. Los dos avisos se apagan en Ajustes.'],
+    ['La casa', 'Está llena de marcas de acá. Entra a cada cuarto, abre lo que se pueda abrir y toca todo: hay sorpresas. La cámara se acerca a lo que tocas.'],
+  ] },
   { version: '0.7.5', fecha: '30 de diciembre de 2026', titulo: 'Toca la casa', cambios: [
     ['La casa está viva', 'El fogón arde, la olla echa vapor y el tinajero gotea. Toca lo que quieras: casi todo hace algo.'],
     ['Cuarto por cuarto', 'Quiebra un plato, voltea la arepa, cierra las ventanas, cambia de canal, mece la hamaca o prende el motor del taller.'],

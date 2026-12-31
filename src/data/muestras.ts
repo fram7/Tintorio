@@ -45,7 +45,7 @@ export const MUESTRAS: Record<IdNivel, Muestra> = {
       + 'tanque 56 59 0,brazo 55 59 2,lavadora 53 59 0,brazo 52 59 2,marquesina 49 59 0,brazo 48 59 2,trilladora 46 59 0,brazo 46 61 1,zaranda 46 62 0,brazo 46 64 1,'
       + 'zaranda 46 65 0,brazo 48 65 0,tostador 49 65 0,brazo 49 67 1,empacadora 48 68 0,brazo 49 70 1,banda 49 71 0,banda 50 71 0,banda 51 71 0,brazo 52 71 0,muelle 53 69 0 federacion,largo 50 67 1,dosificadora 50 69 0,brazo 52 69 0,recibo 60 44 0,casa 58 46 0,brazo 62 44 0,'
       + 'cofermentador 63 44 0,tienda 63 41 0 naranja,brazo 63 43 1,brazo 65 44 0,secadora 66 44 0,brazo 69 44 0,trilladora 70 44 0,brazo 72 44 0,ensacadora 73 44 0,brazo 73 46 1,'
-      + 'muelle 73 47 0 tostadora,recibo 86 33 0,brazo 88 33 0,biorreactor 89 33 0,brazo 91 33 0,camas 92 33 0,brazo 95 33 0,trilladora 96 33 0,brazo 98 33 0,ensacadora 99 33 0,'
+      + 'muelle 73 47 0 exportador,recibo 86 33 0,brazo 88 33 0,biorreactor 89 33 0,brazo 91 33 0,camas 92 33 0,brazo 95 33 0,trilladora 96 33 0,brazo 98 33 0,ensacadora 99 33 0,'
       + 'brazo 101 33 0,muelle 102 33 0 exportador,casa 86 35 0,casa 86 37 0,gancho 70 43 3 cisco,bodega 70 41 0,gancho 96 32 3 cisco,bodega 96 30 0,gancho 55 54 1 cisco 3,gancho 55 55 3 cisco 1,bodega 56 54 0,gancho 60 61 1 pulpa 3,banda 61 61 0,banda 62 61 0,banda 63 61 0,banda 64 61 0,brazo 65 61 0,bodega 66 61 0,gancho 47 61 1 cisco 3,banda 48 61 1,brazo 48 62 1,bodega 48 63 0,gancho 45 62 2 pasilla,bodega 43 62 0,gancho 45 66 2 pasilla 1,bodega 44 64 0',
   },
 };
