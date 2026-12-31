@@ -951,8 +951,8 @@ export class Mundo {
   }
 
   /** Recalcula las conexiones de una casilla y sus alrededores. */
-  /** Gira una torre o una boca: la que entrega cambia de lado; las demás voltean el cable entero; una suelta da un cuarto de vuelta. */
-  girarPar(b: Banda): 'lado' | 'invertida' | 'suelta' | null {
+  /** Gira una torre o una boca: la que entrega cambia de lado y una suelta da un cuarto de vuelta. Las demás miran hacia su pareja y no giran. */
+  girarPar(b: Banda): 'lado' | 'fija' | 'suelta' | null {
     if (!b.par && !b.otra) { this.orientar(b, girar(b.dir, 1)); return 'suelta'; }
     if (this.entregaPorLado(b)) {
       const lados = [null, girar(b.dir, 1), girar(b.dir, 3)], i = lados.indexOf(b.sigue);
@@ -963,10 +963,15 @@ export class Mundo {
       this.ponerRumbo(b, i < 0 ? null : lados[i]!);
       return null;
     }
-    const cola = this.cadena(b).at(-1)!, antes = cola.sigue;
-    if (!this.invertir(b, null)) return null;
+    return 'fija';
+  }
+  /** Manda el café en el otro sentido por todo el cable o el túnel, desde cualquiera de sus puntas. */
+  invertirPar(b: Banda): boolean {
+    if (!b.par && !b.otra) return false;
+    const antes = this.cadena(b).at(-1)!.sigue;
+    if (!this.invertir(b, null)) return false;
     this.historial.anotar({ clase: 'inverso', e: b, antes });
-    return 'invertida';
+    return true;
   }
   /** La última torre de un cable puede entregar al frente o a los lados. */
   entregaPorLado(b: Banda) { return b.tipo === 'garrucha' && b.boca === 'sale' && !!b.par && !b.otra; }

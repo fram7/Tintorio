@@ -61,12 +61,18 @@ describe('la casa principal', () => {
     const libre = hitosDe(null).reduce((a, h) => a + h.vale, 0), todo = TAMANOS.reduce((a, t) => a + t.precio, 0) + PRECIO_PINTURA.reduce((a, n) => a + n, 0) + cosasPara(null).reduce((a, id) => a + COSAS[id].precio, 0); expect(libre).toBeGreaterThanOrEqual(todo);
   });
   it('las mascotas son de lo último, andan sueltas, y quien ya tenía el perro no queda debiendo', () => {
-    for (const n of NIVELES) expect(cosasPara(n).filter(esMascota)).toEqual(n === sierra ? ['perro', 'gato'] : n === huila ? ['gato'] : []);
-    const otras = Object.entries(COSAS).filter(([id]) => !esMascota(id)).map(([, c]) => c.precio); expect(Math.min(COSAS.perro.precio, COSAS.gato.precio)).toBeGreaterThan(Math.max(...otras));
+    for (const n of NIVELES) expect(cosasPara(n).filter(esMascota)).toEqual(['gallo', 'mula', 'gato', 'perro'].slice(0, NIVELES.indexOf(n) + 1));
+    // La que se estrena en cada finca es lo más caro de su patio.
+    for (const n of NIVELES) { const hay = cosasPara(n), suya = hay.filter(esMascota).at(-1)!; expect(hay.filter((id) => id !== suya && COSAS[id].precio >= COSAS[suya].precio), n.id).toEqual([]); }
     const m = nueva(sierra); m.comprarCosa('perro'); m.comprarCosa('gato'); expect(puestasEn(m.casa, m.finca, 'afuera', true)).toEqual([]); expect(m.correrCosa('gato', 200, 300)).toBe(false);
     const c = new Mundo(Mapa.de('sierra'), sierra); cargar(c, guardar(m, Mapa.de('sierra'))); expect(Object.keys(c.casa.cosas)).toEqual(['perro', 'gato']); expect(c.orgullo).toBe(m.orgullo);
     const v = nueva(valle, 100, 12); v.casa.cosas.perro = { x: 180, y: 372 }; const d = JSON.parse(guardar(v, Mapa.de('valle'))); delete d.mascotas;
     const w = new Mundo(Mapa.de('valle'), valle); cargar(w, JSON.stringify(d)); expect(w.orgullo).toBe(0); expect(w.casa.cosas.perro).toBeTruthy(); const z = new Mundo(Mapa.de('valle'), valle); cargar(z, guardar(w, Mapa.de('valle'))); expect(z.orgullo).toBe(0);
+  });
+  it('el perro cuesta más que el gato, y a quien lo compró a 50 no se le cobra la diferencia', () => {
+    expect(COSAS.perro.precio).toBeGreaterThan(COSAS.gato.precio);
+    const m = nueva(sierra); m.casa.regalo = 50; m.casa.cosas.perro = { x: 180, y: 372 }; const d = JSON.parse(guardar(m, Mapa.de('sierra'))); delete d.perro90;
+    const c = new Mundo(Mapa.de('sierra'), sierra); cargar(c, JSON.stringify(d)); expect(c.orgullo).toBe(0); const z = new Mundo(Mapa.de('sierra'), sierra); cargar(z, guardar(c, Mapa.de('sierra'))); expect(z.orgullo).toBe(0);
   });
   it('cada finca tiene la bandera de su departamento, y cada una cuesta más', () => {
     const b = NIVELES.map((n) => cosasPara(n).filter((id) => /^bandera[A-Z]/.test(id))); expect(b).toEqual([['banderaValle'], ['banderaCauca'], ['banderaHuila'], ['banderaMagdalena']]);
@@ -75,7 +81,7 @@ describe('la casa principal', () => {
   });
   it('un logro da orgullo una sola vez y no se pierde', () => {
     const m = nueva(valle, 1000, 0); m.comprar('bodega'); m.revisarLogros(); const o = m.orgullo; expect(o).toBe(3); m.revisarLogros(); expect(m.orgullo).toBe(o);
-    m.vendido.costalCereza = 5; m.vendido.abono = 500; m.revisarLogros(); expect(m.orgullo).toBe(o + 3); m.vendido.costalCereza = 0; m.revisarLogros(); expect(m.orgullo).toBe(o + 3);
+    m.vendido.costalCereza = 5; m.vendido.abono = 500; m.revisarLogros(); expect(m.orgullo).toBe(o + 4); m.vendido.costalCereza = 0; m.revisarLogros(); expect(m.orgullo).toBe(o + 4);
   });
   it('se guarda con la partida, y lo que no exista se ignora', () => {
     const m = nueva(huila); m.ampliarCasa(); m.comprarCosa('willys'); m.correrCosa('willys', 300, 380); m.pintar(1); m.mejorarFinca('fama'); m.guardarCosa('fama-1', true); m.revisarLogros();

@@ -117,6 +117,7 @@ async function iniciar() {
     alternarSolo: () => controles.alternarSolo(),
     borrarPlano: () => controles.borrarPlano(),
     girar: () => controles.girarFijada(),
+    invertir: () => controles.invertirFijada(),
     vaciar: (linea) => controles.vaciarFijada(linea),
     fumigar: () => controles.fumigar(),
     sembrar: (v) => controles.sembrar(v),

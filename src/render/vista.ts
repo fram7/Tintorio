@@ -9,7 +9,7 @@ import { Atlas, CASILLA, CUADROS_BANDA, RES, type FormaBanda } from './atlas';
 import type { Camara } from './camara';
 import { camino } from './camino';
 import { alturaCasa, casaEnMapa, chimenea } from './casona';
-import { MASCOTAS, type Mascota } from '../data/casa';
+import { CONTESTA_MASCOTA, esMascota, MASCOTAS, type Mascota } from '../data/casa';
 import { DISENOS, caraDe } from './maquinas';
 import type { Movil, Pose } from './maquinas/trazos';
 import { Paseo, type Punto } from './paseo';
@@ -20,8 +20,10 @@ const ESCALA = CASILLA / RES;
 const ESCALA_OBJETO = ESCALA * 0.86;
 const VERDE = 0x7fc35a, AMBAR = 0xf2b632, ROJO = 0xe5402f, AZUL = 0x69c0e4;
 
-export interface Animal { tipo: 'perro' | 'gato' | 'vaca' | 'gallina' | 'pez'; s: Sprite }
-const CONTESTA: Record<Animal['tipo'], string> = { perro: '¡Guau!', gato: 'Miau', vaca: '¡Muuu!', gallina: '¡Co, co, co!', pez: 'Glu, glu' };
+export interface Animal { tipo: Mascota | 'vaca' | 'gallina' | 'pez'; s: Sprite }
+/** Cómo andan por la finca: qué tan lejos, dónde empiezan, a qué paso y cuánto descansan. */
+const ANDAN: Record<Mascota, { lejos: number; dx: number; paso: number; descansa: readonly [number, number] }> = { gallo: { lejos: 5, dx: 0.2, paso: 1, descansa: [1, 5] }, mula: { lejos: 7, dx: -2.2, paso: 0.8, descansa: [4, 12] }, gato: { lejos: 5, dx: 1.2, paso: 0.9, descansa: [3, 11] }, perro: { lejos: 9, dx: -1.2, paso: 1.5, descansa: [1, 5] } };
+const CONTESTA: Record<Exclude<Animal['tipo'], Mascota>, string> = { vaca: '¡Muuu!', gallina: '¡Co, co, co!', pez: 'Glu, glu' };
 export interface Fantasma { tipo: TipoEdificio; x: number; y: number; dir: Dir; valido: boolean; boca?: Boca; sigue?: Dir | null; dobla?: Giro; nivel?: Niveles; /** Se dibuja, no se construye. */ plano?: boolean }
 /** Piezas de un edificio: base, parte que gira, contenido y aviso de problema. */
 /** La banda común cambia de cara con cada mejora. */
@@ -161,28 +163,28 @@ export class Vista {
     caja.clear().roundRect(x - w / 2 + 2, y - 8, w, 20, 4).fill({ color: 0x14140f, alpha: 0.3 }).roundRect(x - w / 2, y - 10, w, 20, 4).fill(0xfbf0da).stroke({ width: 2, color: 0x7c2f1c });
   }
 
-  /** El perro y el gato, si ya los hay: andan sueltos alrededor de la casa. */
+  /** Las mascotas que ya haya: andan sueltas alrededor de la casa. */
   private readonly mascotas = new Map<Mascota, { s: Sprite; va: Paseo }>();
   private antesMascotas = 0;
   alVender: () => void = () => {};
   /** El animal que está en ese punto, si hay alguno. */
   animalEn(x: number, y: number): Animal | null {
-    for (const [tipo, v] of this.mascotas) if (Math.hypot(v.va.x - x, v.va.y - y) < 0.7) return { tipo, s: v.s };
+    for (const [tipo, v] of this.mascotas) if (Math.hypot(v.va.x - x, v.va.y - y) < (tipo === 'mula' ? 0.95 : 0.7)) return { tipo, s: v.s };
     let mejor: Animal | null = null, cerca = Infinity;
     for (const { s, tipo } of this.animales) { const d = Math.hypot(s.x / CASILLA - x, s.y / CASILLA - y); if (s.visible && d < (tipo === 'vaca' ? 0.9 : 0.55) && d < cerca) { cerca = d; mejor = { tipo, s }; } }
     return mejor;
   }
   private globo?: { caja: Container; letras: Text; fondo: Graphics; de: Animal; hasta: number };
-  /** Contesta con un globo sobre la cabeza. El perro y el gato, además, se quedan quietos un momento. */
+  /** Contesta con un globo sobre la cabeza. Las mascotas, además, se quedan quietas un momento. */
   contestar(a: Animal) {
-    if (a.tipo === 'perro' || a.tipo === 'gato') this.mascotas.get(a.tipo)?.va.quieto(2);
+    if (esMascota(a.tipo)) this.mascotas.get(a.tipo)?.va.quieto(CONTESTA_MASCOTA[a.tipo].quieto);
     if (!this.globo) {
       const caja = new Container(), fondo = new Graphics(), letras = new Text({ text: '', style: { fontFamily: 'sans-serif', fontWeight: '800', fontSize: 26, fill: 0x33241a } });
       letras.anchor.set(0.5); letras.scale.set(0.5); caja.addChild(fondo, letras);
       this.capaAvisos.addChild(caja); this.globo = { caja, fondo, letras, de: a, hasta: 0 };
     }
     const g = this.globo; if (g.de.s !== a.s && !g.de.s.destroyed) g.de.s.scale.set(ESCALA);
-    g.de = a; g.hasta = performance.now() + 1500; g.letras.text = CONTESTA[a.tipo];
+    g.de = a; g.hasta = performance.now() + 1500; g.letras.text = esMascota(a.tipo) ? CONTESTA_MASCOTA[a.tipo].dice : CONTESTA[a.tipo];
     const w = g.letras.width / 2 + 9;
     g.fondo.clear().roundRect(-w, -11, w * 2, 22, 8).fill(0xfff7de).stroke({ width: 2, color: 0x33241a }).poly([-5, 10, 5, 10, 0, 18]).fill(0xfff7de);
   }
@@ -202,7 +204,7 @@ export class Vista {
       let v = this.mascotas.get(id);
       if (!casa.cosas[id]) { if (v) { v.s.destroy(); this.mascotas.delete(id); } continue; }
       if (!v) {
-        const lejos = id === 'perro' ? 9 : 5, cx = a.x + a.w / 2, cy = a.y + a.h;
+        const { lejos, dx, paso, descansa } = ANDAN[id], cx = a.x + a.w / 2, cy = a.y + a.h;
         const elegir = (de: Punto) => {
           for (let n = 0; n < 12; n++) {
             const x = cx + (Math.random() * 2 - 1) * (a.w / 2 + lejos), y = cy + 0.3 + (Math.random() * 1.4 - 0.4) * lejos, pasos = Math.ceil(Math.hypot(x - de.x, y - de.y) * 3);
@@ -214,7 +216,7 @@ export class Vista {
           return null;
         };
         const s = new Sprite(this.atlas.obtener(`${id}-0`)); s.anchor.set(0.5); s.scale.set(ESCALA); this.capaGente.addChild(s);
-        v = { s, va: new Paseo(cx + (id === 'perro' ? -1.2 : 1.2), cy + 0.5, id === 'perro' ? 1.5 : 0.9, id === 'perro' ? [1, 5] : [3, 11], elegir) }; this.mascotas.set(id, v);
+        v = { s, va: new Paseo(cx + dx, cy + 0.5, paso, descansa, elegir) }; this.mascotas.set(id, v);
       }
       const { s, va } = v; va.avanzar(da);
       s.position.set(va.x * CASILLA, va.y * CASILLA); s.rotation = va.rumbo;

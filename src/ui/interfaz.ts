@@ -62,6 +62,7 @@ interface Acciones {
   /** Cambia el producto del filtro que está abierto. */
   filtrar(t: Filtro | null): void;
   girar(): void;
+  invertir(): void;
   /** Bota lo que lleva la pieza de la ficha, o toda su línea. */
   vaciar(linea: boolean): void;
   /** Toma otra pieza igual a la que está abierta. */
@@ -595,11 +596,13 @@ export class Interfaz {
     this.botonCopiar.onclick = (e) => { e.stopPropagation(); acciones.copiar(); this.botonCopiar.blur(); };
     this.botonCopiar.hidden = this.botonMover.hidden = true;
     this.botonMover.onclick = (e) => { e.stopPropagation(); acciones.mover(); this.botonMover.blur(); };
-    const pieza = crear('div', 'con-pieza'); pieza.append(this.botonGirar, this.botonMover, this.botonCopiar, this.botonVaciar);
+    const pieza = crear('div', 'con-pieza'); pieza.append(this.botonGirar, this.botonInvertir, this.botonMover, this.botonCopiar, this.botonVaciar);
     this.botonVaciar.title = 'Bota lo que lleva encima, sin quitar la pieza';
     this.botonVaciar.onclick = (e) => { e.stopPropagation(); acciones.vaciar(false); this.botonVaciar.blur(); };
     this.botonVaciarLinea.onclick = (e) => { e.stopPropagation(); acciones.vaciar(true); this.botonVaciarLinea.blur(); };
     this.botonVaciar.hidden = this.botonVaciarLinea.hidden = true;
+    this.botonInvertir.hidden = true; this.botonInvertir.title = 'El café va en el otro sentido';
+    this.botonInvertir.onclick = (e) => { e.stopPropagation(); acciones.invertir(); this.botonInvertir.blur(); };
     this.botonGirar.onclick = (e) => { e.stopPropagation(); acciones.girar(); this.botonGirar.blur(); };
     this.botonCifras.onclick = (e) => { e.stopPropagation(); this.info.classList.toggle('completa'); this.decirCifras(); this.botonCifras.blur(); };
     this.info.append(this.botonFumigar, this.opcionesPieza, this.mejorasPieza, pieza, this.botonVaciarLinea, this.botonCifras, this.botonGuia);
@@ -1533,6 +1536,7 @@ export class Interfaz {
     this.acciones.hidden = false; this.avisoDesde = performance.now();
   }
   private readonly botonMover = crear('button', 'copiar', `${trazos('M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', 2.2)}<span>Reubicar</span>`);
+  private readonly botonInvertir = crear('button', 'copiar', `${trazos('M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', 2.4)}<span>Invertir</span>`);
   private readonly botonGirar = crear('button', 'copiar', `${trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5', 2.4)}<span>Girar</span>`);
   private readonly botonGuia = crear('button', 'a-la-guia', 'Verla en la guía');
   private readonly botonVaciar = crear('button', 'copiar', `${trazos('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', 2.2)}<span>Vaciar</span>`);
@@ -1868,8 +1872,11 @@ export class Interfaz {
     this.botonVaciarLinea.hidden = !lleva || !esBanda(lleva) || this.mundo.linea(lleva).length < 2;
     // El filtro ya tiene su botón de girar en el selector.
     this.botonGirar.hidden = this.botonCopiar.hidden || !(esBanda(e) || esBrazo(e) || e?.tipo === 'muelle') || e.tipo === 'filtro';
-    const voltea = !!e && esBanda(e) && vaEnPar(e.tipo) && !!(e.par || e.otra) && !this.mundo.entregaPorLado(e), girarDice = voltea ? 'Invertir' : 'Girar', letrero = this.botonGirar.lastElementChild!;
-    if (letrero.textContent !== girarDice) { letrero.textContent = girarDice; this.botonGirar.title = voltea ? 'El café va en el otro sentido' : ''; }
+    // En una garrucha o un puente, girar es a dónde entrega la punta, e invertir es el sentido de todo.
+    const enPar = !!e && esBanda(e) && vaEnPar(e.tipo) && !!(e.par || e.otra);
+    if (enPar && !this.mundo.entregaPorLado(e)) this.botonGirar.hidden = true;
+    this.botonGirar.title = enPar ? 'Cambia hacia dónde entrega' : ''; this.botonInvertir.hidden = this.botonCopiar.hidden || !enPar;
+    const fila = this.botonGirar.parentElement!; fila.classList.toggle('cuatro', [...fila.children].filter((b) => !(b as HTMLElement).hidden).length > 3);
     this.botonFumigar.disabled = this.mundo.monedas < costo;
     if (conFiltro) { const f = conFiltro.filtro, dice = f ? `Escogido: ${nombreFiltro(f).replace(/^./, (l) => l.toLowerCase())}` : 'Todavía no escoges nada'; if (this.elegido.textContent !== dice) this.elegido.textContent = dice; }
     if (conFiltro) for (const [t, b] of this.opciones) {

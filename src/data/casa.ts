@@ -50,13 +50,18 @@ export const COSAS = {
   banderaCauca: { desde: 1, solo: true, precio: 25, nombre: 'Bandera del Cauca', dice: 'Verde, amarillo y verde, como la loma sembrada.', x: 177, y: 396 },
   banderaHuila: { desde: 2, solo: true, precio: 40, nombre: 'Bandera del Huila', dice: 'Blanca, verde y amarilla. En junio la sacan a bailar.', x: 177, y: 396 },
   banderaMagdalena: { desde: 3, solo: true, precio: 45, nombre: 'Bandera del Magdalena', dice: 'Una estrella por cada municipio, y brisa le sobra.', x: 177, y: 396 },
-  perro: { desde: 3, precio: 50, nombre: 'Tocayo', dice: 'Perro criollo, fiel y buen celador hasta las ocho. Anda por toda la casa.', x: 180, y: 372 },
+  // Una mascota nueva en cada finca, y siempre lo más caro que se estrena allí.
+  gallo: { desde: 0, precio: 25, nombre: 'Despertador', dice: 'Gallo colorado. Canta a las cuatro, y a las cinco por si acaso.', x: 262, y: 340 },
+  mula: { desde: 1, precio: 45, nombre: 'Terca', dice: 'Mula arriera, con su bulto de café. Camina cuando ella quiere.', x: 120, y: 350 },
   gato: { desde: 2, precio: 70, nombre: 'Tinto', dice: 'Gato negro como el café. Vive afuera, y adentro ni se asoma.', x: 290, y: 350 },
+  perro: { desde: 3, precio: 90, nombre: 'Tocayo', dice: 'Perro criollo, fiel y buen celador hasta las ocho. Anda por toda la casa.', x: 180, y: 372 },
 } satisfies Record<string, Cosa>;
 export type IdCosa = keyof typeof COSAS;
 /** Andan sueltas por el patio y por la finca: no ocupan sitio ni se guardan. */
-export const MASCOTAS = ['perro', 'gato'] as const;
+export const MASCOTAS = ['gallo', 'mula', 'gato', 'perro'] as const;
 export type Mascota = typeof MASCOTAS[number];
+/** Cómo contesta cada una, y cuántos segundos se queda quieta. */
+export const CONTESTA_MASCOTA = { gallo: { dice: '¡Quiquiriquí!', suena: 'quiqui', quieto: 2.5 }, mula: { dice: '¡Iii-aah!', suena: 'rebuzno', quieto: 5 }, gato: { dice: 'Miau', suena: 'miau', quieto: 2.5 }, perro: { dice: '¡Guau!', suena: 'guau', quieto: 2.5 } } as const satisfies Record<Mascota, { dice: string; suena: string; quieto: number }>;
 export const esMascota = (id: string): id is Mascota => (MASCOTAS as readonly string[]).includes(id);
 
 /** Dónde aparece en la casa lo que se compra para toda la finca: una cosa por cada nivel. */
@@ -74,7 +79,7 @@ export const MUESTRA_MEJORA: Record<IdFinca, { cuarto: Cuarto; sitios: readonly 
 export type IdPuesto = IdCosa | `${IdFinca}-${number}`;
 /** Lo que mide el dibujo de cada cosa. */
 const MIDE: Record<string, readonly [ancho: number, alto: number]> = {
-  materas: [70, 40], banca: [76, 36], perro: [46, 36], gato: [40, 36], buganvil: [70, 74], farol: [32, 64], naranjo: [88, 108], fuente: [96, 74], bandera: [52, 92], banderaValle: [52, 92], banderaCauca: [52, 92], banderaHuila: [52, 92], banderaMagdalena: [52, 92], willys: [104, 70], orquideas: [84, 56],
+  materas: [70, 40], banca: [76, 36], perro: [46, 36], gato: [40, 36], gallo: [42, 42], mula: [80, 72], buganvil: [70, 74], farol: [32, 64], naranjo: [88, 108], fuente: [96, 74], bandera: [52, 92], banderaValle: [52, 92], banderaCauca: [52, 92], banderaHuila: [52, 92], banderaMagdalena: [52, 92], willys: [104, 70], orquideas: [84, 56],
   'almuerzo-1': [60, 58], 'almuerzo-2': [64, 62], 'almuerzo-3': [104, 62], 'descanso-1': [44, 62], 'descanso-2': [132, 60], 'descanso-3': [56, 40], 'canastos-1': [44, 42], 'canastos-2': [32, 56], 'canastos-3': [48, 40], 'camarotes-1': [80, 92], 'camarotes-2': [58, 46], 'luna-1': [40, 54], 'luna-2': [50, 40], 'luna-3': [62, 78], 'sombra-1': [88, 104], 'sombra-2': [38, 46], 'sombra-3': [46, 74], 'mecanico-1': [44, 34], 'mecanico-2': [74, 52], 'mecanico-3': [52, 48], 'fama-1': [54, 64], 'fama-2': [44, 66], 'fama-3': [52, 56], 'fama-4': [36, 54], 'fama-5': [50, 76],
 };
 /** Afuera todo se dibuja más pequeño, a la medida de la puerta. */
@@ -111,7 +116,7 @@ const sitioDe = (id: IdPuesto): { x: number; y: number } => { if (id in COSAS) r
 
 // ── Orgullo ──
 /** Lo que vale cada logro en cada finca: una meta, algo aprendido aquí y cada marca de ventas. */
-const VALE = [{ meta: 8, aprende: 3, vende: 3 }, { meta: 20, aprende: 7, vende: 9 }, { meta: 45, aprende: 12, vende: 16 }, { meta: 58, aprende: 21, vende: 25 }] as const;
+const VALE = [{ meta: 9, aprende: 3, vende: 4 }, { meta: 22, aprende: 7, vende: 10 }, { meta: 54, aprende: 12, vende: 18 }, { meta: 58, aprende: 21, vende: 40 }] as const;
 /** Costales y cajas vendidos en la finca. */
 export const MARCAS = [5, 20, 60, 140, 280, 600] as const;
 export interface Hito { id: string; texto: string; dice?: string; vale: number; listo: (m: Mundo) => boolean }

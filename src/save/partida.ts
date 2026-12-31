@@ -25,6 +25,8 @@ interface Guardada {
   finca?: Partial<Record<IdFinca, number>>;
   casa?: Partial<CasaPrincipal>;
   mascotas?: boolean;
+  /** Falta en las partidas de cuando el perro costaba 50. */
+  perro90?: boolean;
   campos?: Siembra[];
   planos?: { lista: readonly Plano[]; activo: boolean };
   /** Falta en las de antes de que bandas y brazos tuvieran niveles: las suyas ya iban a la velocidad del segundo. */
@@ -66,7 +68,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number, fecha?: number
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);
@@ -112,6 +114,7 @@ export function cargar(m: Mundo, texto: string): boolean {
     if (m.nivel) for (const [id, vale] of [['aprende-beneficio', 3], ...(m.nivel.id === 'valle' ? [['meta-0', 8]] : [])] as [string, number][]) if (m.casa.hitos.includes(id)) { m.casa.hitos = m.casa.hitos.filter((h) => h !== id); m.casa.regalo += vale; }
     // El perro costaba 12: a quien ya lo tenía no se le cobra la diferencia.
     if (!vieja && !d.mascotas && cosas.perro) m.casa.regalo += COSAS.perro.precio - 12;
+    else if (!vieja && !d.perro90 && cosas.perro) m.casa.regalo += COSAS.perro.precio - 50;
   }
   // El café fino iba en costales del doble de peso: las cuentas se doblan, y los que estaban sin vender se compensan en plata.
   const viejo = (t: string) => !d.medios && FINO.test(t) && t in PRECIO, doble = (i: Inventario) => Object.fromEntries(Object.entries(i).map(([t, n]) => [t, viejo(t) ? n * 2 : n]));

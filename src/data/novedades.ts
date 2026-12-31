@@ -2,6 +2,14 @@
 export interface Novedad { version: string; fecha: string; titulo: string; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.7.4', fecha: '30 de diciembre de 2026', titulo: 'Un patio con vida', cambios: [
+    ['Una mascota en cada finca', 'Despertador, el gallo, en el Valle, y Terca, la mula arriera, en el Cauca. Tinto te espera en el Huila y Tocayo, en la Sierra.'],
+    ['Toca los adornos', 'La matera se quiebra, el naranjo suelta las naranjas, a la fuente le cae una moneda, el farol se prende y se apaga, y el Yipao pita.'],
+    ['Banderas al viento', 'Ondean todas, y la de Colombia tiene dibujo nuevo. La banca de guadua, también.'],
+    ['Girar e invertir, aparte', 'En la garrucha, «Girar» cambia hacia dónde entrega la última torre, e «Invertir» manda todo en el otro sentido.'],
+    ['Más orgullo', 'Las metas y las ventas dan un poco más, para que alcance para las mascotas. Tocayo ahora cuesta 90; si ya lo tenías, no pagas nada.'],
+    ['La casa en la guía, en orden', 'Primero la casa, luego las mascotas, después las mejoras de adentro y al final los adornos.'],
+  ] },
   { version: '0.7.3', fecha: '30 de diciembre de 2026', titulo: 'Menos espera, más construir', cambios: [
     ['Huila también te lleva de la mano', 'Empieza con un cafetal y una línea, y brilla dónde va cada pieza. Luego vienen los cuatro cafetales y la gente.'],
     ['La garrucha hay que usarla', 'La meta se cumple cuando algo llega al otro lado, no al instalarla. Lleva café, abono, costales: cualquier cosa. El puente, igual.'],

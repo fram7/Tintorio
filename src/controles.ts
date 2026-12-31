@@ -1,3 +1,4 @@
+import { CONTESTA_MASCOTA, type Mascota } from './data/casa';
 import type { Giro } from './sim/mundo';
 import { conTuneles, nivelPara, type Tramo } from './trazo';
 import { esTramo, esGancho, esTipoBrazo, esEmpaque, precioHasta, transporteDe, type Niveles, ALCANCE, alcanceDe, EDIFICIOS, type Pista, type TipoBanda, type TipoBrazo, SIEMBRA, type Filtro, type TipoEdificio, type TipoLote, type Variedad, type IdComprador, type Insumo } from './data/catalogo';
@@ -296,7 +297,7 @@ export class Controles {
 
   /** Tocar el terreno vacío, o lo mismo otra vez, cierra la información. */
   private seleccionar(c: Punto) {
-    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), a = this.vista.animalEn(q.x, q.y); if (a) { this.vista.contestar(a); return sonar(({ perro: 'guau', gato: 'miau', vaca: 'muu', gallina: 'coco', pez: 'glu' } as const)[a.tipo]); } }
+    if (this.cursor) { const q = this.camara.aMundo(this.cursor.px, this.cursor.py), a = this.vista.animalEn(q.x, q.y); if (a) { this.vista.contestar(a); return sonar(a.tipo in CONTESTA_MASCOTA ? CONTESTA_MASCOTA[a.tipo as Mascota].suena : ({ vaca: 'muu', gallina: 'coco', pez: 'glu' } as const)[a.tipo as 'vaca' | 'gallina' | 'pez']); } }
     if (this.enCasa(c)) { this.cerrarInfo(); return this.interfaz.abrirFinca(); }
     const dibujada = !this.girable && this.mundo.planos.en(c.x, c.y);
     if (dibujada) {
@@ -421,13 +422,20 @@ export class Controles {
     this.mostrarInfo();
   }
 
-  /** Las torres y las bocas no giran como una banda: cambian de lado la entrega o voltean el cable. */
+  /** Las torres y las bocas no giran como una banda: solo cambia de lado la que entrega. */
   private girarPar(e: Entidad) {
     if (!esBanda(e)) return;
     let que: ReturnType<Mundo['girarPar']> = null;
     this.enGrupo(() => { que = this.mundo.girarPar(e); });
     const lados = ['la derecha', 'abajo', 'la izquierda', 'arriba'], q = que as ReturnType<Mundo['girarPar']>;
-    this.interfaz.destello(q === 'lado' ? `Entrega hacia ${lados[e.sigue ?? e.dir]}` : q === 'invertida' ? 'Va al revés: acomoda las bandas de las puntas' : q === 'suelta' ? `Mira hacia ${lados[e.dir]}` : 'Aquí no se puede girar: hay otra en la misma línea', q !== null);
+    this.interfaz.destello(q === 'lado' ? `Entrega hacia ${lados[e.sigue ?? e.dir]}` : q === 'suelta' ? `Mira hacia ${lados[e.dir]}` : q === 'fija' ? 'Esta no gira. Para cambiar el sentido, tócala y usa «Invertir»' : 'Aquí no se puede girar: hay otra en la misma línea', q === 'lado' || q === 'suelta');
+  }
+  /** Voltea el sentido del cable o del túnel que está abierto en la ficha. */
+  invertirFijada() {
+    const s = this.seleccion, e = s && this.mundo.en(s.x, s.y); if (!e || !esBanda(e)) return;
+    let bien = false; this.enGrupo(() => { bien = this.mundo.invertirPar(e); });
+    if (bien) sonar('girar');
+    this.interfaz.destello(bien ? 'Va al revés: acomoda las bandas de las puntas' : 'Aquí no se puede invertir: hay otra en la misma línea', bien); this.mostrarInfo();
   }
   girarFijada() { const s = this.seleccion, e = s && this.mundo.en(s.x, s.y); if (e && vaEnPar(e.tipo)) this.girarPar(e); else if (this.seleccion && e) this.girarEn(this.seleccion); this.mostrarInfo(); }
 

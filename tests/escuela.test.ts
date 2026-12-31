@@ -50,7 +50,7 @@ describe('la escuelita y la primera línea', () => {
     const m = nueva(); m.casa.hitos = ['meta-0', 'aprende-beneficio', 'meta-despulpa']; m.tick = 500;
     const d = JSON.parse(guardar(m, Mapa.de('vallecito'))); d.mejoras.push('beneficio');
     const n = new Mundo(Mapa.de('vallecito'), valle); expect(cargar(n, JSON.stringify(d))).toBe(true);
-    expect([n.monedas, n.orgullo, n.casa.hitos]).toEqual([175, 19, ['meta-despulpa']]);
-    const o = new Mundo(Mapa.de('vallecito'), valle); cargar(o, guardar(n, Mapa.de('vallecito'))); expect([o.monedas, o.orgullo]).toEqual([175, 19]);
+    expect([n.monedas, n.orgullo, n.casa.hitos]).toEqual([175, 20, ['meta-despulpa']]);
+    const o = new Mundo(Mapa.de('vallecito'), valle); cargar(o, guardar(n, Mapa.de('vallecito'))); expect([o.monedas, o.orgullo]).toEqual([175, 20]);
   });
 });

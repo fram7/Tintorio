@@ -258,7 +258,7 @@ body:not(.tactil) .mayordomo button:hover { background: var(--crema-2); }
 .con-pieza { display: flex; gap: 5px; }
 .con-pieza .copiar { min-width: 0; padding: 0 6px; font-size: 13px; gap: 5px; }
 .copiar svg { flex: none; }
-@media (min-width: 761px) and (min-height: 501px) { .con-pieza:not(:has(> [hidden])) { flex-wrap: wrap; row-gap: 0; } .con-pieza:not(:has(> [hidden])) .copiar { flex: 1 1 40%; width: auto; } }
+@media (min-width: 761px) and (min-height: 501px) { .con-pieza.cuatro { flex-wrap: wrap; row-gap: 0; } .con-pieza.cuatro .copiar { flex: 1 1 40%; width: auto; } }
 .copiar:disabled { opacity: .45; cursor: default; }
 /* Cuántas quedan gratis va sobre el nombre, para no tapar la tecla. */
 .selector { margin-top: 9px; display: grid; gap: 6px; }
@@ -557,8 +557,8 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 }
 .mascota { cursor: pointer; outline: none; } .mascota:focus-visible > rect { stroke: #fff7de; stroke-width: 2; stroke-dasharray: 6 5; }
 .mascota .pata, .mascota .cola { transform-box: fill-box; transform-origin: 50% 0; } .mascota .cola { transform-origin: 100% 100%; animation: cola .5s ease-in-out infinite alternate; }
-.mascota[data-id=gato] .cola { animation-duration: 1.6s; }
-.mascota.anda .pata { animation: pata .22s ease-in-out infinite alternate; } .mascota.anda .pata.b { animation-delay: -.22s; } .mascota[data-id=gato].anda .pata { animation-duration: .3s; }
+.mascota[data-id=gato] .cola, .mascota[data-id=gallo] .cola, .mascota[data-id=mula] .cola { animation-duration: 1.6s; } .mascota[data-id=mula] .cola { transform-origin: 100% 0; }
+.mascota.anda .pata { animation: pata .22s ease-in-out infinite alternate; } .mascota.anda .pata.b { animation-delay: -.22s; } .mascota[data-id=gato].anda .pata { animation-duration: .3s; } .mascota[data-id=mula].anda .pata { animation-duration: .42s; }
 @keyframes pata { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
 @keyframes cola { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
 @media (prefers-reduced-motion: reduce) { .mueble.estrena > g, .mascota .cola, .mascota .pata { animation: none !important; } }
@@ -736,7 +736,7 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
   .info:has(.selector:not([hidden]):not(.corto)) { width: 372px; }
   .selector:not(.corto) .productos { max-height: none; overflow: visible; }
   .selector:not(.corto) .productos { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .info:has(.selector:not([hidden]):not(.corto)) .con-pieza:not(:has(> [hidden])) { flex-wrap: nowrap; }
+  .info:has(.selector:not([hidden]):not(.corto)) .con-pieza.cuatro { flex-wrap: nowrap; }
   .info:has(.selector:not([hidden]):not(.corto)) .con-pieza .copiar { flex: 1 1 0; padding: 0 3px; }
   .info:has(.selector:not([hidden]):not(.corto)) .con-pieza svg { display: none; }
 }

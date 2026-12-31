@@ -239,12 +239,11 @@ function laCasa() {
   for (const [k, t] of pinturasDe(n.region).entries()) { const d = crear('div', 'paso color'), dibujo = crear('span'); dibujo.innerHTML = `<svg viewBox="0 -20 400 280" width="100%" aria-hidden="true">${fachada(n.region, Math.min(1, tope), k)}</svg>`; d.append(crear('b', '', t.nombre), dibujo, crear('em', '', k ? `${PRECIO_PINTURA[k]} de orgullo` : 'Al llegar')); colores.append(d); }
   pinturas.append(colores); s.append(pinturas);
 
-  bloque('Para el patio', 'Arrástralas donde quieras: moverlas y guardarlas es gratis.');
   const cosas = crear('div', 'cosas'), sueltas = cosasPara(n).filter(esMascota);
   const nace = (id: IdCosa) => ('solo' in COSAS[id] ? ` · solo ${n.donde}` : COSAS[id].desde ? ` · desde ${NIVELES[COSAS[id].desde]!.donde.replace('en ', '')}` : '');
-  cosas.append(...cosasPara(n).filter((id) => !esMascota(id)).map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`))); s.append(cosas);
   if (sueltas.length) {
-    bloque(sueltas.length > 1 ? 'Las mascotas' : 'La mascota', sueltas.length > 1 ? 'Son lo último y lo más caro del patio. El perro anda por toda la casa y sale a la finca; el gato vive afuera. Tócalos: contestan.' : 'Es lo último y lo más caro del patio. El gato vive afuera y sale a la finca. Tócalo: contesta.');
+    const una = sueltas.length === 1;
+    bloque(una ? 'La mascota' : 'Las mascotas', `En cada finca se estrena una, y se ${una ? 'consigue' : 'consiguen'} con orgullo. ${una ? 'Anda suelta' : 'Andan sueltas'} por el patio y por la finca${sueltas.includes('perro') ? ', y el perro también entra a la casa' : ''}. ${una ? 'Tócala: contesta' : 'Tócalas: contestan'}.`);
     const m = crear('div', 'cosas'); m.append(...sueltas.map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`, 'mascotas'))); s.append(m);
   }
 
@@ -260,6 +259,9 @@ function laCasa() {
     }
     s.append(suben);
   }
+
+  bloque('Para el patio', 'Arrástralas donde quieras: moverlas y guardarlas es gratis.');
+  cosas.append(...cosasPara(n).filter((id) => !esMascota(id)).map((id) => tarjeta(miniatura(id), COSAS[id].nombre, COSAS[id].dice, `${COSAS[id].precio} de orgullo${nace(id)}`))); s.append(cosas);
 
   bloque('Cómo se gana el orgullo', 'Una sola vez por cada logro, y en cada finca se junta aparte. Alcanza para comprarlo todo.');
   const hitos = hitosDe(n), vale = (k: string) => hitos.find((h) => h.id.startsWith(k))?.vale ?? 0, gana = crear('div', 'fijas');
@@ -319,3 +321,4 @@ function pintar() {
 pintar();
 // Desde la ficha del juego se llega directo a la pieza.
 { const t = /^#edificios-(\w+)$/.exec(location.hash)?.[1]; if (t) requestAnimationFrame(() => document.getElementById(`pieza-${t}`)?.scrollIntoView({ block: 'center' })); }
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) new MutationObserver(() => document.querySelectorAll('svg').forEach((g) => g.pauseAnimations())).observe(document.body, { childList: true, subtree: true });

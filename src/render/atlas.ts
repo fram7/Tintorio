@@ -757,6 +757,25 @@ export class Atlas {
       if (perro) { g.fillStyle = pelo; g.beginPath(); g.ellipse(51 * k, c, 5.4 * k, 4 * k, 0, 0, TAU); g.fill(); circulo(g, 55.5 * k, c, 2 * k, '#33241a'); g.fillStyle = claro; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(42 * k, c + s * 7.4 * k, 5 * k, 2.8 * k, s * 0.5, 0, TAU); g.fill(); } for (const s of [-1, 1]) circulo(g, 47.5 * k, c + s * 3 * k, 1.3 * k, '#33241a'); }
       else { for (const s of [-1, 1]) { g.fillStyle = pelo; g.beginPath(); g.moveTo(40 * k, c + s * 3 * k); g.lineTo(39 * k, c + s * 11 * k); g.lineTo(47 * k, c + s * 6 * k); g.fill(); circulo(g, 48 * k, c + s * 3.2 * k, 1.7 * k, '#a8d957'); } circulo(g, 51 * k, c, 1.7 * k, '#fbf1d9'); }
     });
+    for (const paso of [0, 1]) {
+      const d = paso ? 1 : -1;
+      this.agregar(`gallo-${paso}`, 46, 30, (g) => {
+        g.fillStyle = 'rgba(20,20,15,.32)'; g.beginPath(); g.ellipse(21, 19, 13, 7, 0, 0, TAU); g.fill(); g.lineCap = 'round'; g.lineWidth = 3.6;
+        for (const [s, c] of [[-1, '#1f5c4c'], [1, '#17443c'], [0, '#2b7a5e']] as const) { g.strokeStyle = c; g.beginPath(); g.moveTo(13, 15); g.quadraticCurveTo(6, 15 + s * 4, 2.5, 15 + s * 8 + d * 0.8); g.stroke(); }
+        g.fillStyle = '#a8432a'; g.beginPath(); g.ellipse(20, 15, 11.5, 7.6, 0, 0, TAU); g.fill(); g.fillStyle = '#7a2c1c'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(18, 15 + s * 4.6, 8, 2.8, s * -0.12, 0, TAU); g.fill(); }
+        g.fillStyle = '#ef9a34'; g.beginPath(); g.ellipse(30 + d, 15, 7, 5.2, 0, 0, TAU); g.fill(); circulo(g, 34.5 + d * 1.6, 15, 4.6, '#ef9a34');
+        g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(38 + d * 1.6, 12.6); g.lineTo(44 + d * 1.6, 15); g.lineTo(38 + d * 1.6, 17.4); g.fill(); for (let i = 0; i < 3; i++) circulo(g, 31.5 + i * 2.8 + d * 1.6, 15, 2, '#d8322a'); for (const s of [-1, 1]) circulo(g, 36.4 + d * 1.6, 15 + s * 3, 0.9, '#33241a');
+      });
+      this.agregar(`mula-${paso}`, 92, 48, (g) => {
+        g.fillStyle = 'rgba(20,20,15,.32)'; g.beginPath(); g.ellipse(38, 29, 29, 13, 0, 0, TAU); g.fill();
+        for (const [x, s] of [[19, -1], [19, 1], [52, -1], [52, 1]] as const) { g.fillStyle = '#33241a'; g.beginPath(); g.ellipse(x + d * s * (x > 30 ? -3.4 : 3.4), 24 + s * 9.5, 4.6, 3, 0, 0, TAU); g.fill(); }
+        g.strokeStyle = '#6d4a30'; g.lineCap = 'round'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 24); g.lineTo(5, 24 + d * 2); g.stroke(); g.strokeStyle = '#33241a'; g.lineWidth = 4.6; g.beginPath(); g.moveTo(5, 24 + d * 2); g.lineTo(3, 24 + d * 3.4); g.stroke();
+        g.fillStyle = '#8a6040'; g.beginPath(); g.ellipse(36, 24, 25, 11, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(63, 24, 12, 6, 0, 0, TAU); g.fill(); caja(g, 52, 22.4, 18, 3.2, 1.6, '#33241a');
+        caja(g, 24, 11, 22, 26, 3, '#c8352b'); caja(g, 27, 11, 2.4, 26, 0, '#f2b632'); caja(g, 41, 11, 2.4, 26, 0, '#f2b632'); for (const s of [-1, 1]) { caja(g, 25.5, 24 + s * 11 - 5.5, 19, 11, 5, '#d9bd86'); g.fillStyle = '#7a4a26'; g.beginPath(); g.ellipse(35, 24 + s * 11, 3.4, 2.3, 0, 0, TAU); g.fill(); }
+        g.fillStyle = '#6d4a30'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(68, 24 + s * 8, 7, 2.7, s * -0.75 + Math.PI, 0, TAU); g.fill(); }
+        g.fillStyle = '#8a6040'; g.beginPath(); g.ellipse(76, 24, 10, 5.6, 0, 0, TAU); g.fill(); g.fillStyle = '#e2cfae'; g.beginPath(); g.ellipse(84, 24, 4.6, 4.4, 0, 0, TAU); g.fill(); for (const s of [-1, 1]) { circulo(g, 74, 24 + s * 4, 1.4, '#33241a'); circulo(g, 86, 24 + s * 1.8, 0.8, '#33241a'); }
+      });
+    }
     for (const [n, pluma] of [[0, '#c8693a'], [1, '#fffaea']] as const) this.agregar(`gallina-${n}`, 28, 22, (g) => {
       g.fillStyle = 'rgba(20,20,15,.32)'; g.beginPath(); g.ellipse(13, 14, 10, 6, 0, 0, TAU); g.fill(); g.fillStyle = pluma; g.beginPath(); g.ellipse(12, 11, 9, 6.4, 0, 0, TAU); g.fill();
       g.beginPath(); g.moveTo(5, 11); g.lineTo(0, 5); g.lineTo(0, 16); g.fill(); circulo(g, 20, 11, 4, pluma); circulo(g, 20, 8.6, 2, '#d5422f'); g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(23, 9); g.lineTo(28, 11); g.lineTo(23, 13); g.fill();

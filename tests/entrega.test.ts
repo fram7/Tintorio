@@ -54,13 +54,13 @@ describe('girar torres y bocas', () => {
     const m = plano(), a = m.construir('garrucha', 10, 10, 0, 'entra') as Banda, p = m.construir('garrucha', 16, 10, 0, 'sale', 1) as Banda, z = m.construir('garrucha', 16, 15, 1, 'sale') as Banda, T = [a, p, z];
     a.objetos = [90, 60, 30, 5].map((pos) => ({ tipo: 'seco', pos, desde: 0, tick: 0, avance: 0 })); p.objetos = [70, 50, 12].map((pos) => ({ tipo: 'cereza', pos, desde: 1, tick: 0, avance: 0 })); z.objetos = [{ tipo: 'pulpa', pos: 8, desde: 1, tick: 0, avance: 0 }];
     const foto = () => T.map((t) => [t.boca, t.dir, t.sigue, t.largo, t.objetos.map((o) => `${o.tipo}${o.pos}`).join()]), antes = foto(), cuantos = () => T.reduce((n, t) => n + t.objetos.length, 0);
-    m.historial.abrir(); expect(m.girarPar(a)).toBe('invertida'); m.historial.cerrar(); expect(cuantos()).toBe(8); expect([z.boca, z.dir, z.par, p.sigue, p.otra, a.boca, a.par]).toEqual(['entra', 3, p, 2, a, 'sale', p]); expect(T.every(enOrden)).toBe(true);
+    m.historial.abrir(); expect(m.girarPar(a)).toBe('fija'); expect(m.invertirPar(a)).toBe(true); m.historial.cerrar(); expect(cuantos()).toBe(8); expect([z.boca, z.dir, z.par, p.sigue, p.otra, a.boca, a.par]).toEqual(['entra', 3, p, 2, a, 'sale', p]); expect(T.every(enOrden)).toBe(true);
     m.historial.deshacer(); expect(foto()).toEqual(antes); m.historial.rehacer();
     const fin = m.construir('banda', 9, 10, 2) as Banda; expect(llegan(m, [fin])).toEqual([8]);
   });
   it('subterránea: se invierte; suelta, gira; y si hay otra en la línea no se enreda', () => {
     const m = plano(), a = m.construir('subterraneo', 10, 10, 0, 'entra') as Banda, z = m.construir('subterraneo', 14, 10, 0, 'sale') as Banda; echa(m.construir('banda', 15, 10, 2) as Banda);
-    expect(m.girarPar(z)).toBe('invertida'); expect([z.boca, z.dir, z.par, a.boca]).toEqual(['entra', 2, a, 'sale']); expect(llegan(m, [m.construir('banda', 9, 10, 2) as Banda])).toEqual([1]);
+    expect(m.invertirPar(z)).toBe(true); expect([z.boca, z.dir, z.par, a.boca]).toEqual(['entra', 2, a, 'sale']); expect(llegan(m, [m.construir('banda', 9, 10, 2) as Banda])).toEqual([1]);
     const s = m.construir('garrucha', 30, 30, 0, 'entra') as Banda; expect(m.girarPar(s)).toBe('suelta'); expect(s.dir).toBe(1);
   });
   it('se guarda el lado, y en partidas viejas la torre sigue entregando al frente', () => {

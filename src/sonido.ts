@@ -1,10 +1,10 @@
 /** Todo lo que suena lo hace el juego en el momento: no hay grabaciones que bajar ni permisos de nadie. */
 import { Banda, CANCIONES } from './musica';
 
-export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu';
+export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu' | 'pito' | 'quiebra' | 'caen' | 'moneda' | 'clic' | 'quiqui' | 'rebuzno';
 const LLAVE = 'pachorio-sonido';
 /** Cada cuánto puede repetirse, en segundos: al trazar veinte bandas no suenan veinte golpes. */
-const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5, muu: 0.9, coco: 0.5, glu: 0.4 };
+const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5, muu: 0.9, coco: 0.5, glu: 0.4, pito: 1.2, quiebra: 0.3, caen: 0.5, moneda: 0.4, clic: 0.1, quiqui: 1.6, rebuzno: 1.8 };
 
 let volumen = { efectos: 0.6, musica: 0.3 };
 try { const v = JSON.parse(localStorage.getItem(LLAVE) ?? 'null') as Partial<typeof volumen> | null; for (const k of ['efectos', 'musica'] as const) if (typeof v?.[k] === 'number') volumen[k] = Math.max(0, Math.min(1, v[k])); } catch { /* Se queda con lo de siempre. */ }
@@ -64,8 +64,16 @@ const HACE: Record<Sonido, () => void> = {
   no: () => tono(170, 120, 0.16, 0.3, 'triangle'),
   guau: () => [0, 0.2].forEach((t) => voz([240, 430, 330, 190], [500, 1300, 900, 400], 0.14, 0.9, t)),
   miau: () => voz([520, 760, 800, 700, 480], [900, 2100, 1700, 1100, 600], 0.62, 0.6),
+  quiqui: () => { for (const [t, d, n] of [[0, 0.13, 620], [0.17, 0.11, 760], [0.31, 0.15, 700]] as const) voz([n * 0.85, n, n * 0.92], [1300, 2300, 1500], d, 0.6, t); voz([740, 960, 930, 800, 520], [1500, 2700, 2500, 1900, 900], 0.75, 0.65, 0.5); },
+  rebuzno: () => { for (const t of [0, 0.62]) { voz([520, 640, 600], [1500, 2300, 1700], 0.24, 0.6, t); voz([230, 205, 170, 140], [800, 1100, 800, 420], 0.36, 1, t + 0.25); } },
   muu: () => voz([125, 150, 155, 140, 105], [260, 420, 760, 620, 300], 1.15, 1),
   coco: () => { for (const t of [0, 0.13, 0.26]) voz([430, 560, 400], [1100, 1900, 1200], 0.075, 0.55, t); voz([470, 720, 690, 480], [1200, 2500, 2100, 1100], 0.27, 0.6, 0.4); },
+  // Dos cornetas que no afinan del todo, y el motor que queda prendido.
+  pito: () => { for (const [t, d] of [[0, 0.13], [0.2, 0.42]] as const) for (const n of [370, 466]) voz([n, n, n * 0.985], [950, 1250, 900], d, 0.55, t); for (let k = 0; k < 7; k++) tono(82, 48, 0.07, 0.34, 'triangle', 0.72 + k * 0.095); },
+  quiebra: () => { tono(210, 70, 0.12, 0.5, 'triangle'); [2900, 2150, 3400, 1750, 2600, 1400].forEach((n, k) => tono(n, n * 0.82, 0.09, 0.2, 'triangle', 0.02 + k * 0.045)); },
+  caen: () => { for (let k = 0; k < 9; k++) tono(190 - k * 5, 85, 0.09, 0.36, 'sine', 0.36 + k * 0.05); },
+  moneda: () => { tono(1980, 1970, 0.3, 0.22); tono(2640, 2630, 0.35, 0.14, 'sine', 0.06); tono(320, 900, 0.1, 0.34, 'sine', 0.78); tono(480, 1150, 0.08, 0.2, 'sine', 0.88); },
+  clic: () => { tono(1300, 600, 0.03, 0.3, 'triangle'); tono(700, 420, 0.04, 0.2, 'triangle', 0.05); },
   glu: () => [0, 0.13, 0.24].forEach((t, k) => tono(240 + k * 60, 620 + k * 90, 0.09, 0.3, 'sine', t)),
 };
 export function sonar(que: Sonido) {
