@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Hoja de máquinas</title><style>body{margin:12px;background:#9bbb62;display:grid;grid-template-columns:repeat(3,300px);gap:14px}canvas{width:300px;height:300px}</style>
+<!-- Los tres niveles de cada máquina, tal como están en el juego. ?m=tanque,lavadora escoge cuáles; &t=1.7 las deja quietas en ese segundo. -->
+<script type="module">
+const { NUEVAS } = await import('/src/render/maquinas/nuevas.js'), q = new URLSearchParams(location.search), t = q.get('t');
+for (const k of (q.get('m') ?? Object.keys(NUEVAS).join()).split(',')) {
+  const d = NUEVAS[k]; if (!d) throw new Error(`No hay «${k}». Están: ${Object.keys(NUEVAS).join(', ')}`);
+  for (let n = 0; n < 3; n++) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 600; document.body.append(c);
+    const pinta = (s) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 600, 600); g.scale(600 / (d.lado * 64), 600 / (d.lado * 64)); d.vivo(g, n, s); }; pinta(+(t ?? 1.3));
+    if (t === null) { const cuadro = (a) => { pinta(a / 1000); requestAnimationFrame(cuadro); }; requestAnimationFrame(cuadro); }
+  }
+}
+</script>

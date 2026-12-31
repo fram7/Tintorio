@@ -19,6 +19,8 @@
 
 **Agregado después a la 0.9.0, sin cambiarle el número:** «Quién lo hizo», en la guía, trae el retrato de Francisco (`src/guia/retrato.js`; al tocarlo se sube las gafas), cómo se hizo con Claude, un tablero con cifras medidas (`src/guia/cifras.ts`) y enlaces a GitHub e Instagram. La etiqueta `v0.9.0` quedó en el commit anterior.
 
+**Forma nueva de trabajar (31 de diciembre de 2026):** quien habla con Francisco orquesta y los agentes hacen el trabajo; ver «Cómo se reparte el trabajo» en `AGENTS.md`. Ya trabajó el revisor; faltan por estrenar el constructor, el dibujante y todos en opencode. Si algo estorba, ajústalo.
+
 **Esperando a Francisco**
 - [?] Decidir los secados nuevos (honey, natural y anaeróbico; ver propuesta en `borradores/guia-honey.html`). Los precios de la 0.9.0 ya los aprobó.
 - [x] Los dibujos de las otras doce máquinas y la despulpadora de honey ya pasaron al juego.
@@ -38,7 +40,9 @@ Lo que falta, en orden. `[ ]` pendiente · `[~]` a medias · `[?]` espera una de
 - [ ] Probar en un celular de verdad, con el sonido puesto
 - [ ] Mirar en PostHog cómo le va a la gente en el Huila y la Sierra
 - [ ] Guiar el comienzo de la Sierra, como se hizo en Cauca y Huila
-- [ ] Balance abierto: plata que sobra en el Huila, precio del gancho filtro y *honey* tostado ([08](docs/08-balanceo.md))
+- [ ] Lo más preocupante del balance es la entrada: de 12 personas que abrieron el Valle, 4 vendieron y 1 lo terminó. Mirar los primeros 10 minutos
+- [?] Balance del final: al terminar sobran unas 106.000 monedas en el Huila y 525.000 en la Sierra. Propuesto, sin aprobar: darle uso a esa plata y acortar las metas del Huila; no subir precios
+- [ ] Balance abierto: precio del gancho filtro y *honey* tostado ([08](docs/08-balanceo.md))
 - [~] Con el celular acostado, Mejoras, Ajustes y algunas fichas todavía se deslizan
 - [ ] Girar otros edificios además del Despacho, si se siente necesario
 - [?] Correo de contacto para los términos, y licencia del código

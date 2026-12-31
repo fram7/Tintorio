@@ -243,10 +243,10 @@ El fertilizante se compra en la Tienda en nivel 3 (10 por kilo) y llega con un b
 | Lavado | Despulpadora, tanque, lavadora, marquesina | 60 s | Seca rápido y deja pulpa | Pide más máquinas |
 | *Honey* | Despulpadora de honey, marquesina o camas africanas | 90 s (63 s en camas) | Paga más, no lava y deja menos pulpa | Ocupa más marquesinas |
 | Natural | Cereza entera a la marquesina | 120 s | Paga 2,5 veces el lavado; sin despulpar | El más lento, sin pulpa y con más cisco |
-| Natural anaeróbico | Biorreactor 90 s y camas africanas | 84 s | El que mejor paga | Pide biorreactor y camas |
+| Natural anaeróbico | Biorreactor 90 s y camas africanas (o secadora) | 84 s | El que mejor paga | Pide biorreactor y camas |
 | Cofermentado | Cofermentador con fruta de la Tienda y secadora | 45 s | Un café sencillo con más sabor: rápido y de pocas máquinas | Hay que pagar la fruta; vale menos que el anaeróbico |
 
-La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desbloquean con monedas; antes de eso no se los recibe. Las **camas africanas** secan honey y natural un 30 % más rápido que la marquesina y son las únicas que reciben la cereza del biorreactor.
+La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desbloquean con monedas; antes de eso no se los recibe. Las **camas africanas** secan honey y natural un 30 % más rápido que la marquesina y reciben la cereza del biorreactor, que la marquesina no recibe; más adelante también la seca la secadora.
 
 La **despulpadora de honey** (80 monedas, se aprende con Proceso *honey* en el Cauca) recibe 4 kg de cereza y saca 3 kg de baba de honey y solo 1 kg de pulpa; la despulpadora normal sigue sacando 2 y 2 para el lavado. La baba de honey se seca en la marquesina o en las camas (15 kg de baba de honey dan 5 de honey seco, el mismo rendimiento de antes: 25 kg de honey seco por cada 100 de cereza, pero la mitad de pulpa). Las líneas viejas de *honey*, que secaban la baba normal en la marquesina o en las camas, siguen funcionando al abrir una partida de antes de la 0.9.0 (`heredadas` en `Mundo` y `src/save/partida.ts`).
 

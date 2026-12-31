@@ -46,7 +46,8 @@ Monedas por kilo de cereza Castillo con el mejor comprador, sin mejoras y ya pag
 | Natural | 3,35 | Anaeróbico tostado, 250 g | 11,34 |
 
 ### Abierto
-- **Sobra plata al final del Huila:** faltan cosas en qué gastar.
+- **La entrada:** de 12 personas que abrieron el Valle, 4 vendieron y 1 lo terminó (31 de diciembre de 2026). Son pocas, pero es lo primero que hay que mirar.
+- **Sobra plata al final:** unas 106.000 monedas en el Huila y 525.000 en la Sierra. Faltan cosas en qué gastar.
 - **El precio del gancho filtro** (250 el desbloqueo) puede ser alto para lo poco que se entiende.
 - **El *honey* tostado** gana un poco menos que el lavado tostado (6,20 contra 6,61), aunque en verde gana más. Falta decidir si se corrige.
 - **Mejoras de la casa** que no se notaban al medir: almuerzo, canastos, cuartel y máquinas. Después se abarataron, y almuerzo y canastos ahora también dan un poco más de café; falta medirlas otra vez.

@@ -22,8 +22,9 @@ export async function abrir(chrome, url, tamano = 'pc') {
 }
 /** Cierra los carteles del comienzo. Sin esto, los clics caen en el cartel y no en el juego. */
 export async function cerrarCarteles(p) {
-  for (let i = 0; i < 12 && await p.locator('.cartel button:visible').count(); i++) {
-    const ya = p.locator('.cartel button:visible', { hasText: /Ya sé jugar/ });
-    await ((await ya.count()) ? ya.first() : p.locator('.cartel button:visible').first()).click(); await p.waitForTimeout(250);
+  // El botón de oír al abuelo no cierra nada: se salta.
+  const botones = p.locator('.cartel button:visible', { hasNotText: /^\s*(Oír|Callar|Parar)/ }), ya = p.locator('.cartel button:visible', { hasText: /Ya sé jugar/ });
+  for (let i = 0; i < 12 && await botones.count(); i++) {
+    await ((await ya.count()) ? ya.first() : botones.first()).click(); await p.waitForTimeout(250);
   }
 }

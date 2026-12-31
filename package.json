@@ -10,6 +10,7 @@
     "publico": "tsc --noEmit && vite build --mode publico --outDir publico --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run",
+    "revisar": "bash herramientas/revisar.sh",
     "fincas": "node herramientas/fincas.mjs",
     "privados": "node herramientas/privados.mjs",
     "publica": "node herramientas/publica.mjs",
