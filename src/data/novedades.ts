@@ -3,7 +3,7 @@ export interface Novedad { version: string; fecha: string; titulo: string; /** D
 
 export const NOVEDADES: readonly Novedad[] = [
   { version: '0.8.0', fecha: '31 de diciembre de 2026', titulo: 'La finca, con marcas de acá', dibujos: [
-    ['local-federacion', 'La Federación'], ['local-intermediario', 'Starbucks'], ['carro-0', 'El Willys'], ['carro-1', 'Servientrega'], ['carro-2', 'Avianca Cargo'], ['moto', 'Rappi'], ['mecedora', 'La mecedora'], ['producto-leche', 'Leche Colanta'], ['producto-diana', 'Arroz Diana'], ['producto-zenu', 'Salchichas Zenú'],
+    ['local-federacion', 'La Federación'], ['local-intermediario', 'Starbucks'], ['tienda', 'D1'], ['carro-1', 'Servientrega'], ['carro-2', 'Avianca Cargo'], ['moto', 'Rappi'], ['mecedora', 'La mecedora'], ['producto-leche', 'Leche Colanta'], ['producto-diana', 'Arroz Diana'], ['producto-zenu', 'Salchichas Zenú'],
   ], cambios: [
     ['A quién le vendes', 'La Federación compra todo. Starbucks, el café corriente. Differente Coffee, el verde bueno. Y el exportador se lleva el viaje completo.'],
     ['Cambió quién compra qué', 'El abono solo lo compra la Federación. El exportador paga más que ella el pergamino seco y el cofermentado.'],
