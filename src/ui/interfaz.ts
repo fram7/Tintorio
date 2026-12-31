@@ -4,7 +4,7 @@ import { iconoDespacho } from '../render/caras';
 import { LOCAL } from '../render/marcas/arte.js';
 import { EMBLEMA } from '../render/marcas/logos';
 import type { IdPuesto } from '../data/casa';
-import { otraCancion, suena, ponerVolumen, sonar, volumenDe } from '../sonido';
+import { apartarMusica, callarAbuelo, despertar, hablando, hablar, recienDespierto, otraCancion, suena, ponerVolumen, sonar, volumenDe } from '../sonido';
 import type { Giro } from '../sim/mundo';
 import { nivelCara } from '../render/caras';
 import { anillo, anilloDe, deEdificio, depositos, deProducto, hilera, hueco, pasaDe, type Deposito } from './depositos';
@@ -20,7 +20,7 @@ import { costalesVendidos } from '../data/casa';
 import { conLapiz } from './lapiz';
 import { version } from '../../package.json';
 import type { Datos } from '../datos';
-import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, type Cara, type Carta } from '../data/historia';
+import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, vozDe, type Cara, type Carta } from '../data/historia';
 import { escena, retrato } from './abuelo';
 import { vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
 import { resumen } from '../save/partida';
@@ -556,7 +556,7 @@ export class Interfaz {
     const mira = new ResizeObserver(medirBarra); for (const x of [barra, izquierda, derecha]) mira.observe(x);
     izquierda.append(titulo, this.botonMonedas, cuentas, metas);
     this.marcoGuia.hidden = true;
-    addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'cerrar-guia') this.cerrarGuia(); });
+    addEventListener('message', (e) => { if (e.origin !== location.origin) return; if (e.data === 'cerrar-guia') this.cerrarGuia(); else if (e.data === 'guia-suena' || e.data === 'guia-calla') apartarMusica(e.data === 'guia-suena'); });
     this.casa = new CasaAbierta(mundo, { cerrar: () => this.salirDeCasa(), bautizar: (n) => { acciones.bautizar(n); this.actualizar(); }, guardar: () => acciones.guardar(), moneda: () => atlas.icono('moneda', 40) });
     this.gano.hidden = true; this.gano.onclick = () => { this.gano.hidden = true; const t = this.tip; if (t) { this.tip = null; this.brillando = { t, hasta: performance.now() + 12000 }; if (t.pieza) this.verGrupo(this.pestanaDe(t.pieza)); this.accionesFinca.irA(t.x + t.lado / 2, t.y + t.alto / 2); this.accionesFinca.senalar(t); return; } this.casa.irAfuera(); this.abrirFinca(); };
     raiz.append(this.gano, this.casa.marco, this.marcoGuia, this.acciones, izquierda, this.tienda, derecha, barra, this.info, this.aviso, this.nace);
@@ -789,6 +789,7 @@ export class Interfaz {
     for (const e of this.marcoGuia.parentElement!.children) if (e !== this.marcoGuia) (e as HTMLElement).inert = true;
   }
   private cerrarGuia() {
+    apartarMusica(false);
     this.marcoGuia.hidden = true; this.marcoGuia.replaceChildren();
     for (const e of this.marcoGuia.parentElement!.children) (e as HTMLElement).inert = false;
   }
@@ -975,13 +976,13 @@ export class Interfaz {
   }
 
   /** `salir` es el botón que oprime `Esc`; si no se dice, el último. */
-  private mostrarCartel(titulo: string, texto: string, lista: string[], botones: [string, () => void][], salir = botones.length - 1, abuelo: { finca: IdNivel; gesto: Cara; extra?: HTMLElement } | null = null) {
-    this.alSalir = salir;
+  private mostrarCartel(titulo: string, texto: string, lista: string[], botones: [string, () => void][], salir = botones.length - 1, abuelo: { finca: IdNivel; gesto: Cara; extra?: HTMLElement; /** Su grabación. */ voz?: string } | null = null) {
+    this.alSalir = salir; callarAbuelo();
     const caja = crear('section', 'panel'), ul = crear('ul'), pie = crear('div', 'pie');
     caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
     for (const t of lista) { const li = crear('li'); li.textContent = t; ul.append(li); }
-    for (const [t, hacer] of botones) { const b = crear('button', '', t); b.onclick = () => { this.cartel.hidden = true; this.detras(false); hacer(); }; pie.append(b); }
-    if (abuelo) { caja.classList.add('del-abuelo'); caja.append(crear('div', '', escena(abuelo.finca, abuelo.gesto))); }
+    for (const [t, hacer] of botones) { const b = crear('button', '', t); b.onclick = () => { this.cartel.hidden = true; this.detras(false); callarAbuelo(); hacer(); }; pie.append(b); }
+    if (abuelo) { caja.classList.add('del-abuelo'); caja.append(crear('div', '', escena(abuelo.finca, abuelo.gesto))); if (abuelo.voz && volumenDe('efectos')) caja.append(this.botonVoz(abuelo.voz)); }
     // Aquí llegan nombres escritos por quien juega o traídos en una copia: van como texto, nunca como HTML.
     const h = crear('h2'), q = crear('p'); h.textContent = titulo; q.textContent = texto;
     caja.append(h, q, ...(abuelo?.extra ? [abuelo.extra] : []), ul, pie);
@@ -990,6 +991,14 @@ export class Interfaz {
     this.detras(true);
     pie.querySelector('button')!.focus();
   }
+  /** El abuelo lee su carta. El botón lo calla y así se queda en las siguientes, hasta que se le vuelva a pedir. */
+  private botonVoz(id: string) {
+    const b = crear('button', 'voz'), pinta = () => { const si = hablando(); b.classList.toggle('habla', si); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${si ? '<path class="onda" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>' : ''}</svg>`; b.append(crear('span', '', si ? 'Callar' : 'Oír')); b.setAttribute('aria-label', si ? 'Callar al abuelo' : 'Oír al abuelo'); };
+    b.type = 'button';
+    b.onclick = () => { if (hablando()) { if (recienDespierto()) return; this.sinVoz = true; callarAbuelo(); return; } this.sinVoz = false; despertar(); hablar(id, pinta); };
+    if (!this.sinVoz) hablar(id, pinta); pinta(); return b;
+  }
+  private sinVoz = false;
   /** Lo que queda detrás del cartel no se puede enfocar ni oprimir. */
   private detras(si: boolean) { for (const e of this.cartel.parentElement!.children) if (e !== this.cartel) (e as HTMLElement).inert = si; }
 
@@ -1016,7 +1025,7 @@ export class Interfaz {
       n.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.cartel.querySelector<HTMLButtonElement>('.pie button')?.click(); } };
       campo.append(n); extra = campo;
     }
-    this.mostrarCartel(conNombre(c.carta.titulo, nombre), conNombre(c.carta.texto, nombre), [], [['Seguir', () => { anotar(); seguir(); }], ...(cartas.length > 1 && i < cartas.length - 1 ? [['Saltar', () => { anotar(); luego(); }] as [string, () => void]] : [])], undefined, { finca: c.finca, gesto: c.carta.gesto, extra });
+    this.mostrarCartel(conNombre(c.carta.titulo, nombre), conNombre(c.carta.texto, nombre), [], [['Seguir', () => { anotar(); seguir(); }], ...(cartas.length > 1 && i < cartas.length - 1 ? [['Saltar', () => { anotar(); luego(); }] as [string, () => void]] : [])], undefined, { finca: c.finca, gesto: c.carta.gesto, extra, voz: vozDe(c.finca, c.carta) });
   }
   /** Al llegar por primera vez a una finca de la historia. */
   estrenar() {
@@ -1072,7 +1081,7 @@ export class Interfaz {
   contarAusencia(minutos: number, gano: number) { this.destello(gano > 0 ? `En ${minutos} min que no estuviste, la finca ganó ${numero(gano)} monedas` : `La finca trabajó ${minutos} min sin ti`, true); }
 
   private celebrar() {
-    const n = this.mundo.nivel!, otra = siguienteNivel(n), { logra } = HISTORIA[n.id], { nombre } = historia(), abuelo = { finca: n.id, gesto: logra.gesto };
+    const n = this.mundo.nivel!, otra = siguienteNivel(n), { logra } = HISTORIA[n.id], { nombre } = historia(), abuelo = { finca: n.id, gesto: logra.gesto, voz: vozDe(n.id, logra) };
     const cuentas = [`Costales y cajas vendidos: ${numero(costalesVendidos(this.mundo))}`, `Trabajadores: ${numero([...this.mundo.recibos].reduce((a, r) => a + r.recolectores.length, 0))}`], titulo = conNombre(logra.titulo, nombre), texto = conNombre(logra.texto, nombre);
     if (!otra) return libreAbierto() ? this.mostrarCartel(titulo, texto, ['Completaste las cuatro fincas', '¡Se abrieron los mapas libres! Arma el tuyo como quieras', ...cuentas], [['Crear mi mapa libre', () => { this.abrirPanel('viajes'); this.armarLibre(); }], ['Seguir jugando', () => {}]], undefined, abuelo) : this.mostrarCartel(titulo, texto, cuentas, [['Seguir jugando', () => {}]], undefined, abuelo);
     if (abierta(otra)) return this.mostrarCartel(titulo, texto, cuentas, [[`Ir ${aDonde(otra)}`, () => this.accionesFinca.viajar(`historia-${otra.id}`)], ['Quedarme un rato', () => {}]], undefined, abuelo);

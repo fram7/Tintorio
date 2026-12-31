@@ -4,6 +4,7 @@ import { MECEDORA_CUERDAS } from '../render/marcas/casa.js';
 import { NOVEDADES } from '../data/novedades';
 import '@fontsource-variable/bricolage-grotesque';
 import './guia.css';
+import { botonQueSuena } from './suena';
 import { CADENAS, esGancho, esLargo, esTipoBrazo, esEmpaque, envaseDe, COMPRADORES, COSTO, INSUMOS, deVariedad, EDIFICIOS, empacadoDe, ETAPAS as ETAPAS_PIEZA, mueve, NOMBRE_OBJETO, pesoDe, PISTAS, pistasDe, precioCon, precioNivel, verNivel, RECETAS, SIEMBRA, VARIEDADES, type IdComprador, type Receta, type TipoBanda, type TipoBase, type TipoBrazo, type TipoCostal, type TipoEdificio, type TipoMaquina, type TipoObjeto, type Variedad } from '../data/catalogo';
 import { INICIALES, MEJORAS, type IdMejora } from '../data/mejoras';
 import { NIVELES, seAprende, topeFinca } from '../data/niveles';
@@ -306,7 +307,7 @@ function novedades() {
     const a = crear('article', 'pieza'), cab = crear('header'), lista = crear('ul');
     cab.append(crear('b', 'cual', `v${n.version}`), crear('h2', '', n.titulo), crear('small', '', n.version === version ? `${n.fecha} · la que tienes` : n.fecha));
     for (const [que, dice] of n.cambios) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
-    if (n.dibujos) { const f = crear('div', 'dibujos'); for (const [cual, dice] of n.dibujos) { const q = crear('figure'); q.append(dibujoNuevo(cual), crear('figcaption', '', dice)); f.append(q); } a.append(cab, f, lista); } else a.append(cab, lista);
+    if (n.dibujos) { const f = crear('div', 'dibujos'); for (const [cual, dice] of n.dibujos) { const q = crear('figure'); q.append(cual.startsWith('suena-') ? botonQueSuena(cual.slice(6), dice) : dibujoNuevo(cual), crear('figcaption', '', dice)); f.append(q); } a.append(cab, f, lista); } else a.append(cab, lista);
     s.append(a);
   }
   return s;

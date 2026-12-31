@@ -1,5 +1,6 @@
-/** Los efectos (`src/sonidos/`) y la música (`src/canciones/`), con su volumen. Mientras cargan, el juego sigue callado. */
+/** Los efectos (`src/sonidos/`), la música (`src/canciones/`) y la voz del abuelo (`src/abuelo/`), con su volumen. Mientras cargan, el juego sigue callado. */
 import { abrirSonido, CANCIONES, Tocadiscos } from './musica';
+import { traerCarta } from './voz';
 
 export type Sonido = 'boton' | 'poner' | 'quitar' | 'girar' | 'venta' | 'mejora' | 'logro' | 'no' | 'guau' | 'miau' | 'muu' | 'coco' | 'glu' | 'pito' | 'quiebra' | 'caen' | 'moneda' | 'clic' | 'quiqui' | 'rebuzno' | 'olla' | 'nequi' | 'fuego' | 'tapa' | 'puerta' | 'postigo' | 'madera' | 'tela' | 'metal' | 'hojas' | 'motor' | 'brillo' | 'mecha' | 'gota' | 'lluvia' | 'latido' | 'canal' | 'muerde' | 'brindis';
 const LLAVE = 'pachorio-sonido';
@@ -7,7 +8,10 @@ const LLAVE = 'pachorio-sonido';
 const CADA: Partial<Record<Sonido, number>> = { poner: 0.07, quitar: 0.07, girar: 0.08, venta: 4, boton: 0.05, no: 0.4, guau: 0.3, miau: 0.5, muu: 1.3, coco: 0.5, glu: 0.4, pito: 1.2, quiebra: 0.3, caen: 0.5, moneda: 0.4, clic: 0.1, quiqui: 2.1, rebuzno: 1.8, motor: 1, lluvia: 1, puerta: 0.6 };
 
 let volumen = { efectos: 0.6, musica: 0.3 };
-try { const v = JSON.parse(localStorage.getItem(LLAVE) ?? 'null') as Partial<typeof volumen> | null; for (const k of ['efectos', 'musica'] as const) if (typeof v?.[k] === 'number') volumen[k] = Math.max(0, Math.min(1, v[k])); } catch { /* Se queda con lo de siempre. */ }
+try {
+  const v = JSON.parse(localStorage.getItem(LLAVE) ?? 'null') as Partial<typeof volumen> | null;
+  for (const k of ['efectos', 'musica'] as const) if (typeof v?.[k] === 'number') volumen[k] = Math.max(0, Math.min(1, v[k]));
+} catch { /* Se queda con lo de siempre. */ }
 
 /** Los que suenan a cada rato van pasito. */
 const FUERZA: Partial<Record<Sonido, number>> = { boton: 0.35, girar: 0.32, quitar: 0.45, poner: 0.55, clic: 0.5, no: 0.6, muerde: 0.6, canal: 0.6, tela: 0.6 };
@@ -29,21 +33,32 @@ function reproducir(que: Sonido, b: AudioBuffer) {
   o.connect(g).connect(efectos); o.start(c.currentTime + (ESPERA[que] ?? 0));
 }
 
-let ctx: AudioContext | null = null, efectos!: GainNode, musica!: GainNode;
+/** La carta que el abuelo está leyendo, o va a leer apenas el navegador deje sonar. */
+let carta: { id: string; pista?: AudioBuffer; fuente?: AudioBufferSourceNode } | null = null;
+let avisar = () => {};
+let ctx: AudioContext | null = null, efectos!: GainNode, musica!: GainNode, voz!: GainNode;
 const ultimo = new Map<Sonido, number>();
 /** El oído no oye en línea recta: a la mitad de la barra suena a la mitad. */
 const curva = (v: number) => v * v;
+
+/** El abuelo sigue el control de «Sonidos», un poco más duro para que se le entienda. */
+const nivelVoz = () => curva(Math.min(1, volumen.efectos * 1.33));
+/** Mientras el abuelo habla, la música baja. */
+const nivelMusica = () => guiaSuena ? 0 : curva(volumen.musica) * (carta?.fuente ? 0.3 : 1);
+let guiaSuena = false, nacio = -1e4;
+/** En la guía están oyendo algo: la música del juego espera. */
+export function apartarMusica(si: boolean) { if (guiaSuena === si) return; guiaSuena = si; if (ctx) musica.gain.setTargetAtTime(nivelMusica(), ctx.currentTime, 0.15); }
 
 /** El navegador solo deja sonar después de un toque. */
 export function despertar() {
   if (!ctx) {
     if (!volumen.efectos && !volumen.musica) return;
     if (typeof AudioContext === 'undefined') return;
-    ctx = new AudioContext();
+    ctx = new AudioContext(); nacio = performance.now();
     const techo = ctx.createDynamicsCompressor(); techo.connect(ctx.destination);
-    efectos = ctx.createGain(); musica = ctx.createGain(); efectos.connect(techo); musica.connect(techo);
-    efectos.gain.value = curva(volumen.efectos); musica.gain.value = curva(volumen.musica);
-    setInterval(tocar, 250); void traer(ctx);
+    efectos = ctx.createGain(); musica = ctx.createGain(); voz = ctx.createGain(); efectos.connect(techo); musica.connect(techo); voz.connect(techo);
+    efectos.gain.value = curva(volumen.efectos); musica.gain.value = nivelMusica(); voz.gain.value = nivelVoz();
+    setInterval(tocar, 250); void traer(ctx); void leerCarta();
   }
   if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
 }
@@ -54,7 +69,9 @@ export function ponerVolumen(que: keyof typeof volumen, v: number) {
   volumen = { ...volumen, [que]: v };
   try { localStorage.setItem(LLAVE, JSON.stringify(volumen)); } catch { /* Sin guardado igual suena. */ }
   despertar();
-  if (ctx) (que === 'efectos' ? efectos : musica).gain.setTargetAtTime(curva(v), ctx.currentTime, 0.05);
+  if (!ctx) return;
+  if (que === 'musica') { musica.gain.setTargetAtTime(nivelMusica(), ctx.currentTime, 0.05); return; }
+  efectos.gain.setTargetAtTime(curva(v), ctx.currentTime, 0.05); voz.gain.setTargetAtTime(nivelVoz(), ctx.currentTime, 0.05);
 }
 
 export function sonar(que: Sonido) {
@@ -76,3 +93,30 @@ export const suena = () => CANCIONES[tocadiscos?.cual ?? 0]!;
 /** Si la música está puesta y se puede oír. */
 export const hayMusica = () => volumen.musica > 0;
 export function otraCancion() { despertar(); if (!ctx) return; (tocadiscos ??= new Tocadiscos(ctx, musica)).pasar(); }
+
+export const hablando = () => !!ctx && !!carta;
+/** El mismo toque que despierta el sonido puede caer en el botón de callar: ese no cuenta. */
+export const recienDespierto = () => performance.now() - nacio < 700;
+/** Lee una carta. `cambia` avisa cuando empieza, termina o se calla. */
+export function hablar(id: string, cambia: () => void) {
+  callarAbuelo(); avisar = cambia; if (!volumen.efectos) return;
+  carta = { id }; if (ctx) void leerCarta(); avisar();
+}
+export function callarAbuelo() {
+  const f = carta?.fuente, a = avisar; carta = null;
+  if (f) { f.onended = null; f.stop(); bajarMusica(); }
+  a();
+}
+const bajarMusica = () => musica.gain.setTargetAtTime(nivelMusica(), ctx!.currentTime, 0.25);
+async function leerCarta() {
+  const c = ctx!, esta = carta; if (!esta || esta.fuente) return;
+  try {
+    const datos = traerCarta(esta.id); if (!datos) throw new Error(esta.id);
+    esta.pista ??= await abrirSonido(c, await datos);
+    if (carta !== esta || esta.fuente) return;
+    const f = c.createBufferSource(); f.buffer = esta.pista; f.connect(voz);
+    f.onended = () => { if (carta !== esta) return; carta = null; bajarMusica(); avisar(); };
+    // Con el sonido todavía dormido, espera ahí mismo y arranca al despertar.
+    esta.fuente = f; f.start(c.currentTime + 0.35); bajarMusica(); avisar();
+  } catch { if (carta === esta) { carta = null; avisar(); } }
+}

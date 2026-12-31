@@ -79,6 +79,8 @@ Los 39 efectos y las cinco canciones se hicieron con ElevenLabs, y Francisco los
 - Francisco decidió tenerlos también en GitHub (31 de diciembre de 2026). No lo vuelvas a preguntar.
 - Un efecto nuevo necesita su nombre en `Sonido` (`src/sonido.ts`) y su archivo; una canción, su línea en `CANCIONES`. Una prueba revisa que no falte ni sobre ninguno.
 - Los que se repiten mucho (botones, poner, girar) van bajitos: `FUERZA`.
+- **La voz del abuelo es Lalo**, de la biblioteca de ElevenLabs; la escogió Francisco entre Iván, Solomon y Óscar. Fórmula: modelo `eleven_v4`, `[elderly voice]` al comienzo de cada párrafo y estabilidad en 0. Si cambia un texto de `historia.ts`, hay que volver a grabar esa carta: borra su archivo en `borradores/sonidos/abuelo/cartas/` y corre `pedir-cartas.mjs`, que solo pide las que falten.
+- En las novedades, un dibujo `suena-…` se toca para oírlo (`src/guia/suena.ts`).
 - Las canciones van a -16 LUFS, para que todas suenen igual de duro.
 - ElevenLabs gasta créditos: preguntar antes. Nada de copiar canciones conocidas: solo el ritmo y el ambiente.
 

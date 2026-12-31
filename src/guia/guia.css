@@ -94,6 +94,16 @@ section { max-width: 1368px; margin: auto; padding: 22px 24px 120px; }
 .dibujos canvas { box-sizing: border-box; padding: 6px; }
 .dibujos .chico { padding: 22px; }
 .dibujos span svg { display: block; width: 100%; height: 100%; background: #f1e4c4; }
+.dibujos .suena { position: relative; min-width: 0; height: 104px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.dibujos .suena span { display: block; background: #f1e4c4; }
+.dibujos .suena span svg { box-sizing: border-box; padding: 6px; }
+.dibujos .suena i { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; border-radius: 50%; background: #2f6f4f; display: grid; place-items: center; }
+.dibujos .suena i svg { width: 20px; height: 20px; fill: #fff; }
+.dibujos .suena[aria-pressed="false"] .para, .dibujos .suena[aria-pressed="true"] .toca { display: none; }
+.dibujos .suena[aria-pressed="true"] { outline: 4px solid #2f6f4f; outline-offset: -1px; }
+.dibujos .suena[aria-pressed="true"] span svg { animation: suena .5s ease-in-out infinite alternate; }
+@keyframes suena { from { transform: rotate(-3deg) scale(.96); } to { transform: rotate(3deg) scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .dibujos .suena[aria-pressed="true"] span svg { animation: none; } }
 .locales { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .locales .pieza { padding: 0; overflow: hidden; }
 .locales .cab { padding: 0 14px 14px; }

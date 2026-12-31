@@ -92,6 +92,7 @@ El abuelo te entrega la finca del Valle y te pide seguir con el legado. Pregunta
 
 - **Al llegar** a cada finca cuenta algo corto; se puede saltar. **Al cumplir una meta** comenta en un aviso que no para el juego. **Al completar la finca** felicita, y la siguiente queda **en venta**: se paga con las monedas de la finca en la que estés, desde el cartel, las metas o el mapa. Quien ya había abierto fincas las conserva sin pagar.
 - **Final:** al completar la Sierra dice que ya es un emporio, y se puede seguir jugando.
+- **Lee sus cartas en voz alta** (`src/abuelo/`, una grabación por carta). La voz no dice el nombre de quien juega, que solo sale escrito. Mientras habla, la música baja. En la carta está «Callar» u «Oír»: si se calla, las siguientes tampoco suenan hasta pedirlo. Sigue el control de «Sonidos»: bajito, habla bajito; apagado, no habla ni sale el botón. En la primera carta hay que tocar algo antes: el navegador no deja sonar sin un toque.
 - **Para volver a leerlo o cambiar el nombre:** Ajustes → Volver a oír al abuelo.
 - Los textos están en `src/data/historia.ts` y en `dice`, dentro de cada meta de `src/data/niveles.ts`; el dibujo, en `src/ui/abuelo.ts`. Ningún texto supone el género de quien juega.
 

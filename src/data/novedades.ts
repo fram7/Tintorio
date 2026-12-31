@@ -2,11 +2,13 @@
 export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
-  { version: '0.8.1', fecha: '31 de diciembre de 2026', titulo: 'El premio del final', cambios: [
+  { version: '0.8.1', fecha: '31 de diciembre de 2026', titulo: 'El premio del final', dibujos: [
+    ['suena-quiqui', 'El gallo'], ['suena-pito', 'El Yipao'], ['suena-cumbia', 'Cumbia de la cereza'], ['suena-vallenato', 'Paseo de la trocha'], ['suena-abuelo', 'El abuelo'],
+  ], cambios: [
     ['Mapas libres', 'Ahora se abren al completar las cuatro fincas. En «Mapa» ves cuántas llevas. Los que ya tenías siguen ahí.'],
     ['Nombres con gracia', 'Cada finca nueva recibe al azar un nombre de una lista de 58 fincas colombianas, y no se repite entre las tuyas. La del abuelo en el Valle se queda con el suyo.'],
-    ['Novedades con dibujos', 'Cada versión muestra lo que trajo.'],
-    ['Música y sonidos nuevos', 'Pasillo, cumbia, bambuco, porro y paseo vallenato, y otro sonido para todo: el gallo, la mula, las monedas y cada cosa de la casa.'],
+    ['El abuelo habla', 'Ahora te lee sus cartas. Lo callas ahí mismo, y sube o baja con «Sonidos», en Ajustes.'],
+    ['Música y sonidos nuevos', 'Toca los dibujos para oírlos. Pasillo, cumbia, bambuco, porro y paseo vallenato, y otro sonido para todo: el gallo, la mula, las monedas y cada cosa de la casa.'],
     ['Una sorpresa más en la cocina', 'Hay algo guardado donde menos se espera. Toca hasta encontrarlo.'],
   ] },
   { version: '0.8.0', fecha: '31 de diciembre de 2026', titulo: 'La finca, con marcas de acá', dibujos: [

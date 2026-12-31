@@ -9,6 +9,7 @@ export const CANCIONES: readonly Cancion[] = [
 ];
 /** Van dentro del código armado, una por archivo. */
 const TRAER = import.meta.glob<string>('./canciones/*.mp3', { query: '?inline', import: 'default' });
+export const traerCancion = (id: string) => TRAER[`./canciones/${id}.mp3`]!();
 /** Un sonido que viene dentro del código, listo para sonar. */
 export const abrirSonido = (c: BaseAudioContext, datos: string) => c.decodeAudioData(Uint8Array.from(atob(datos.slice(datos.indexOf(',') + 1)), (l) => l.charCodeAt(0)).buffer);
 /** El silencio entre canción y canción, y lo que espera si una no baja, en segundos. */
@@ -20,7 +21,7 @@ export class Tocadiscos {
   /** Cambia con cada canción: lo que llega tarde de otra ya no suena. */
   private turno = 0;
   private buscando = false; private desde = 0;
-  constructor(private readonly ctx: BaseAudioContext, private readonly fin: AudioNode, private readonly traer: (id: string) => Promise<string> = (id) => TRAER[`./canciones/${id}.mp3`]!()) {}
+  constructor(private readonly ctx: BaseAudioContext, private readonly fin: AudioNode, private readonly traer: (id: string) => Promise<string> = traerCancion) {}
   /** Quita la que suena, sin chasquido. */
   callar() {
     this.turno++; this.buscando = false; this.desde = 0;

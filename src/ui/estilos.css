@@ -96,6 +96,12 @@ kbd { font: 700 11px/1 inherit; font-family: inherit; background: var(--tinta); 
 .cartel p { white-space: pre-line; }
 .del-abuelo > div:first-child { margin: -20px -20px 16px; border-bottom: 2px solid var(--tinta); overflow: hidden; border-radius: 7px 7px 0 0; }
 .del-abuelo .escena { display: block; width: 100%; height: clamp(104px, 22vh, 170px); }
+.del-abuelo > .voz { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 13px 0 9px; border: 2px solid var(--tinta); border-radius: 20px; background: var(--crema); color: var(--tinta); font: inherit; font-size: 14px; font-weight: 750; }
+.del-abuelo > .voz svg { width: 20px; height: 20px; fill: currentColor; }
+.del-abuelo > .voz .onda { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.del-abuelo > .voz.habla .onda { animation: habla .9s ease-in-out infinite alternate; }
+@keyframes habla { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .del-abuelo > .voz.habla .onda { animation: none; } }
 .del-abuelo .nombre-finca { display: block; margin-top: 12px; }
 .cartel ul { margin: 12px 0 0; padding: 0 0 0 18px; display: grid; gap: 5px; }
 .cartel ul:empty { display: none; }

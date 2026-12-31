@@ -7,16 +7,16 @@
 
 | | |
 |---|---|
-| Publicado en tintorio.pages.dev | **0.8.0** |
-| En GitHub | **0.8.1**, con el audio, el video y la documentación |
+| Publicado en tintorio.pages.dev | **0.8.1** |
+| En GitHub | **0.8.1**, igual a lo publicado, con el video y la documentación |
 
-**Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle queda fija como «La finca del abuelo». Está probada.
+**Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle queda fija como «La finca del abuelo». Está probada.
 
 **Esperando a Francisco**
 - [?] Oír el video (`video/tintorio-teaser-0.8.mp4`): la música repite un tramo.
 - [?] «Nu», que mencionó para las novedades: ¿es Nequi o el banco Nu? Si es Nequi y quiere sorpresa, quitar «Nequi te avisa» de la 0.8.0. Si es Nu, sería una marca nueva.
 - [?] ¿Quiere una hoja con la imagen de cada marca, para mostrarla a las empresas?
-- [?] Publicar la 0.8.1 en la página: ya está en GitHub, con la música y los sonidos nuevos. Falta el permiso de Francisco, y la etiqueta `v0.8.1` se pone al publicar. El video muestra los mapas propios como premio: conviene publicarla antes de compartirlo. Lo de la licencia del audio está en `PRIVADO.md`.
+- [?] Oír en el juego publicado la música, los sonidos y las cartas del abuelo, y decir si algo hay que repetir. Lo de la licencia del audio está en `PRIVADO.md`.
 - [?] ¿Un tip del abuelo en el Valle: «Guarda para El Samán»?
 
 ## Qué sigue

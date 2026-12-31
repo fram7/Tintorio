@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { CANCIONES, Tocadiscos } from '../src/musica';
+import { HISTORIA, vozDe } from '../src/data/historia';
+import type { IdNivel } from '../src/data/niveles';
 import codigo from '../src/sonido.ts?raw';
 
 const nombresDe = (archivos: Record<string, unknown>) => Object.keys(archivos).map((r) => r.split('/').at(-1)!.slice(0, -4)).sort();
@@ -34,4 +36,8 @@ it('si se cambia mientras baja, la anterior ya no suena', async () => {
 it('si una no baja, pasa a la otra sin quedarse callada', async () => {
   let n = 0; const { ctx, puestas, t } = armar(async () => { if (!n++) throw new Error('sin red'); return 'data:,'; });
   await t.seguir(); expect(puestas).toHaveLength(0); ctx.currentTime = 11; await t.seguir(); expect(puestas).toHaveLength(1);
+});
+it('cada carta del abuelo tiene su grabación, y no sobra ninguna', () => {
+  const van = (Object.keys(HISTORIA) as IdNivel[]).flatMap((f) => [...HISTORIA[f].llega, HISTORIA[f].logra].map((c) => vozDe(f, c)));
+  expect(van).toHaveLength(10); expect(nombresDe(import.meta.glob('../src/abuelo/*.mp3'))).toEqual(van.sort());
 });

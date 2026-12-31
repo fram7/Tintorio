@@ -27,6 +27,9 @@ export const HISTORIA: Record<IdNivel, { llega: readonly Carta[]; logra: Carta }
   },
 };
 
+/** La grabación de una carta: `valle-1`, `valle-logra`. La voz no dice el nombre de quien juega. */
+export const vozDe = (finca: IdNivel, carta: Carta) => `${finca}-${carta === HISTORIA[finca].logra ? 'logra' : HISTORIA[finca].llega.indexOf(carta) + 1}`;
+
 /** Pone el nombre, o quita su lugar con la coma que lo acompaña. */
 export const conNombre = (t: string, nombre: string) => (nombre ? t.replaceAll('{nombre}', () => nombre) : t.replace(/, \{nombre\}/g, ''));
 export const LARGO_PERSONA = 16;
