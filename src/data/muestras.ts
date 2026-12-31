@@ -13,10 +13,10 @@ export const MUESTRAS: Record<IdNivel, Muestra> = {
   },
   cauca: {
     campos: ['castillo', 'caturra', 'caturra', 'caturra', 'caturra', null],
-    piezas: 'casa 30 60 0,recibo 33 60 0,brazo 35 60 0,despulpadora 36 60 0,brazo 38 60 0,brazo 48 60 0,muelle 55 61 0 tostadora,casa 30 63 0,brazo 37 59 3,compostera 37 57 0,'
-      + 'brazo 36 58 2,trilladora 49 60 0,brazo 51 60 0,ensacadora 52 60 0,brazo 54 61 0,recibo 33 63 0,brazo 35 63 0,despulpadora 36 63 0,brazo 38 63 0,brazo 48 63 0,'
+    piezas: 'casa 30 60 0,recibo 33 60 0,brazo 35 60 0,despulpadoraHoney 36 60 0,brazo 38 60 0,brazo 48 60 0,muelle 55 61 0 tostadora,casa 30 63 0,brazo 37 59 3,compostera 37 57 0,'
+      + 'brazo 36 58 2,trilladora 49 60 0,brazo 51 60 0,ensacadora 52 60 0,brazo 54 61 0,recibo 33 63 0,brazo 35 63 0,despulpadoraHoney 36 63 0,brazo 38 63 0,brazo 48 63 0,'
       + 'trilladora 49 63 0,brazo 51 63 0,ensacadora 52 63 0,brazo 54 63 0,casa 27 63 0,brazo 37 65 1,compostera 37 66 0,brazo 36 66 2,recibo 33 71 0,casa 30 71 0,brazo 35 71 0,'
-      + 'despulpadora 36 71 0,brazo 38 71 0,marquesina 39 71 0,brazo 42 71 0,trilladora 43 71 0,brazo 45 71 0,ensacadora 46 71 0,brazo 48 71 0,banda 49 71 0,banda 50 71 0,'
+      + 'despulpadoraHoney 36 71 0,brazo 38 71 0,marquesina 39 71 0,brazo 42 71 0,trilladora 43 71 0,brazo 45 71 0,ensacadora 46 71 0,brazo 48 71 0,banda 49 71 0,banda 50 71 0,'
       + 'banda 51 71 0,banda 52 71 0,banda 53 71 0,banda 54 71 0,banda 55 71 3,banda 55 70 3,banda 55 69 3,banda 55 68 3,banda 55 67 3,banda 55 66 3,banda 55 65 3,brazo 55 64 3,'
       + 'brazo 36 73 1,compostera 35 74 0,brazo 37 74 0,casa 30 78 0,recibo 71 66 0,casa 70 69 0,brazo 71 65 3,banda 71 64 2,garrucha 70 64 2 entra,garrucha 57 64 2 sale,'
       + 'marquesina 39 60 0,brazo 42 60 0,banda 43 60 0,banda 44 60 0,banda 45 60 0,banda 46 60 0,banda 47 60 0,marquesina 39 63 0,brazo 42 63 0,banda 43 63 0,banda 44 63 0,'
@@ -24,14 +24,14 @@ export const MUESTRAS: Record<IdNivel, Muestra> = {
   },
   huila: {
     campos: ['castillo', 'castillo', 'sl28', 'sl28', 'castillo', null, null, null, null, null, 'castillo', null],
-    piezas: 'casa 33 77 0,recibo 36 77 0,brazo 38 77 0,despulpadora 39 77 0,brazo 41 77 0,marquesina 42 77 0,brazo 45 77 0,trilladora 46 77 0,brazo 48 77 0,ensacadora 49 77 0,'
-      + 'brazo 51 78 0,muelle 52 78 0 tostadora,casa 30 86 0,recibo 36 80 0,brazo 38 80 0,despulpadora 39 80 0,brazo 41 80 0,marquesina 42 80 0,brazo 45 80 0,trilladora 46 80 0,'
-      + 'brazo 48 80 0,ensacadora 49 80 0,brazo 51 80 0,casa 34 85 0,recibo 36 83 0,brazo 38 83 0,despulpadora 39 83 0,brazo 41 83 0,marquesina 42 83 0,brazo 45 83 0,'
+    piezas: 'casa 33 77 0,recibo 36 77 0,brazo 38 77 0,despulpadoraHoney 39 77 0,brazo 41 77 0,marquesina 42 77 0,brazo 45 77 0,trilladora 46 77 0,brazo 48 77 0,ensacadora 49 77 0,'
+      + 'brazo 51 78 0,muelle 52 78 0 tostadora,casa 30 86 0,recibo 36 80 0,brazo 38 80 0,despulpadoraHoney 39 80 0,brazo 41 80 0,marquesina 42 80 0,brazo 45 80 0,trilladora 46 80 0,'
+      + 'brazo 48 80 0,ensacadora 49 80 0,brazo 51 80 0,casa 34 85 0,recibo 36 83 0,brazo 38 83 0,despulpadoraHoney 39 83 0,brazo 41 83 0,marquesina 42 83 0,brazo 45 83 0,'
       + 'trilladora 46 83 0,brazo 48 83 0,ensacadora 49 83 0,brazo 51 83 0,banda 52 83 3,banda 52 82 3,brazo 52 81 3,casa 34 92 0,gancho 39 85 1 pulpa,banda 39 86 0,banda 40 86 0,'
       + 'banda 41 86 0,banda 42 86 0,banda 43 86 0,banda 44 86 0,brazo 45 86 0,compostera 46 86 0,brazo 45 87 2,casa 33 60 0,recibo 36 60 0,brazo 38 60 0,biorreactor 39 60 0,'
       + 'brazo 41 60 0,camas 42 60 0,brazo 45 60 0,trilladora 46 60 0,brazo 48 60 0,ensacadora 49 60 0,brazo 51 61 0,muelle 52 61 0 exportador,casa 33 63 0,recibo 36 63 0,'
       + 'brazo 38 63 0,biorreactor 39 63 0,brazo 41 63 0,camas 42 63 0,brazo 45 63 0,trilladora 46 63 0,brazo 48 63 0,ensacadora 49 63 0,brazo 51 63 0,casa 30 60 0,casa 31 104 0,'
-      + 'recibo 36 103 0,brazo 38 103 0,despulpadora 39 103 0,brazo 41 103 0,marquesina 42 103 0,brazo 45 103 0,trilladora 46 103 0,brazo 48 103 0,ensacadora 49 103 0,'
+      + 'recibo 36 103 0,brazo 38 103 0,despulpadoraHoney 39 103 0,brazo 41 103 0,marquesina 42 103 0,brazo 45 103 0,trilladora 46 103 0,brazo 48 103 0,ensacadora 49 103 0,'
       + 'brazo 51 104 0,muelle 52 104 0 tostadora,casa 33 107 0,recibo 36 106 0,brazo 38 106 0,biorreactor 39 106 0,brazo 41 106 0,camas 42 106 0,brazo 45 106 0,'
       + 'trilladora 46 106 0,brazo 48 106 0,ensacadora 49 106 0,brazo 51 106 0,casa 33 118 0,casa 33 115 0,recibo 36 118 0,brazo 38 118 0,despulpadora 39 118 0,brazo 41 118 0,'
       + 'tanque 42 118 0,brazo 44 118 0,lavadora 45 118 0,brazo 47 118 0,marquesina 48 118 0,brazo 51 118 0,trilladora 52 118 0,brazo 52 120 1,zaranda 52 121 0,brazo 52 123 1,'

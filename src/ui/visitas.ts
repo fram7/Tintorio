@@ -44,26 +44,38 @@ export class Domicilio {
     const p = this.puesto, v = this.va;
     if (!p || !v || v.fase === 'sale' || Math.abs(x - p.x - v.x) > 1.6 || Math.abs(y - p.y) > 0.9) return false;
     const da = this.mundo.cobrarDomicilio(); v.fase = 'sale';
-    sonar('moneda'); this.vista.saltarMonedas(p.x + v.x, p.y); this.decir(`+${da.toLocaleString('de-DE')}, y gracias por el café`);
+    sonar('pitomoto'); setTimeout(() => sonar('moneda'), 420); this.vista.saltarMonedas(p.x + v.x, p.y); this.decir(`+${da.toLocaleString('de-DE')}, y gracias por el café`);
     return true;
   }
 }
 
+/** Tiempo mínimo de reloj entre dos avisos de Nequi; no se acelera al jugar a 3× o 10×. */
+export const CADA_AVISO = 60_000;
 /** Nequi se asoma cuando una venta bate el récord de la finca. Solo avisa: esa plata ya entró. */
 export class AvisoPlata {
   readonly marco = document.createElement('div');
   private quita = 0;
+  private cita = 0;
+  private ultimo = -Infinity;
+  private pendiente: { monto: number; quien: IdComprador } | null = null;
   constructor(private readonly tapado: () => boolean) {
     this.marco.className = 'plata-llega'; this.marco.hidden = true; this.marco.setAttribute('role', 'status');
     this.marco.innerHTML = `<div class="cel">${CELULAR}</div>`;
   }
   mostrar(monto: number, quien: IdComprador) {
-    if (!recibe('nequi')) return;
-    if (this.tapado()) { clearTimeout(this.quita); this.marco.hidden = true; this.quita = window.setTimeout(() => this.mostrar(monto, quien), 400); return; } // Espera a que se vea.
+    if (!recibe('nequi')) { this.pendiente = null; clearTimeout(this.cita); this.cita = 0; return; }
+    this.pendiente = { monto, quien };
+    const falta = this.ultimo + CADA_AVISO - Date.now();
+    if (falta > 0) { this.citar(falta); return; }
+    if (this.tapado()) { this.citar(400); return; } // Espera a que se vea.
+    const p = this.pendiente; this.pendiente = null; if (!p) return;
     const pon = (q: string, t: string) => { this.marco.querySelector(q)!.textContent = t; }, { nombre } = historia(), h = new Date();
-    pon('.hola', nombre ? `Hola, ${nombre}` : 'Hola'); pon('.monto', `$ ${Math.round(monto).toLocaleString('de-DE')}`); pon('.de', `De ${COMPRADORES[quien].nombre.replace(/^La /, 'la ').replace('Exportador', 'un exportador')}`); pon('.hora', `${h.getHours() % 12 || 12}:${String(h.getMinutes()).padStart(2, '0')}`);
+    pon('.hola', nombre ? `Hola, ${nombre}` : 'Hola'); pon('.monto', `$ ${Math.round(p.monto).toLocaleString('de-DE')}`); pon('.de', `De ${COMPRADORES[p.quien].nombre.replace(/^La /, 'la ').replace('Exportador', 'un exportador')}`); pon('.hora', `${h.getHours() % 12 || 12}:${String(h.getMinutes()).padStart(2, '0')}`);
+    this.ultimo = Date.now();
     clearTimeout(this.quita); this.marco.classList.remove('va'); this.marco.hidden = false; void this.marco.offsetWidth; this.marco.classList.add('va'); sonar('nequi');
-    this.quita = window.setTimeout(() => this.cerrar(), 3400);
+    this.quita = setTimeout(() => this.cerrar(), 3400);
   }
-  private cerrar() { clearTimeout(this.quita); this.marco.classList.remove('va'); this.quita = window.setTimeout(() => { this.marco.hidden = true; }, 450); }
+  /** Deja el aviso para cuando pase el tiempo real; si llegan más récords mientras tanto, muestra el último. */
+  private citar(ms: number) { if (!this.cita) this.cita = setTimeout(() => { this.cita = 0; const p = this.pendiente; if (p) this.mostrar(p.monto, p.quien); }, ms); }
+  private cerrar() { clearTimeout(this.quita); this.marco.classList.remove('va'); this.quita = setTimeout(() => { this.marco.hidden = true; }, 450); }
 }

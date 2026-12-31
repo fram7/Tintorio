@@ -39,6 +39,13 @@ describe('un brazo toma de cualquier pieza que mueva café', () => {
     };
     expect(saca(16).n).toBeGreaterThan(40); const e = saca(10); expect(e.n).toBeGreaterThan(25); expect(e.lejos).toBe(false);
   });
+  it('subterráneo: el brazo toma de la salida aunque las bocas se hayan puesto solas, una por una', () => {
+    const m = plano(), c = m.construir('banda', 9, 10, 0) as Banda;
+    m.construir('subterraneo', 10, 10, 0); m.construir('subterraneo', 16, 10, 0);
+    const b = m.construir('bodega', 18, 9) as Bodega; m.construir('brazo', 17, 10, 0);
+    for (let t = 0; t < 2400; t++) { if (!c.objetos.length || c.objetos.at(-1)!.pos >= SEPARACION) c.objetos.push({ tipo: 'cereza', pos: 0, desde: 0, tick: 0, avance: 0 }); m.paso(); }
+    expect(b.total).toBeGreaterThan(0);
+  });
   for (const tipo of ['divisor', 'filtro'] as const) it(`${tipo}: también`, () => { const m = plano(), z = m.construir(tipo, 10, 10, 0) as Banda; z.objetos.push({ tipo: 'seco', pos: 4, desde: 0, tick: 0, avance: 0 }); m.construir('brazo', 10, 9, 3); const b = m.construir('bodega', 10, 7) as Bodega; for (let i = 0; i < 200; i++) m.paso(); expect(b.contenido.seco).toBe(1); });
 });
 

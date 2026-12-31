@@ -23,8 +23,8 @@ const TOMAS = {
   niveles: { n: 'sierra', s: 4.2, v: 2, maquinas: [0.6, 1.8], cam: [[0, 0, 0, 2.25], [4.2, 0, 0, 2.25]] },
   tiendas: { n: 'sierra', s: 7.8, v: 2, tiendas: 2.4, cam: [[0, 0, 0, 3.4]] },
   casa: { n: 'sierra', s: 4.8, v: 1, casa: 1, cam: [[0, 54, 58, 1]] },
-  mascotas: { n: 'sierra', s: 6.6, v: 1, armar: 1, mascotas: { gato: [0.6], gallo: [1.8], mula: [3], perro: [4.2, 5.1] }, cam: [[0, 0, 0, 3.15]] },
-  despacho: { n: 'sierra', s: 7.8, v: 1, despacho: 2.4, cam: [[0, 0, 0, 2.7]] },
+  mascotas: { n: 'sierra', s: 6.6, v: 1, armar: 1, mascotas: { gato: [0.4], gallo: [1.3], mula: [3.2], perro: [4.7, 5.3] }, cam: [[0, 0, 0, 3.15]] },
+  despacho: { n: 'sierra', s: 7.8, v: 1, despacho: 2.4, cam: [[0, 0, 0, 3.5]] },
   visita: { n: 'sierra', s: 4.2, v: 1, armar: 1, visita: 2.4, cam: [[0, 0, 0, 3.1]] },
   // Mapas libres: el código y el sitio histórico al que mira la cámara.
   mapa1: { n: 'valle', s: 1.8, v: 1, libre: 'V22N-CAFETO', sitio: 'hacienda', cam: [[0, 0, 0, 1.7], [1.8, 0, 0, 1.45]] },
@@ -71,7 +71,7 @@ await p.evaluate(async (T) => {
       [34, 45.8, 3.3, [pon('despulpadora', 33, 45), pon('brazo', 32, 45, 0)]], [37, 45.8, 3.3, [pon('tanque', 36, 45), pon('brazo', 35, 45, 0)]], [40, 45.8, 3.3, [pon('lavadora', 39, 45), pon('brazo', 38, 45, 0)]],
       [43.2, 45.6, 2.9, [pon('marquesina', 42, 44), pon('brazo', 41, 45, 0)]], [43, 48.6, 3.2, [pon('ensacadora', 42, 48), pon('brazo', 42, 47, 1)]], [39.4, 48.2, 3, [pon('muelle', 38, 47), pon('brazo', 41, 48, 2)]]];
     const da = { despulpadora: [{ cereza: 5 }, { baba: 4 }], tanque: [{ baba: 12 }, { fermentada: 8 }], lavadora: [{ fermentada: 2 }, { humedo: 4 }], marquesina: [{ humedo: 12 }, { seco: 6 }], ensacadora: [{ seco: 24 }, { costalSeco: 2 }] };
-    window.__surtir = () => { for (const e of m.entidades.values()) { if (da[e.tipo]) { Object.assign(e.entrada, da[e.tipo][0]); e.salida = { ...da[e.tipo][1] }; } if (e.tipo === 'recibo') e.salida = { cereza: 20 }; if (e.tipo === 'muelle' && !e.viaje && !e.surtido) { e.surtido = 1; e.contenido = { costalSeco: 3 }; e.total = 3; } } }; }
+    window.__surtir = () => { for (const e of m.entidades.values()) { if (da[e.tipo]) { Object.assign(e.entrada, da[e.tipo][0]); e.salida = { ...da[e.tipo][1] }; } if (e.tipo === 'recibo') e.salida = { cereza: 20 }; if (e.tipo === 'muelle' && !e.viaje && !e.surtido) { e.surtido = 1; e.contenido = {}; e.total = 0; } } }; }
   if (T.mejora) { await abrirTodo(); const [x, y] = busca((x, y) => [0, 1, 2, 3, 4, 5].every((i) => [-1, 0, 1, 2, 3, 4, 5, 6].every((j) => !m.impedimento('brazo', x + i - 2, y + j)))); const e = window.__e = m.construir('despulpadora', x, y); m.construir('brazo', x - 1, y, 0); m.construir('brazo', x + 2, y, 0);
     window.__surtir = () => { e.entrada = { cereza: 8 }; e.salida = { baba: 2, pulpa: 1 }; }; for (let i = 0; i < 1500; i++) { if (i % 20 === 0) window.__surtir(); m.paso(); } m.gratis = false; m.monedas = 9746; window.__sitio = [x + 1, y + 1]; }
   if (T.tiendas) { await abrirTodo(); const { pistasDe } = await import('/src/data/catalogo.ts'), [x, y] = busca((x, y) => Array.from({ length: 19 }, (_, i) => i).every((i) => Array.from({ length: 9 }, (_, j) => j).every((j) => !m.impedimento('brazo', x + i - 1, y + j - 1)))) ?? console.log('sin sitio');
@@ -103,8 +103,9 @@ for (let i = -4; i < total; i++) { // Los primeros no se graban: la finca termin
       T.mejora.forEach((t, k) => { if (s >= t && (window.__dio ?? 0) === k) { window.__dio = k + 1; bt?.click(); } }); }
     if (T.tiendas) { const n = Math.min(2, Math.floor(s / T.tiendas)), u = s - n * T.tiendas, k = n ? Math.min(1, u / .5) : 1, q = k * k * (3 - 2 * k), x = window.__sitio[0] + 1 + 7 * (n ? n - 1 + q : 0); c = [x, window.__sitio[1] + 2.5 - .5, c[2] + .05 * u]; if (i % 8 === 0) window.__surtir(); }
     if (T.mascotas) { const v = window.pachorio.controles.vista ?? window.pachorio.vista, a = m.mapa.adornos.find((z) => z.tipo === 'casa'), X = a.x + a.w / 2, Y = a.y + a.h + .75; c = [X, Y - .35, c[2] * (.92 + .025 * s)]; for (const [id, dx, dy] of [['perro', -1.5, 0], ['gallo', -.55, 0], ['gato', .45, 0], ['mula', 1.45, 0]]) { const w = v.mascotas.get(id); if (!w) continue; w.va.x = X + dx; w.va.y = Y + dy; w.va.quieto(9); for (const t of T.mascotas[id]) if (s >= t && !(window.__ya ??= new Set()).has(id + t)) { window.__ya.add(id + t); v.contestar({ tipo: id, s: w.s }); } } for (const g of v.animales) if (g.tipo === 'gallina') g.s.visible = Math.abs(g.s.x / 32 - X) > 3.2; }
-    if (T.despacho) { const n = Math.min(2, Math.floor(s / T.despacho + .001)), u = s - n * T.despacho, k = n ? Math.min(1, u / .5) : 1, q = k * k * (3 - 2 * k), x = window.__sitio[0] + 1.5 + 7 * (n ? n - 1 + q : 0), va = Math.min(1, Math.max(0, (u - 1) / 1.3)); c = [x, window.__sitio[1] + 1.9 + (n === 2 ? va * va * 2.2 : 0), c[2] + .05 * u];
-      window.__ll.forEach((e, j) => { e.viaje = j === n && va ? Math.max(1, window.__viaje * (1 - (j === 2 ? .12 : .06) * va)) : 0; if (!e.viaje) { e.contenido = { costalSeco: 6 }; e.total = 6; } }); }
+    if (T.despacho) { const n = Math.min(2, Math.floor(s / T.despacho + .001)), u = s - n * T.despacho, k = n ? Math.min(1, u / .5) : 1, q = k * k * (3 - 2 * k), x = window.__sitio[0] + 1.5 + 7 * (n ? n - 1 + q : 0); c = [x, window.__sitio[1] + 1.5, c[2] + .1 * u];
+      // Solo el edificio, con su vehículo parqueado: al verlo salir quedaba vacío.
+      for (const e of window.__ll) { e.viaje = 0; e.contenido = {}; e.total = 0; } }
     if (T.visita) { const d = window.pachorio.domicilio, q = d.puesto; c = [q.x, q.y - .2, c[2] + .06 * s]; if (i === -4) { d.llamar(); d.va.x = 4.4; } if (s >= T.visita && !window.__dio) { window.__dio = 1; d.tocar(q.x + d.va.x, q.y); } for (const w of window.pachorio.controles.vista?.mascotas?.values() ?? []) w.s.visible = false; }
     if (T.sitio) { const a = m.mapa.adornos.find((z) => z.tipo === T.sitio); if (!a) console.log('sin sitio', T.sitio, m.mapa.adornos.map((z) => z.tipo).join()); else c = [a.x + a.w / 2, a.y + a.h / 2 - 2.2 / c[2], c[2]]; }
     if (T.adentro) { const n = T.adentro.filter((q) => s >= q[0] - .001).length - 1, [de, cuarto, v, que, cuando] = T.adentro[n], casa = window.pachorio.controles.interfaz.casa, z = 1 - .035 * (s - de);
@@ -125,7 +126,9 @@ for (let i = -4; i < total; i++) { // Los primeros no se graban: la finca termin
     if (T.adentro) for (const v of document.querySelectorAll('svg')) { v.pauseAnimations(); v.setCurrentTime(s); }
   }, [s, c, T, i]);
   if (i < 0 || i % salto) continue;
-  const img = await p.screenshot({ type: 'jpeg', quality: 95, animations: 'allow', ...(prueba ? { path: `captura/prueba-${toma}-${String(i).padStart(4, '0')}.jpg` } : {}) });
+  // Chrome a veces se queda pegado en una captura: se repite el mismo cuadro, que no avanza solo.
+  const foto = async (n = 8) => { try { return await p.screenshot({ timeout: 4000, type: 'jpeg', quality: 95, animations: 'allow', ...(prueba ? { path: `captura/prueba-${toma}-${String(i).padStart(4, '0')}.jpg` } : {}) }); } catch (e) { if (!n) throw e; return foto(n - 1); } };
+  const img = await foto();
   if (ff && !ff.stdin.write(img)) await new Promise((r) => ff.stdin.once('drain', r));
 }
 if (ff) { ff.stdin.end(); await new Promise((r) => ff.on('close', r)); } await nav.close(); console.log(toma, 'listo', total);

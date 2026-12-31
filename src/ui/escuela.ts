@@ -12,6 +12,8 @@ import { cargar, guardar } from '../save/partida';
 import { completarPaso, terrenoDeClase } from '../sim/clases';
 import { Mapa, REGIONES } from '../sim/mapa';
 import { esBrazo, Mundo, TPS, type Maquina } from '../sim/mundo';
+import { callarAbuelo, despertar, hablando, hablar } from '../sonido';
+import { hayVoz, vozDeFrase } from '../voz';
 import { escena, retrato } from './abuelo';
 
 const MANO = '<svg class="mano" viewBox="0 0 40 48" aria-hidden="true"><path d="M13 27V8a4 4 0 018 0v13l2-1a4 4 0 016 2 4 4 0 016 3v8c0 8-5 13-12 13-6 0-9-2-12-7L4 29c-2-4 3-7 6-4z" fill="#fff7de" stroke="#33241a" stroke-width="3" stroke-linejoin="round"/></svg>';
@@ -38,8 +40,8 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   document.body.classList.add('en-escuela');
 
   const capa = crear('div', 'esc-capa'), blanco = crear('div', 'esc-blanco'), cartel = crear('section', 'esc-dice panel'), barra = crear('section', 'esc-barra panel');
-  const cara = crear('div', 'esc-cara', retrato('saluda')), texto = crear('div'), dice = crear('p'), haz = crear('strong'), pie = crear('div', 'esc-pie'), va = crear('i'), avance = crear('div', 'esc-avance'), saltar = crear('button', '', 'Saltar');
-  texto.append(dice, haz); avance.append(va); pie.append(avance, saltar); cartel.append(cara, texto, pie); texto.setAttribute('aria-live', 'polite');
+  const cara = crear('div', 'esc-cara', retrato('saluda')), texto = crear('div'), dice = crear('p'), haz = crear('strong'), pie = crear('div', 'esc-pie'), va = crear('i'), avance = crear('div', 'esc-avance'), saltar = crear('button', '', 'Saltar'), oir = crear('button', 'oir', 'Callar');
+  texto.append(dice, haz); avance.append(va); pie.append(avance, oir, saltar); cartel.append(cara, texto, pie); texto.setAttribute('aria-live', 'polite');
   raiz.append(capa, blanco, cartel, barra);
 
   let n = iba?.n ?? 0, elegida = false, lista = false, desde = performance.now(), sembrado = 0, puestas = 0, trazando = false, fin = false;
@@ -70,8 +72,14 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     }
     return c;
   }
+  for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, despertar, { capture: true, passive: true });
+  // El abuelo lee lo que va diciendo el letrero, una sola vez.
+  let leido = '', sinVoz = false;
+  const lee = (texto: string) => { if (texto === leido) return; leido = texto; const id = vozDeFrase(texto); if (!sinVoz && hayVoz(id)) hablar(id, () => {}); else callarAbuelo(); };
+  oir.onclick = () => { sinVoz = !sinVoz; oir.textContent = sinVoz ? 'Oír' : 'Callar'; if (sinVoz) callarAbuelo(); else { const t = leido; leido = ''; lee(t); } };
   function pintar() {
     const q = l();
+    if (!lista || q.logra) lee(lista ? q.logra! : `${q.dice} ${q.haz ?? ''}`.trim());
     dice.textContent = lista && q.logra ? q.logra : q.dice; haz.textContent = lista ? '' : q.haz ?? ''; haz.hidden = !haz.textContent;
     va.style.width = `${(n + +lista) / pasos.length * 100}%`; avance.setAttribute('aria-label', `Lección ${n + 1} de ${pasos.length}`);
     blanco.replaceChildren(); blanco.hidden = lista || !q.sitio; barra.replaceChildren(); barra.className = 'esc-barra panel';
@@ -100,7 +108,10 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
   function cumplir() {
     if (lista) return;
     lista = true; pintar(); reiniciar(cartel, 'bien');
-    if (l().modo) setTimeout(() => { if (!fin) siguiente(); }, l().id === 'siembra' ? 2300 : l().logra ? 2600 : 750);
+    const espera = l().id === 'siembra' ? 2300 : l().logra ? 2600 : 750, tope = performance.now() + 9000;
+    // Si celebra en voz alta, se le deja terminar.
+    const sigue = () => { if (fin) return; if (l().logra && hablando() && performance.now() < tope) setTimeout(sigue, 200); else siguiente(); };
+    if (l().modo) setTimeout(sigue, espera);
   }
   function hacer(px: number, py: number) {
     const q = l(), s = q.sitio;
@@ -130,7 +141,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
 
   /** Al final, o al saltar con algo ya armado: quien juega decide si esa es su finca. */
   function terminar(completa = true) {
-    fin = true; blanco.hidden = true; if (especial) return repasar(especial.nombre, especial.repaso); if (completa) { va.style.width = '100%'; anotar('escuela_termina', {}); }
+    fin = true; blanco.hidden = true; callarAbuelo(); if (especial) return repasar(especial.nombre, especial.repaso); if (completa) { va.style.width = '100%'; anotar('escuela_termina', {}); }
     for (const [p, dir] of [[REVES, 1], [REVES2, 2]] as const) { const e = m.en(p.x, p.y); if (esBrazo(e)) m.orientar(e, dir); } // Si se salta justo ahí, no quedan al revés.
     if (m.en(SOBRA.x, SOBRA.y)) m.demoler(SOBRA.x, SOBRA.y);
     const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), titulo = completa ? 'Fin del tutorial' : '¿Seguimos desde aquí?';

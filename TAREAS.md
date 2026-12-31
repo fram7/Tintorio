@@ -7,16 +7,22 @@
 
 | | |
 |---|---|
-| Publicado en tintorio.pages.dev | **0.8.2** |
-| En GitHub | **0.8.2**, igual a lo publicado, con el video y la documentación |
+| Publicado en tintorio.pages.dev | **0.9.0** |
+| En GitHub | **0.9.0**, igual a lo publicado, con el video y la documentación |
 | En la carpeta, sin commit ni publicar | Nada |
 
 **Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle nace fija como «La finca del abuelo». Está probada.
 
 **Qué trae la 0.8.2:** clases aparte de honey, natural, anaeróbico y cofermentado, con invitación al desbloquear; el tip y el aviso del brazo que lleva el café adonde no lo reciben (quien probó no entendió el anaeróbico); el letrero del Despacho va en el mismo lado del patio en los tres transportes, el aviso de Nequi llega por la izquierda en computador, la llanta del Yipao va metida en su guardafango y Rappi pasa cada 6 minutos de reloj, no de juego.
 
+**Qué trae la 0.9.0:** el barco del exportador es La Gaviota, con contenedores de diez navieras, con permiso confirmado (`gaviota` en `src/render/marcas/arte.js`); doce máquinas con dibujo nuevo de fotos reales (`src/render/maquinas/nuevas.js`, animadas con `src/render/tiras.ts`); la despulpadora de honey (80 monedas, se aprende en el Cauca con Proceso honey: 4 kg de cereza dan 3 de baba de honey y solo 1 de pulpa; las líneas viejas de honey siguen funcionando con recetas heredadas en las partidas de antes de la 0.9.0); Café Pergamino reemplaza a Differente Coffee (logo, local, emblema, aviso de Nequi y comprador; con permiso confirmado, y las 4 frases de las clases ya regrabadas); el dibujo de cada máquina va más rápido según su mejora; la guía anima las máquinas en Rutas del café, Piezas y niveles y Novedades; el abuelo habla en la escuelita, las clases y las metas; la moto de Rappi pita al tocarla; la subterránea muestra en la vista previa si la boca será entrada o salida (la segunda ya se ve girada antes de ponerla), el brazo se orienta por la boca para sacar de la salida y llevar a la entrada, toma de la subterránea aunque las bocas se hayan puesto una por una, el reactor y el cofermentado quedan arriba del natural en el árbol de Mejoras, suben los precios de honey y natural (desbloqueos y edificios), y el aviso de Nequi espera un minuto de reloj entre uno y otro.
+
 **Esperando a Francisco**
-- [?] Oír el video (`video/tintorio-teaser-0.8.mp4`): la música repite un tramo.
+- [?] Decidir los secados nuevos (honey, natural y anaeróbico; ver propuesta en `borradores/guia-honey.html`). Los precios de la 0.9.0 ya los aprobó.
+- [x] Los dibujos de las otras doce máquinas y la despulpadora de honey ya pasaron al juego.
+- [?] Mirar el borrador (`borradores/guia-honey.html`; capturas `guia-honey-pc.png` y `guia-honey-cel.png`) y confirmar: nueva despulpadora principal de volante grande con tarrito amarillo (rueda, cerezas y pulpa animadas), despulpadora de honey de tambor azul con embudo amarillo, biorreactor del natural con caneca azul, varias canecas azules abiertas con café en el nivel 2 y tanques pro de acero con sensores en el nivel 3, tostador nuevo en tres niveles (manual sobre estufa, tambor negro con manijas de madera y clásico negro con plato redondo), trilladora nueva en tres niveles vistos desde arriba inspirada en la de tolva cuadrada y malla perforada, zaranda nueva en tres niveles (colgada, vibratoria y de tres mallas), secadora nueva (estática, de gas y rotativa), ensacadora y empacadoras de kilo y de 250 g nuevas, segunda vuelta de dibujos en `borradores/maquinas-v2.js` (todos en grande en `borradores/hoja.html`), todo lo que ya tenía animación también se mueve en la guía de prueba, honey en marquesina o camas (el secado titila entre las dos, sin texto de tiempo), natural solo en camas y los tiempos de secado nuevos.
+- [?] Ver y oír el video corregido (`video/tintorio-teaser-0.9.0.mp4`): con voces del abuelo y de Lina, edificios quietos y efectos nuevos.
+- [?] Oír las frases nuevas del abuelo en la escuelita, las clases y las metas. Faltan por grabar las 4 presentaciones de finca (unos 270 créditos).
 - [?] «Nu», que mencionó para las novedades: ¿es Nequi o el banco Nu? Si es Nequi y quiere sorpresa, quitar «Nequi te avisa» de la 0.8.0. Si es Nu, sería una marca nueva.
 - [?] ¿Quiere una hoja con la imagen de cada marca, para mostrarla a las empresas?
 - [?] Oír en el juego publicado la música, los sonidos y las cartas del abuelo, y decir si algo hay que repetir. Lo de la licencia del audio está en `PRIVADO.md`.

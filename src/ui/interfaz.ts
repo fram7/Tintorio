@@ -22,6 +22,7 @@ import { version } from '../../package.json';
 import type { Datos } from '../datos';
 import { conNombre, HISTORIA, LARGO_PERSONA, limpiarPersona, vozDe, type Cara, type Carta } from '../data/historia';
 import { escena, retrato } from './abuelo';
+import { hayVoz, vozDeFrase } from '../voz';
 import { CLASES, claseDe, IDS_CLASE, type IdClase } from '../data/clases';
 import { tocaInvitar, vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atraso, enVenta, historia, leerReloj, PARTIDAS, pasados, PRUEBAS, PUBLICO, type IdPartida } from '../save/fincas';
 import { resumen } from '../save/partida';
@@ -142,7 +143,7 @@ const hecho = (m: Mundo, t: TipoBase, n = 1) => m.totalDe(m.producido, t) >= n;
 const vende = (m: Mundo, t: TipoBase) => m.totalDe(m.vendido, t) > 0;
 const vendeDe = (m: Mundo, v: Variedad) => (Object.keys(m.vendido) as TipoObjeto[]).some((t) => VARIEDAD_DE[t] === v);
 interface Meta { texto: string; lista: (m: Mundo) => boolean; /** Con campos ya arados o con lotes sueltos. */ campos?: boolean; meta?: MetaNivel; /** Piezas que pide, en orden: se resaltan en el menú. */ piezas?: readonly TipoEdificio[] }
-const CORTO_COMPRADOR: Record<IdComprador, string> = { federacion: 'Federación', intermediario: 'Starbucks', tostadora: 'Differente', exportador: 'Exportador' };
+const CORTO_COMPRADOR: Record<IdComprador, string> = { federacion: 'Federación', intermediario: 'Starbucks', tostadora: 'Pergamino', exportador: 'Exportador' };
 /** Primeros pasos que se enseñan en la primera finca de la historia. */
 const PASOS_HISTORIA = 3;
 const METAS: Meta[] = [
@@ -157,7 +158,7 @@ const METAS: Meta[] = [
   { texto: 'Vende un costal de pergamino húmedo: paga 3 veces más', lista: (m) => vende(m, 'costalHumedo') },
   { texto: 'Vende un costal de pergamino seco', lista: (m) => vende(m, 'costalSeco') },
   { texto: 'Vende un costal de café verde, el que mejor paga', lista: (m) => vende(m, 'costalVerde') },
-  { texto: 'Desbloquea honey y véndelo: lleva baba directo a la marquesina', lista: (m) => vende(m, 'costalHoney') },
+  { texto: 'Desbloquea honey y véndelo: la despulpadora de honey lleva la baba directo a la marquesina', lista: (m) => vende(m, 'costalHoney') },
   { texto: 'Desbloquea natural y véndelo: seca la cereza entera', lista: (m) => vende(m, 'costalNatural') },
   { texto: 'Seca en camas africanas la cereza del biorreactor y véndela', lista: (m) => vende(m, 'costalBio') },
   { texto: 'Vende cofermentado: cereza con fruta de la Tienda y a la secadora', lista: (m) => vende(m, 'costalCofer') },
@@ -352,7 +353,7 @@ export class Interfaz {
     const plegar = crear('button', 'plegar', '×'); plegar.setAttribute('aria-label', 'Cerrar el detalle');
     plegar.onclick = (e) => { e.stopPropagation(); this.plegarCuentas(); };
     document.getElementById('mundo')?.addEventListener('pointerdown', () => this.plegarCuentas());
-    for (const t of ['cereza', 'baba', 'fermentada', 'humedo', 'seco', 'verde', 'verdeHoney', 'verdeNatural', 'verdeBio', 'verdeCofer', 'selHoney', 'selNatural', 'selBio', 'excelso', 'supremo', 'pasilla', 'corriente', 'cajaCorriente', 'tostado', 'tostHoney', 'tostNatural', 'tostBio', 'tostCofer', ...EN_BOLSA, 'abono', 'abonoPremium'] as const) {
+    for (const t of ['cereza', 'baba', 'babaHoney', 'fermentada', 'humedo', 'seco', 'verde', 'verdeHoney', 'verdeNatural', 'verdeBio', 'verdeCofer', 'selHoney', 'selNatural', 'selBio', 'excelso', 'supremo', 'pasilla', 'corriente', 'cajaCorriente', 'tostado', 'tostHoney', 'tostNatural', 'tostBio', 'tostCofer', ...EN_BOLSA, 'abono', 'abonoPremium'] as const) {
       const fila = crear('li'), nuevo = crear('mark', '', 'Nuevo'), ritmo = crear('strong'), paga = crear('b'), pin = crear('button', 'pin', trazos('M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5', 2));
       // En la lista lo que distingue a una bolsa es el tamaño: va corto para que no se corte.
       const nombre = crear('span'); nombre.append(crear('i', '', NOMBRE_OBJETO[t].replace(/^Café (tostado|corriente) (?=en kilo|de 250)/, (_, q: string) => `${q[0]!.toUpperCase()}${q.slice(1)} `)), nuevo); nombre.title = NOMBRE_OBJETO[t];
@@ -986,7 +987,7 @@ export class Interfaz {
     caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
     for (const t of lista) { const li = crear('li'); li.textContent = t; ul.append(li); }
     for (const [t, hacer] of botones) { const b = crear('button', '', t); b.onclick = () => { this.cartel.hidden = true; this.detras(false); callarAbuelo(); hacer(); }; pie.append(b); }
-    if (abuelo) { caja.classList.add('del-abuelo'); caja.append(crear('div', '', escena(abuelo.finca, abuelo.gesto))); if (abuelo.voz && volumenDe('efectos')) caja.append(this.botonVoz(abuelo.voz)); }
+    if (abuelo) { caja.classList.add('del-abuelo'); caja.append(crear('div', '', escena(abuelo.finca, abuelo.gesto))); if (abuelo.voz && hayVoz(abuelo.voz) && volumenDe('efectos')) caja.append(this.botonVoz(abuelo.voz)); }
     // Aquí llegan nombres escritos por quien juega o traídos en una copia: van como texto, nunca como HTML.
     const h = crear('h2'), q = crear('p'); h.textContent = titulo; q.textContent = texto;
     caja.append(h, q, ...(abuelo?.extra ? [abuelo.extra] : []), ul, pie);
@@ -1043,7 +1044,7 @@ export class Interfaz {
   private invitarAClase(id: IdClase) {
     const c = CLASES[id], ruta = crear('div', 'ruta-clase');
     c.camino.forEach((t, i) => { if (i) ruta.append(crear('i', '', '›')); const d = crear('div'); d.append(this.dibujo(t), crear('span', '', EDIFICIOS[t].corto ?? EDIFICIOS[t].nombre)); ruta.append(d); });
-    this.mostrarCartel(`¡Ya puedes hacer ${c.nombre.toLowerCase()}!`, c.invita, [], [['Sí, muéstrame', () => this.accionesFinca.clase(id)], ['Ahora no', () => this.destello('Cuando quieras, la clase está en Ajustes')]], 1, { finca: this.mundo.nivel?.id ?? 'huila', gesto: 'saluda', extra: ruta });
+    this.mostrarCartel(`¡Ya puedes hacer ${c.nombre.toLowerCase()}!`, c.invita, [], [['Sí, muéstrame', () => this.accionesFinca.clase(id)], ['Ahora no', () => this.destello('Cuando quieras, la clase está en Ajustes')]], 1, { finca: this.mundo.nivel?.id ?? 'huila', gesto: 'saluda', extra: ruta, voz: vozDeFrase(c.invita) });
   }
   private ofrecerEscuela() {
     const { datos } = this.accionesFinca;
@@ -1796,6 +1797,7 @@ export class Interfaz {
     if (!suma || this.casa.abierta || (m.sinFondo && !dice)) return;
     const gana = m.sinFondo ? 'El abuelo' : `+${suma} de orgullo para arreglar la casa`;
     this.tip = null;
+    if (dice && !this.sinVoz && !hablando() && hayVoz(vozDeFrase(dice))) hablar(vozDeFrase(dice), () => {});
     this.gano.classList.toggle('dice', !!dice);
     this.gano.innerHTML = dice ? `${retrato('orgullo')}<span><strong>«${dice}»</strong><small>${gana}</small></span>` : `${ORGULLO}<span><strong>+${suma} de orgullo</strong><small>Arregla la casa por fuera</small></span>`;
     this.mostrarGano();

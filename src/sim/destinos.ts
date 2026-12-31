@@ -20,7 +20,7 @@ function sale(m: Mundo, e: Entidad): TipoObjeto[] {
 const recibe = (m: Mundo, t: TipoMaquina, o: TipoObjeto) => RECETAS[t].some((r) => r.entra[o] && m.sabe(r));
 /** La primera máquina desbloqueada que recibe ese café, en el orden del proceso. */
 const paraDonde = (m: Mundo, o: TipoObjeto) => (Object.keys(RECETAS) as TipoMaquina[]).filter((t) => recibe(m, t, o) && m.disponible(t)).sort((a, b) => ORDEN.indexOf(a) - ORDEN.indexOf(b))[0];
-const ORDEN: readonly TipoMaquina[] = ['despulpadora', 'tanque', 'lavadora', 'biorreactor', 'cofermentador', 'camas', 'marquesina', 'secadora', 'trilladora', 'zaranda', 'escogida', 'tostador', 'empacadora', 'dosificadora', 'ensacadora', 'compostera'];
+const ORDEN: readonly TipoMaquina[] = ['despulpadora', 'despulpadoraHoney', 'tanque', 'lavadora', 'biorreactor', 'cofermentador', 'camas', 'marquesina', 'secadora', 'trilladora', 'zaranda', 'escogida', 'tostador', 'empacadora', 'dosificadora', 'ensacadora', 'compostera'];
 
 export interface MalDestino { dice: string; pieza: TipoEdificio; /** Para no repetir el mismo consejo. */ clave: string }
 /** Un brazo que une dos piezas que no se entienden: nada de lo que sale de una le sirve a la otra. */

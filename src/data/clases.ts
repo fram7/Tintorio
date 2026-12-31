@@ -28,13 +28,13 @@ const FERMENTA = s(33, 45, 2), LEJOS = s(36, 45, 3), CERCA = s(33, 45, 3), VER =
 
 export const CLASES: Record<IdClase, Clase> = {
   honey: {
-    mejora: 'honey', nombre: 'Honey', invita: 'Se seca con la baba puesta: sin tanque y sin lavadora. ¿Te muestro?', camino: ['despulpadora', 'marquesina', 'trilladora', 'ensacadora'],
+    mejora: 'honey', nombre: 'Honey', invita: 'Se seca con la baba puesta: sin tanque y sin lavadora. ¿Te muestro?', camino: ['despulpadoraHoney', 'marquesina', 'trilladora', 'ensacadora'],
     comprador: 'tostadora', costal: 'costalHoney', seca: LEJOS, seco: 'secoHoney',
     pasos: [
-      { id: 'despulpadora', dice: 'Aquí ya recogen café. Tú pones las máquinas y yo los brazos.', haz: 'Pon la Despulpadora.', pieza: 'despulpadora', modo: 'pon', sitio: FERMENTA, ver: VER, brazos: [[32, 45, 0]] },
+      { id: 'despulpadora', dice: 'Aquí ya recogen café. Tú pones las máquinas y yo los brazos.', haz: 'Pon la Despulpadora.', pieza: 'despulpadoraHoney', modo: 'pon', sitio: FERMENTA, ver: VER, brazos: [[32, 45, 0]] },
       { id: 'seca', dice: 'El honey se seca con la baba: no va al tanque ni a la lavadora.', haz: 'Pon la Marquesina, de una vez.', pieza: 'marquesina', modo: 'pon', sitio: LEJOS, ver: VER, brazos: [[35, 45, 0]] },
       { id: 'pulpa', dice: 'La cáscara también sale de ahí. Si nadie se la lleva, la despulpadora para.', haz: 'Pon la Compostera: la vuelve abono.', pieza: 'compostera', modo: 'pon', sitio: s(33, 48, 2), ver: VER, brazos: [[33, 47, 1]] },
-      ...final(40, 'Ya está seco.', 'Starbucks no compra honey. Differente Coffee sí, y lo paga mejor que el lavado.', '¡Vendiste tu primer honey!'),
+      ...final(40, 'Ya está seco.', 'Starbucks no compra honey. Café Pergamino sí, y lo paga mejor que el lavado.', '¡Vendiste tu primer honey!'),
     ],
     repaso: ['De la despulpadora va derecho a secar', 'También se seca en camas africanas, y más rápido', 'La pulpa va aparte, a la compostera: si se llena, la despulpadora para'],
   },
@@ -43,7 +43,7 @@ export const CLASES: Record<IdClase, Clase> = {
     comprador: 'tostadora', costal: 'costalNatural', seca: CERCA, seco: 'secoNatural',
     pasos: [
       { id: 'seca', dice: 'El natural se seca con cáscara y todo: no se despulpa ni se lava. Tú pones las máquinas y yo los brazos.', haz: 'Pon las Camas africanas junto al Recibo.', pieza: 'camas', modo: 'pon', sitio: CERCA, ver: VER, brazos: [[32, 45, 0]] },
-      ...final(37, 'Ya está seco, pero con la cáscara encima.', 'Starbucks no compra natural. Differente Coffee sí.', '¡Vendiste tu primer natural!'),
+      ...final(37, 'Ya está seco, pero con la cáscara encima.', 'Starbucks no compra natural. Café Pergamino sí.', '¡Vendiste tu primer natural!'),
     ],
     repaso: ['Del Recibo va derecho a secar', 'Sirven las camas africanas y la marquesina: las camas son más rápidas', 'Es el que más se demora secando'],
   },
@@ -53,7 +53,7 @@ export const CLASES: Record<IdClase, Clase> = {
     pasos: [
       { id: 'fermenta', dice: 'La cereza entera se fermenta tapada, sin aire. Tú pones las máquinas y yo los brazos.', haz: 'Pon el Biorreactor junto al Recibo.', pieza: 'biorreactor', modo: 'pon', sitio: FERMENTA, ver: VER, brazos: [[32, 45, 0]] },
       { id: 'seca', dice: 'Sale mojada. La marquesina no la recibe: esta es la maña.', haz: 'Pon las Camas africanas.', pieza: 'camas', modo: 'pon', sitio: LEJOS, ver: VER, brazos: [[35, 45, 0]] },
-      ...final(40, 'Ya está seco.', 'Starbucks no compra anaeróbico. Este carro es de Differente Coffee, que sí.', '¡Vendiste tu primer anaeróbico!'),
+      ...final(40, 'Ya está seco.', 'Starbucks no compra anaeróbico. Este carro es de Café Pergamino, que sí.', '¡Vendiste tu primer anaeróbico!'),
     ],
     repaso: ['Del biorreactor va a las camas africanas, nunca a la marquesina', 'Más adelante también sirve la secadora mecánica', 'El Exportador es quien más lo paga, pero solo sale con el viaje lleno'],
   },
@@ -64,7 +64,7 @@ export const CLASES: Record<IdClase, Clase> = {
       { id: 'fermenta', dice: 'La cereza entera se fermenta con fruta. Tú pones las máquinas y yo los brazos.', haz: 'Pon el Cofermentador junto al Recibo.', pieza: 'cofermentador', modo: 'pon', sitio: FERMENTA, ver: VER, brazos: [[32, 45, 0]] },
       { id: 'tienda', dice: 'Le falta la fruta, y esa llega de la Tienda.', haz: 'Pon la Tienda: yo le pido naranja.', pieza: 'tienda', modo: 'pon', sitio: s(33, 48, 2), ver: VER, brazos: [[33, 47, 3]] },
       { id: 'seca', dice: 'El cofermentado solo se seca con aire tibio.', haz: 'Pon la Secadora mecánica.', pieza: 'secadora', modo: 'pon', sitio: LEJOS, ver: VER, brazos: [[35, 45, 0]] },
-      ...final(40, 'Ya está seco.', 'Ni Starbucks ni Differente compran cofermentado. La Federación sí: compra todo.', '¡Vendiste tu primer cofermentado!'),
+      ...final(40, 'Ya está seco.', 'Ni Starbucks ni Café Pergamino compran cofermentado. La Federación sí: compra todo.', '¡Vendiste tu primer cofermentado!'),
     ],
     repaso: ['Toca la Tienda para escoger la fruta: naranja, maracuyá o lulo', 'Del cofermentador va a la secadora: no sirven la marquesina ni las camas', 'El Exportador lo paga mejor que la Federación, pero solo sale con el viaje lleno'],
   },

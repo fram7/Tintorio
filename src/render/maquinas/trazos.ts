@@ -39,6 +39,10 @@ export interface Diseno {
   gira?: ((nivel: number) => Giratoria | null) | null;
   /** Lo que va y viene mientras trabaja. */
   mueve?: ((nivel: number) => readonly Movil[]) | null;
+  /** La máquina entera en el segundo `t` de su trabajo. Si está, el mapa la anima con `src/render/tiras.ts` y no usa `gira`, `mueve` ni `brilla`. */
+  vivo?: (g: C, nivel: number, t: number) => void;
+  /** Cada cuántos segundos repite cada nivel. */
+  vuelta?: readonly number[];
   /** Luces, chorros y pantallas: titilan encima mientras trabaja. */
   brilla?: ((g: C, nivel: number) => void) | null;
 }

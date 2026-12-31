@@ -227,9 +227,28 @@ Antes las bandas iban a 60, 120 y 240 y los brazos a 20, 40 y 75. Ingreso por mi
 Lo que frenaba eran los brazos, no las bandas: por eso nada se ahoga. A cambio, mejorar bandas y brazos se nota menos en la plata.
 
 ## Compradores con marca (30 de diciembre de 2026)
-Starbucks reemplaza al intermediario y Differente Coffee a la tostadora de especialidad. El precio del mejor comprador casi no cambia:
+Starbucks reemplaza al intermediario y Café Pergamino a la tostadora de especialidad. El precio del mejor comprador casi no cambia:
 
 - **Cofermentado:** lo mejor sigue siendo +20 %, ahora con el exportador, que pide viaje completo.
 - **Pergamino seco:** el exportador paga +20 % en cualquier variedad. Trillarlo sigue dejando más.
 - **Abono:** baja de 18 a 15 por bulto (y el premium de 36 a 30), porque solo lo compra la Federación.
 - **Húmedo:** no cambia; la Federación ya era la mejor.
+
+## Honey y natural más caros (31 de diciembre de 2026)
+Se sintió que honey salía barato para lo que rinde y que natural no cobraba suficiente por ser el siguiente salto. Se subieron los desbloqueos y los edificios, sin tocar precios de venta ni recetas.
+
+| Cosa | Antes | Ahora |
+|---|---:|---:|
+| Desbloquear *honey* | 1.000 | 1.600 |
+| Desbloquear camas africanas | 900 | 1.500 |
+| Desbloquear natural | 1.200 | 2.500 |
+| Desbloquear biorreactor | 2.000 | 4.000 |
+| Desbloquear cofermentado | 1.800 | 3.500 |
+| Camas africanas (edificio) | 45 | 80 |
+| Biorreactor (edificio) | 120 | 250 |
+| Cofermentador (edificio) | 200 | 400 |
+| Secadora mecánica (edificio) | 250 | 500 |
+
+- La marquesina sigue en 25: es el secado básico del lavado y se compra desde el Valle. El salto de precio va en camas, reactor, cofermentador y secadora.
+- `npm run medir` da los mismos ingresos por kilo y por minuto: no cambió ningún precio de venta. No se volvió a medir la duración de Cauca, Huila y Sierra porque no hay bots guardados de esas fincas; el Valle no se toca.
+- La prueba `tests/balanceo.test.ts` ahora exige que *honey* cueste más que la trilla, que natural y biorreactor cuesten más que *honey* y camas, y que los edificios de natural cuesten más que las camas.

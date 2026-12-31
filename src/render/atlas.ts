@@ -334,6 +334,7 @@ export class Atlas {
       extra?.(g);
     });
     granos('baba', '#a88a5a', '#f1dfae', '#b79a63', (g) => { for (const [x, y] of [[9, 19], [24, 19], [17, 8]] as const) circulo(g, x, y, 2.4, '#fffdf0'); });
+    granos('babaHoney', '#8a4d10', '#f5aa2e', '#b56b12', (g) => { for (const [x, y] of [[9, 19], [24, 19], [17, 8]] as const) { circulo(g, x, y, 2.4, '#fff3c4'); circulo(g, x - 0.5, y - 0.5, 1.1, '#fffdf0'); } });
     granos('fermentada', '#7a4d1c', '#dfa043', '#8d5a20', (g) => { for (const [x, y, r] of [[8, 13, 3], [31, 12, 3.4], [21, 31, 2.6]] as const) { circulo(g, x, y, r, '#fff0c4'); circulo(g, x + 0.5, y + 0.5, r - 1.3, '#dfa043'); } });
     granos('humedo', '#7b8f8c', '#dfe6d2', '#93a493', (g) => { for (const [x, y] of [[8, 18], [30, 15], [21, 29]] as const) circulo(g, x, y, 3, '#58b4dd'); });
     granos('seco', '#9a6f1d', '#f7d774', '#b0842c');

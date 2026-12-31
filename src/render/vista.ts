@@ -12,6 +12,7 @@ import { alturaCasa, casaEnMapa, chimenea } from './casona';
 import { CONTESTA_MASCOTA, esMascota, MASCOTAS, type IdPuesto, type Mascota } from '../data/casa';
 import { farolApagado } from '../ui/adornos';
 import { DISENOS, caraDe } from './maquinas';
+import { Tiras } from './tiras';
 import type { Movil, Pose } from './maquinas/trazos';
 import { Paseo, type Punto } from './paseo';
 import { adornosDe, baseDe, carroDe, nivelCara, sitioDe, tamanoDe } from './caras';
@@ -58,6 +59,7 @@ function formaDe(b: Banda): FormaBanda {
 }
 
 export class Vista {
+  private readonly tiras = new Tiras();
   readonly atlas = new Atlas();
   private readonly raiz = new Container();
   private readonly capaBandas = new Container();
@@ -613,16 +615,25 @@ export class Vista {
     }
     const estado: Estado | null = e.tipo === 'bodega' ? (lleno.salida!.cantidad >= lleno.salida!.maximo * 0.95 ? 'salida-llena' : 'trabajando') : 'estado' in e ? e.estado : null;
     const trabaja = estado === 'trabajando' && (!('avance' in e) || esLote(e) || e.avance >= 0);
-    if (v.gira && trabaja) v.gira.rotation += 4 * segundos;
+    // Una máquina mejorada se mueve más rápido, en la misma medida en que trabaja más rápido.
+    const anima = trabaja && esMaquina(e) ? segundos * this.mundo.rapidez(e) : segundos;
+    if (v.gira && trabaja) v.gira.rotation += 4 * anima;
     if (e.tipo === 'recibo') {
       // La pesa muestra el café que hay de verdad, sin saltos.
       const kilos = suma(e.salida), meta = Math.min(1, kilos / cupoRecibo(e)); v.t += (meta - v.t) * Math.min(1, segundos * 6);
       for (const p of v.mueve ?? []) posar(p, p.m.como(v.t));
       if (v.letras) { const dice = `${kilos} kg`; if (v.letras.text !== dice) v.letras.text = dice; }
     } else if (seVe && v.mueve?.length && (trabaja || v.quieta !== true)) {
-      if (trabaja) v.t += segundos;
+      if (trabaja) v.t += anima;
       for (const p of v.mueve) if (trabaja || !p.m.oculto) posar(p, p.m.como(v.t)); else p.s.alpha = 0;
       v.quieta = !trabaja;
+    }
+    if (DISENOS[e.tipo]?.vivo) {
+      // Quieta, se queda en el cuadro en que iba. El tanque sin nada adentro se ve vacío.
+      if (trabaja) v.t += anima;
+      const n = nivelCara(e.tipo, e.nivel), sinNada = e.tipo === 'tanque' && e.avance < 0 && !suma(e.entrada) && !suma(e.salida);
+      if (sinNada) v.base.texture = this.atlas.obtener(caraDe('tanque', n, 'vacio'));
+      else if (seVe) v.base.texture = this.tiras.cuadro(e.tipo, n, v.t) ?? this.atlas.obtener(caraDe(e.tipo, n));
     }
     if (v.brilla) { v.brilla.visible = estado === 'trabajando'; v.brilla.alpha = 0.65 + 0.35 * Math.sin(performance.now() / 260 + e.id); }
     if (esMaquina(e)) {
@@ -633,7 +644,6 @@ export class Vista {
       if (e.tipo === 'camas') v.base.texture = this.atlas.obtener(caraDe('camas', e.nivel.ritmo, e.avance < 0 ? 'vacio' : e.receta.mejora === 'honey' || e.receta.mejora === 'natural' ? e.receta.mejora : 'bio'));
       if (e.tipo === 'marquesina') v.base.texture = this.atlas.obtener(caraDe('marquesina', e.nivel.ritmo, e.avance >= 0 && (e.receta.mejora === 'honey' || e.receta.mejora === 'natural') ? e.receta.mejora : 'seco'));
       if (e.tipo === 'cofermentador') v.base.texture = this.atlas.obtener(caraDe('cofermentador', e.nivel.ritmo, this.mundo.frutaDe(e) ?? 'vacio'));
-      if (v.lleno && e.tipo === 'tanque') v.lleno.alpha = e.avance >= 0 ? 1 : Math.min(1, (suma(e.entrada) + suma(e.salida)) / 10);
     }
     if (esLote(e)) {
       if (v.lleno) v.lleno.alpha = e.roya / ROYA.ticks;
@@ -647,6 +657,7 @@ export class Vista {
 
   /** `alfa` es la fracción transcurrida entre el paso anterior y el siguiente. */
   dibujar(alfa: number, segundos: number, construyendo: boolean) {
+    this.tiras.preparar();
     const { camara: c, mundo } = this;
     this.raiz.scale.set(c.zoom);
     this.raiz.position.set(c.ancho / 2 - c.x * c.escala, c.alto / 2 - c.y * c.escala);

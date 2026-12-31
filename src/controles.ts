@@ -1023,7 +1023,9 @@ export class Controles {
         if (girable) { sugerencia = 'Doble clic para girar'; continue; }
         const tipo = this.tipoEn(h, p, lista.length), motivo = this.impide(tipo, p) ?? corte, espera = (costos[i] ?? 0) > plata;
         error ??= motivo;
-        fantasmas.push({ tipo, ...p, ...conNivel(this.mudando ? this.mudando.nivel : this.masAlto(this.conQue(tipo), (p as Tramo).nivel ?? undefined)), ...this.doblaPara(tipo, p, p.dir), valido: !motivo, plano: (this.dibuja && !this.mudando) || (espera && !motivo) });
+        // La vista previa ya muestra si la boca será entrada o salida, como quedará al ponerla.
+        const boca = p.boca ?? (vaEnPar(tipo) && !this.mudando ? this.mundo.bocaPara(tipo, p.x, p.y, p.dir) : undefined);
+        fantasmas.push({ tipo, ...p, ...(boca && { boca }), ...conNivel(this.mudando ? this.mudando.nivel : this.masAlto(this.conQue(tipo), (p as Tramo).nivel ?? undefined)), ...this.doblaPara(tipo, p, p.dir), valido: !motivo, plano: (this.dibuja && !this.mudando) || (espera && !motivo) });
         if (espera && !motivo) sugerencia = lista.length === 1 ? `Te faltan ${costos[i]! - plata}: queda en borrador` : `Te alcanza para ${costos.filter((n) => n <= plata).length} de ${lista.length}; el resto queda en borrador`;
         else if (this.mudando && !motivo) sugerencia = this.tacto ? 'Suelta en el nuevo sitio' : 'Clic en el nuevo sitio. Esc para dejarla';
         else if (this.sombra && !this.plano && !motivo && lista.length === 1) sugerencia = 'Con Shift queda en borrador, sin gastar';

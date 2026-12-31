@@ -33,6 +33,8 @@ interface Guardada {
   pasos?: boolean;
   /** Falta en las de cuando al recibo le cabía toda la gente. */
   puestos?: boolean;
+  /** Las partidas de antes de la 0.9.0 conservan las recetas viejas de honey con baba normal. */
+  heredadas?: boolean;
   /** Falta en las de cuando el puente y la subterránea iban siempre al máximo. */
   tramos?: boolean;
   /** Falta en las partidas de cuando la garrucha no tenía niveles. */
@@ -70,7 +72,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number, fecha?: number
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, mejorVenta: m.mejorVenta, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, heredadas: m.heredadas, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, mejorVenta: m.mejorVenta, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);
@@ -92,6 +94,7 @@ const deTostado = (e: { filtro?: unknown; empaca?: unknown; entrada?: unknown })
 export function cargar(m: Mundo, texto: string): boolean {
   const d = JSON.parse(texto) as Guardada;
   if (d.version !== VERSION) return false;
+  m.heredadas = d.heredadas ?? true;
   m.tick = d.tick;
   m.gratis = m.gentePuesta = true;
   // La energía y la recolectora ya no existen, y el Beneficio viene de entrada: se devuelve lo que costaron.

@@ -77,7 +77,7 @@ Un dedo mueve el mapa o construye, y dos dedos acercan y mueven.
 | Realismo | La automatización puede ser fantasiosa; el sabor cafetero, no |
 | Agua y energía | **No hay.** Se probaron y se quitaron: sumaban piezas, no diversión |
 | Recolección | **Solo a mano.** No hay recolectora automática |
-| Compradores | La Federación, Starbucks, Differente Coffee y un exportador; cada uno paga distinto |
+| Compradores | La Federación, Starbucks, Café Pergamino y un exportador; cada uno paga distinto |
 | Progreso | Hoy: árbol de mejoras y mejoras de la finca, con monedas. Plan: muestras, reputación y el cuaderno del abuelo |
 | Marca propia | Hoy: bolsas de kilo y de 250 g. Plan: etiqueta diseñada por quien juega y visible en el juego |
 | Tiendas | D1, Olímpica y Carulla, con nombre y logo reales por convenio |

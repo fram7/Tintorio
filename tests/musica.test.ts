@@ -1,7 +1,11 @@
 import { expect, it, vi } from 'vitest';
 import { CANCIONES, Tocadiscos } from '../src/musica';
 import { HISTORIA, vozDe } from '../src/data/historia';
-import type { IdNivel } from '../src/data/niveles';
+import { hitosDe } from '../src/data/casa';
+import { CLASES } from '../src/data/clases';
+import { LECCIONES } from '../src/data/escuela';
+import { NIVELES, type IdNivel } from '../src/data/niveles';
+import { hayVoz, vozDeFrase } from '../src/voz';
 import codigo from '../src/sonido.ts?raw';
 
 const nombresDe = (archivos: Record<string, unknown>) => Object.keys(archivos).map((r) => r.split('/').at(-1)!.slice(0, -4)).sort();
@@ -40,4 +44,11 @@ it('si una no baja, pasa a la otra sin quedarse callada', async () => {
 it('cada carta del abuelo tiene su grabación, y no sobra ninguna', () => {
   const van = (Object.keys(HISTORIA) as IdNivel[]).flatMap((f) => [...HISTORIA[f].llega, HISTORIA[f].logra].map((c) => vozDe(f, c)));
   expect(van).toHaveLength(10); expect(nombresDe(import.meta.glob('../src/abuelo/*.mp3'))).toEqual(van.sort());
+});
+it('cada frase que lee el abuelo tiene su grabación, y no sobra ninguna', () => {
+  const pasos = (l: readonly { dice: string; haz?: string; logra?: string }[]) => l.flatMap((q) => [`${q.dice} ${q.haz ?? ''}`.trim(), ...(q.logra ? [q.logra] : [])]);
+  const frases = [...NIVELES.flatMap((n) => hitosDe(n).flatMap((h) => h.dice ?? [])), ...pasos(LECCIONES), ...Object.values(CLASES).flatMap((c) => [c.invita, ...pasos(c.pasos)])];
+  const van = [...new Set(frases.map(vozDeFrase))], sin = [...new Set(frases.filter((f) => !hayVoz(vozDeFrase(f))))];
+  expect(sin, 'si cambió un texto, hay que volver a grabarlo').toEqual([]);
+  expect(nombresDe(import.meta.glob('../src/abuelo/frases/*.mp3')).map((x) => `frases/${x}`)).toEqual(van.sort());
 });

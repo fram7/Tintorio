@@ -38,7 +38,7 @@ Los documentos 01 a 06 y 09 son el diseño inicial: sirven para el tono y las id
 | Cambiar código, pruebas y documentos | Hazlo, si lo pidió |
 | Commit y push | Solo cuando lo pida. El repositorio es **público** |
 | Publicar en la página | Pide permiso **para cada versión**. Un sí anterior no sirve para la siguiente |
-| Agregar una marca o un logo nuevo | Pregunta una vez si tiene permiso de la empresa. Las que ya están en 0.8.0 lo tienen |
+| Agregar una marca o un logo nuevo | Pregunta una vez si tiene permiso de la empresa. Las que ya están en 0.8.0 lo tienen, y las diez navieras del barco del exportador (0.9.0) también |
 | Compartir el video o publicarlo en redes | Solo si lo pide |
 | Servicios de pago, descargas, crear cuentas | Pregunta antes, con nombre, fuente y tamaño o costo |
 | Contraseñas y claves personales (`phx_…`) | Nunca. Eso lo hace Francisco |
@@ -84,7 +84,7 @@ Francisco juega en vivo desde el servidor de Vite: **cada archivo que guardas le
 - **El árbol y las mejoras son por finca**, y lo aprendido en una se conserva en las siguientes.
 - **Los mapas libres son el premio final:** se abren al completar las cuatro fincas.
 - **La casa es para lucirla.** Adentro se paga con monedas y afuera con orgullo. El gato nunca entra.
-- **Rappi pasa cada 6 minutos de reloj**, no de juego: a 3× o 10× no se adelanta. En computador, el aviso de Nequi va a la izquierda, en el espacio del menú; en celular, al centro.
+- **Rappi pasa cada 6 minutos de reloj**, no de juego: a 3× o 10× no se adelanta. En computador, el aviso de Nequi va a la izquierda, en el espacio del menú; en celular, al centro, y no se repite más de una vez cada minuto de reloj.
 - **Lo que se ve en el mapa no se tapa:** el letrero de quien compra en el Despacho va en el mismo lado del patio en los tres transportes, junto al vehículo; si no cabe, se quita un adorno del piso. Los vehículos van con las ruedas dentro de su guardafango.
 - Un detalle con gracia vale: a Francisco le gustan los «detalles de fina coquetería», que las cosas respondan al tocarlas.
 
@@ -137,7 +137,7 @@ No los cambies: están en las partidas guardadas.
 |---|---|
 | `pachorio` | Tintorio |
 | `muelle` | Despacho |
-| `intermediario`, `tostadora` | Starbucks, Differente Coffee |
+| `intermediario`, `tostadora` | Starbucks, Café Pergamino |
 | `caja…`, `bolsa…` | Tostado en kilo, tostado de 250 g |
 | `marquesina`, `camas` | Marquesina, camas africanas |
 | `dosificadora` | Empacadora de 250 g |

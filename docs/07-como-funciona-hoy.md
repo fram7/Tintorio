@@ -75,7 +75,7 @@ Cuatro fincas, en orden (`src/data/niveles.ts`). Cada una empieza sin nada const
 | Velocidad sin mejorar | 100 kg/min | 30 kg/min: alcanza para un tostador |
 | Paga | Lo de siempre | 30 % más por kilo |
 | Café corriente | Sí | No |
-| Versiones | A mano, selladora de calor, línea automática | Sello a mano, carrusel, multicabezal |
+| Versiones | Con báscula, canal inclinado, línea automática | Al vacío, de rollo, multicabezal |
 | Subir de versión | 250 y 750; suma 5 y 10 % al pago | 600 y 1.800; suma lo mismo |
 
 En **Producción** cada bolsa tiene su fila, en kilos por minuto y con el precio de la paca; desde que hay bolsa, la fila del tostado suelto deja de mostrar precio, para no contarlo dos veces.
@@ -98,6 +98,9 @@ El abuelo te entrega la finca del Valle y te pide seguir con el legado. Pregunta
 
 - **Al llegar** a cada finca cuenta algo corto; se puede saltar. **Al cumplir una meta** comenta en un aviso que no para el juego. **Al completar la finca** felicita, y la siguiente queda **en venta**: se paga con las monedas de la finca en la que estés, desde el cartel, las metas o el mapa. Quien ya había abierto fincas las conserva sin pagar.
 - **Final:** al completar la Sierra dice que ya es un emporio, y se puede seguir jugando.
+- **Once máquinas se dibujan enteras en función del tiempo** (`src/render/maquinas/nuevas.js`). El mapa prepara una vez los cuadros de una vuelta por tipo y nivel, poco a poco, y las iguales los comparten (`src/render/tiras.ts`). Mientras se preparan se ven quietas.
+- **El dibujo va a la velocidad real:** una máquina se mueve tanto más rápido como trabaja, por su nivel, el mecánico y el pozo (`rapidez` en `mundo.ts`).
+- **También lee** la escuelita, las clases, la invitación a cada clase y lo que dice al cumplir una meta (`src/abuelo/frases/`). El nombre del archivo sale de las letras de la frase (`vozDeFrase` en `src/voz.ts`): si cambia un texto se queda callado, y una prueba avisa que hay que regrabarlo. Los tips y las presentaciones de finca van solo escritos.
 - **Lee sus cartas en voz alta** (`src/abuelo/`, una grabación por carta). La voz no dice el nombre de quien juega, que solo sale escrito. Mientras habla, la música baja. En la carta está «Callar» u «Oír»: si se calla, las siguientes tampoco suenan hasta pedirlo. Sigue el control de «Sonidos»: bajito, habla bajito; apagado, no habla ni sale el botón. En la primera carta hay que tocar algo antes: el navegador no deja sonar sin un toque.
 - **Para volver a leerlo o cambiar el nombre:** Ajustes → Volver a oír al abuelo.
 - Los textos están en `src/data/historia.ts` y en `dice`, dentro de cada meta de `src/data/niveles.ts`; el dibujo, en `src/ui/abuelo.ts`. Ningún texto supone el género de quien juega.
@@ -166,7 +169,7 @@ Un brazo mueve lo mismo que la banda de su nivel. El gancho va igual que un braz
 
 El filtro manda el producto escogido por la salida que se le diga (`aparta`, contada desde el frente; en el mapa, la flecha amarilla) y lo demás por las otras, parejo o llenando primero una (`primero`).
 
-La subterránea llega más lejos en cada nivel: 6, 8 y 10 casillas de boca a boca (`alcanceDe`). Al trazar una banda por encima de otra línea atravesada o de un edificio, el trazo pone solo las dos bocas, en el nivel que necesiten para llegar (`src/trazo.ts`); si no hay cómo, queda como antes. En la primera y la última casilla del trazo no cruza: se une.
+La subterránea llega más lejos en cada nivel: 6, 8 y 10 casillas de boca a boca (`alcanceDe`). Al trazar una banda por encima de otra línea atravesada o de un edificio, el trazo pone solo las dos bocas, en el nivel que necesiten para llegar (`src/trazo.ts`); si no hay cómo, queda como antes. En la primera y la última casilla del trazo no cruza: se une. Al poner una boca suelta, la vista previa ya muestra si será entrada o salida (`bocaPara` en `mundo.ts`): la segunda se ve girada antes de ponerla.
 
 La garrucha cobra el cable por distancia (`CABLE`): lo paga la torre que lo tiende (`hilo`) y vuelve al quitar cualquiera de las dos puntas. Si el trazo pasa de 24 casillas, pone torres por el camino, lo más lejos que se pueda y en suelo firme. Las torres de antes conservan lo que costaron.
 
@@ -183,7 +186,7 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
 
 ## Sonido
-Los 39 efectos (`src/sonidos/`) y las cinco canciones (`src/canciones/`) se hicieron con ElevenLabs y Francisco los escogió oyéndolos. Las canciones rotan, con tres segundos de silencio entre una y otra (`src/musica.ts`): pasillo, cumbia, bambuco, porro y paseo vallenato. Cada una se baja cuando le toca; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
+Los 40 efectos (`src/sonidos/`) y las cinco canciones (`src/canciones/`) se hicieron con ElevenLabs y Francisco los escogió oyéndolos. Las canciones rotan, con tres segundos de silencio entre una y otra (`src/musica.ts`): pasillo, cumbia, bambuco, porro y paseo vallenato. Cada una se baja cuando le toca; en Ajustes se ve cuál suena y se pasa a otra. Las gallinas, las vacas y los peces contestan al tocarlos. Empieza después del primer toque, se calla si la pestaña no está a la vista, y el volumen de música y de sonidos se cambia en Ajustes.
 
 ## Regiones y campos
 - **Mapas libres** (`src/data/libre.ts`, `src/sim/libre.ts`, `src/ui/libre.ts`): **se abren al completar las cuatro fincas** (`libreAbierto`); antes, «Mapa» muestra cuántas van, y un enlace compartido avisa y espera. Los que ya estaban creados se siguen abriendo. En «Mapa» se crea uno escogiendo región, tamaño (64, 96 o 128 de lado; 4, 8 o 14 cafetales), tecnología (desde cero, a medio camino o todo), plata (normal o sin fin) y semilla. Se guardan solos y caben doce (`pachorio-libre-1` a `12`), con Guardar, Abrir, Cerrar, Copia, Compartir y Borrar. Cerrado, un mapa libre no avanza; «Cerrar» vuelve a la última finca de la historia.
@@ -238,12 +241,14 @@ El fertilizante se compra en la Tienda en nivel 3 (10 por kilo) y llega con un b
 | Proceso | Ruta | Secado (10 kg de baba o 20 de cereza) | A favor | En contra |
 |---|---|---:|---|---|
 | Lavado | Despulpadora, tanque, lavadora, marquesina | 60 s | Seca rápido y deja pulpa | Pide más máquinas |
-| *Honey* | Despulpadora, marquesina | 90 s | Paga más y no lava | Ocupa más marquesinas |
+| *Honey* | Despulpadora de honey, marquesina o camas africanas | 90 s (63 s en camas) | Paga más, no lava y deja menos pulpa | Ocupa más marquesinas |
 | Natural | Cereza entera a la marquesina | 120 s | Paga 2,5 veces el lavado; sin despulpar | El más lento, sin pulpa y con más cisco |
 | Natural anaeróbico | Biorreactor 90 s y camas africanas | 84 s | El que mejor paga | Pide biorreactor y camas |
 | Cofermentado | Cofermentador con fruta de la Tienda y secadora | 45 s | Un café sencillo con más sabor: rápido y de pocas máquinas | Hay que pagar la fruta; vale menos que el anaeróbico |
 
 La marquesina reconoce el proceso por lo que recibe. *Honey* y natural se desbloquean con monedas; antes de eso no se los recibe. Las **camas africanas** secan honey y natural un 30 % más rápido que la marquesina y son las únicas que reciben la cereza del biorreactor.
+
+La **despulpadora de honey** (80 monedas, se aprende con Proceso *honey* en el Cauca) recibe 4 kg de cereza y saca 3 kg de baba de honey y solo 1 kg de pulpa; la despulpadora normal sigue sacando 2 y 2 para el lavado. La baba de honey se seca en la marquesina o en las camas (15 kg de baba de honey dan 5 de honey seco, el mismo rendimiento de antes: 25 kg de honey seco por cada 100 de cereza, pero la mitad de pulpa). Las líneas viejas de *honey*, que secaban la baba normal en la marquesina o en las camas, siguen funcionando al abrir una partida de antes de la 0.9.0 (`heredadas` en `Mundo` y `src/save/partida.ts`).
 
 **Cofermentado sencillo.** El cofermentador recibe una sola fruta a la vez y la muestra en la olla; cambia a otra cuando no le alcanza para una tanda más y lleva 10 segundos sin recibirla (el resto se bota). Sin fruta sale un aviso. La fruta (naranja, maracuyá o lulo) se escoge tocando el cofermentador o la Tienda. Tenía además flotador y choque térmico, y pagaba más que todos; se simplificó y abarató porque en la vida real suele hacerse con café corriente. **La variedad casi no se paga** (`PAGA_COFER`): Caturra +4 %, SL28 +8 % y Geisha +12 %, y ningún comprador la premia ni la castiga; la fruta la tapa.
 
@@ -260,7 +265,7 @@ La **pulpa** y el **cisco** van juntos a la compostera para el abono premium. **
 - **Una bodega, un producto.** Se queda con lo primero que llega y su letrero muestra el icono; vacía, el letrero queda en blanco. Para cambiar se toca «Vaciar» o se escoge otro producto.
 - **Lista de productos.** Cerrada muestra lo fijado con el pin y lo nuevo (marcado hasta abrir la lista, o tres minutos). Sin pines, el juego escoge la cereza y los tres mejor pagos de lo que está saliendo. Abierta están todos, con el icono de quien compra; un clic en uno dice cuánto va y qué ofrece cada comprador. Los pines se guardan en cada finca (`fijados`, `vistos`).
 - **Ficha del Despacho.** Una tabla: columna por comprador, fila por producto (icono), el mejor precio en verde. Tocar una columna le vende a ese; tocar un icono dice qué es y quién lo paga mejor (`tablaPrecios`).
-- **Dónde toma y suelta un brazo.** En cualquier pieza que mueva café: banda, puente, divisor, filtro, las dos bocas de una subterránea y las torres de garrucha. De un túnel o un cable solo toma lo que está en esa casilla.
+- **Dónde toma y suelta un brazo.** En cualquier pieza que mueva café: banda, puente, divisor, filtro, las dos bocas de una subterránea y las torres de garrucha. De un túnel o un cable solo toma lo que está en esa casilla. El brazo se orienta solo por la boca: saca de la salida y lleva a la entrada; no al revés.
 - **Los brazos doblan** (`dobla`, `entregaDe`, `doblar`). Los cuatro toman por detrás y entregan derecho, a la izquierda o a la derecha; se escoge en su ficha, en «Entrega». Cuesta y rinde igual que derecho. Al ponerlo sale derecho; si adelante no hay nada y al lado hay una máquina, bodega, banda o Despacho que reciba, se dobla solo (`sugerir`). Girar, copiar, los borradores y cambiar un brazo por otro conservan el doblez. Se hizo así, y no como un edificio en L, para no llenar el menú.
 - **Gancho filtro largo** (`ganchoLargo`). Lleva solo lo escogido y alcanza a dos casillas. Se aprende junto con el gancho filtro.
 - **Brazo «Solo lo que sobre».** En la ficha de cualquier brazo se escoge si saca siempre o solo cuando está llena la pieza de donde toma (`exceso`, `rebosa`). Sirve para vender el abono que el campo ya no recibe. En el mapa lleva un canasto amarillo; se copia y se guarda con la pieza.
@@ -274,8 +279,9 @@ En el juego libre se empieza con 60 monedas (la herencia); en la historia, con l
 | Pieza | Monedas | Pieza | Monedas |
 |---|---:|---|---:|
 | Banda | 1 | Despulpadora, tanque, lavadora | 20 |
-| Subterránea | 4 | Camas africanas | 45 |
-| Divisor, filtro | 5 | Biorreactor | 120 |
+| Despulpadora de honey | 80 | | |
+| Subterránea | 4 | Camas africanas | 80 |
+| Divisor, filtro | 5 | Biorreactor | 250 |
 | Brazo | 4 | Trilladora | 60 |
 | Brazo largo | 6 | Compostera | 20 |
 | Gancho filtro | 15 | Ensacadora | 15 |
@@ -285,8 +291,8 @@ En el juego libre se empieza con 60 monedas (la herencia); en la historia, con l
 | Puente | 12 | Marquesina | 25 |
 | Garrucha | 40 cada torre y 2 por casilla | Zaranda | 150 |
 | Tienda | 80 | Mesa de escogida | 200 |
-| Cofermentador | 200 | Tostador | 400 |
-| Secadora | 250 | Empacadora de kilo | 250 |
+| Cofermentador | 400 | Tostador | 400 |
+| Secadora | 500 | Empacadora de kilo | 250 |
 | | | Empacadora de 250 g | 600 |
 
 **Mejorar una pieza:** al tocarla se abre su ficha con lo que se le puede subir (`PISTAS`).
@@ -318,14 +324,14 @@ Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una
 | SL28 | 1.200 | Caturra | Semilla de SL28 |
 | Geisha | 2.500 | SL28 | Semilla de Geisha |
 | Café de exportación | 450 | Secado | Trilladora |
-| *Honey* | 1.000 | Café de exportación | Proceso *honey* |
-| Camas africanas | 900 | *Honey* | Camas |
-| Natural | 1.200 | *Honey* | Proceso natural |
-| Biorreactor | 2.000 | Camas africanas | Natural anaeróbico |
+| *Honey* | 1.600 | Café de exportación | Despulpadora de honey y proceso *honey* |
+| Camas africanas | 1.500 | *Honey* | Camas |
+| Natural | 2.500 | *Honey* | Proceso natural |
+| Biorreactor | 4.000 | Camas africanas | Natural anaeróbico |
 | Garrucha | 300 | Puente | Garrucha |
 | Selección | 1.000 | Café de exportación | Zaranda y mesa de escogida |
 | Tienda | 500 | Abono | Tienda |
-| Cofermentado | 1.800 | Biorreactor | Cofermentador y secadora |
+| Cofermentado | 3.500 | Biorreactor | Cofermentador y secadora |
 | Tostado | 2.000 | Selección | Tostador y empacadora de kilo |
 | Marca propia | 3.000 | Tostado | Empacadora de 250 g |
 
@@ -405,7 +411,7 @@ Cada despacho tiene su comprador (`COMPRADORES`), que se cambia al tocarlo. Los 
 |---|---|---|---|
 | La Federación | Todo | Precio fijo. La mejor para el pergamino húmedo y la única que compra abono | Siempre |
 | Starbucks (`intermediario`) | Solo cereza, pasilla y tostado corriente | +35 % cereza, +40 % pasilla y corriente | Siempre |
-| Differente Coffee (`tostadora`) | Solo café verde, sin el cofermentado | +10 a +25 %, y 10 % más por Caturra y Geisha, 20 % por SL28 | 3 costales de verde vendidos |
+| Café Pergamino (`tostadora`) | Solo café verde, sin el cofermentado | +10 a +25 %, y 10 % más por Caturra y Geisha, 20 % por SL28 | 3 costales de verde vendidos |
 | Exportador | Pergamino seco, café verde y tostado, en viaje completo | +20 % seco y cofermentado; +15 a +50 % en lo demás; 30 % más por Geisha, 15 % por SL28, 15 % menos por Castillo | 15 costales de verde vendidos |
 
 Los nombres internos de los compradores no cambiaron, para no dañar las partidas guardadas. Al abrir una partida anterior, un Despacho que recibía algo que su comprador ya no quiere pasa al exportador o a la Federación.
@@ -413,7 +419,7 @@ Los nombres internos de los compradores no cambiaron, para no dañar las partida
 **Marcas.** Los dibujos y logos están en `src/render/marcas/` y son de cada empresa: no se publican sin su permiso.
 
 - **Local del comprador:** sale en la ficha del Despacho, en el aviso de comprador nuevo y en la guía. En el mapa, cada Despacho lleva el logo de su comprador en el mismo lado del patio en los tres transportes (el frente y la derecha del vehículo, siempre derecho); en Servientrega y Avianca se quitó un adorno del piso para hacerle sitio (`LETRERO` y `PATIO` en `src/render/vista.ts` y `src/render/marcas/arte.js`).
-- **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata. En computador llega por la izquierda, en el espacio del menú; en celular, por el centro de abajo.
+- **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata. En computador llega por la izquierda, en el espacio del menú; en celular, por el centro de abajo. Los avisos van espaciados al menos **un minuto de reloj** (`CADA_AVISO`): a 3× o 10× no se adelantan, y lo que dura en pantalla tampoco cambia.
 - **Rappi:** cada 6 minutos de reloj (no de juego; a 3× o 10× no se adelanta) llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
 - **Ajustes:** el aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
 - **La nevera:** un solo tarro de Axion, que se destapa: guarda fríjoles con arroz.
@@ -437,7 +443,7 @@ Los despachos se ponen donde se quiera.
 Cada proceso le saca más plata a la misma cereza que el anterior; el cofermentado, ya pagada la fruta, queda entre el *honey* y el anaeróbico. Las cuentas y las mediciones están en [08 · Balanceo](08-balanceo.md).
 
 ## Guardado y partidas viejas
-La partida se guarda sola en el navegador cada 10 segundos y al salir (`src/save/partida.ts`). `?linea` y `?carga` no la tocan. Al abrir una partida de cuando había agua y energía, esas piezas se quitan y se devuelven las 60 monedas de la mejora. Una recolectora vieja se vuelve recibo, cada recibo recibe una casa y lo ya construido queda valiendo su costo. Al empezar de nuevo se borra solo la finca de esa región.
+La partida se guarda sola en el navegador cada 10 segundos y al salir (`src/save/partida.ts`). `?linea` y `?carga` no la tocan. Al abrir una partida de cuando había agua y energía, esas piezas se quitan y se devuelven las 60 monedas de la mejora. Una recolectora vieja se vuelve recibo, cada recibo recibe una casa y lo ya construido queda valiendo su costo. Las partidas anteriores a la 0.9.0 conservan las recetas viejas de *honey* con baba normal para que sus líneas sigan secando; las fincas nuevas usan la despulpadora de honey. Al empezar de nuevo se borra solo la finca de esa región.
 
 ### Copia de la partida
 En Ajustes, «Guardar una copia» descarga un archivo con todas las fincas y el avance de la historia. «Traer una copia» lo revisa completo, dice qué trae y pide confirmar antes de reemplazar. Lo que había queda aparte y se puede recuperar con «Volver a lo de antes» (`src/save/respaldo.ts`). Si una partida no abre, el juego lo dice y no la borra.
@@ -463,25 +469,26 @@ No volver a proponerlo sin que cambie la razón.
 Otros personajes, ponerle nombre a la mascota, la etiqueta diseñada por quien juega, precio variable, contratos, reputación, laboratorio, lluvia, broca, puntaje de taza y otras regiones. La platanera, las gallinas, las colmenas y la tilapia solo ambientan.
 
 ## Máquinas que evolucionan
-Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (un archivo por máquina, con lo que gira, lo que va y viene —`mueve`, con movimientos comunes en `moviles.js`— y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.
+Cada nivel de velocidad de estas máquinas y de los brazos es otra pieza, no la misma con un borde. Se dibujan en `src/render/maquinas/` (doce en `nuevas.js`; las demás, un archivo por máquina, con lo que gira, lo que va y viene —`mueve`, con movimientos comunes en `moviles.js`— y lo que brilla mientras trabaja) y los nombres de sus niveles están en `ETAPAS`.
 
 | Máquina | Nivel 1 | Nivel 2 | Nivel 3 |
 |---|---|---|---|
 | Brazo (azul), largo (rojo) y ganchos filtro, corto y largo (morado) | Palo amarrado sobre un tronco | Celosía de hierro atornillada | Robot con codo y pistón |
 | Compostera | Un cajón de guadua | Dos cajones de guadua | De ladrillo, con techo |
-| Despulpadora | A mano | Con motor y correa | Módulo de acero |
-| Tanque | Una tina | Dos tinas | Tina de acero con agitador |
-| Lavadora | Pala de palo | Rastrillo de acero, canal enchapado | Canal redondo con rastrillos que giran |
+| Despulpadora | A mano | Con motor y correa | De acero, dos tambores |
+| Despulpadora de honey | A mano | Con motor | Módulo de acero |
+| Tanque | Una tina | Dos tinas | Cono de acero con agitador |
+| Lavadora | Pala de palo | Rastrillo, canal de acero | Canal redondo con rastrillos que giran |
 | Marquesina | De guadua, angosta | De teja, seis paseras | Invernadero con ventilador |
-| Biorreactor | Caneca con trampa de gas | Tanque de acero con sonda | Chaqueta fría, sondas, tablero y CO2 |
+| Biorreactor | Caneca con válvula de aire | Tres canecas | Dos tanques de acero |
 | Camas africanas | Una cama | Dos camas | Tres camas |
 | Cofermentador | Caneca | Con embudo y termómetro | Dosificador, sondas y pantalla |
-| Trilladora | De volante | Con motor | Con ciclón |
-| Zaranda | Colgada | Vibratoria | Óptica |
-| Tostador | De leña | De gas | Automático |
-| Empacadora de kilo | A mano, bolsa de papel | Selladora de calor | Línea automática |
-| Empacadora de 250 g | Bolsitas con sello de caucho | Carrusel | Multicabezal con balanzas |
-| Secadora mecánica | De leña, en ladrillo | Tambor de gas | Dos tambores con tablero |
+| Trilladora | De volante | Con motor | Con ventilador |
+| Zaranda | Colgada | Vibratoria | Tres mallas, una por tamaño |
+| Tostador | Manual, sobre estufa | De tambor, con bandeja | Clásico, con plato que revuelve |
+| Empacadora de kilo | Tolva con báscula | Canal inclinado | Línea automática |
+| Empacadora de 250 g | Selladora al vacío | De rollo | Multicabezal con balanzas |
+| Secadora mecánica | Estática, de leña | De gas, con caracol de aire | Rotativa, con horno |
 | Ensacadora | Bolsa de papel, mesa de palo | Costal de fique con cosedora | Banda y prensa al vacío |
 | Mesa de escogida | Tablón, dos personas | Mesa con lámparas, tres | Banda con luz, cuatro |
 | Recibo | Romana colgada de guadua | Báscula de hierro con reloj | Pesa digital |

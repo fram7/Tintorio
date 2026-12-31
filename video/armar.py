@@ -100,24 +100,38 @@ def suena(f,t,vol,d=None): S.append((f,round(t,3),vol,d))
 suena('pop',ini['inicio']+1.8,.8)
 for i in range(8): suena('whoosh-short',ini['lavado']+i*PASO,.3); suena('juego-poner',ini['lavado']+i*PASO+.3,.9)
 suena('juego-venta',ini['lavado']+7*PASO+1.2,.9)
-suena('pop',ini['escala'],.6); suena('impact-bass-2',ini['escala']+1.8,.5)
+suena('pop',ini['escala'],.6); suena('maquinas',ini['escala']+1.8,.6)
 for k in range(1,4): suena('pop',ini['variedades']+1.8*k+.1,.55)
 for k in range(1,5): suena('whoosh-short',ini['procesos']+2.4*k-.05,.4)
 for t in (1.8,3.6): suena('click',ini['mejora']+t-.03,.8); suena('juego-mejora',ini['mejora']+t+.05,.9)
 for k in range(3): suena('pop',ini['tiendas']+2.4*k+.1,.65)
-for k in range(3): suena('pop',ini['despacho']+2.4*k+.1,.6); suena('juego-motor',ini['despacho']+2.4*k+1,.7 if k<2 else .4)
-suena('whoosh',ini['despacho']+4.8+1.5,.6)
+for k in range(3): suena('pop',ini['despacho']+2.4*k+.1,.6)
 suena('whoosh-short',ini['visita'],.4); suena('juego-moneda',ini['visita']+2.4,.9)
 for k in ('mapa1','mapa2','mapa3'): suena('whoosh-short',ini[k]-.15,.45)
 suena('juego-madera',ini['adentro']+.3,.8); suena('whoosh-short',ini['adentro']+1.7,.35); suena('juego-olla',ini['adentro']+2.1,.7); suena('whoosh-short',ini['adentro']+3.5,.35); suena('click',ini['adentro']+5.9,.7)
 for k in ('cauca','huila','sierra'): suena('whoosh-short',ini[k]-.15,.5)
 for i,c in enumerate(CORTES): suena('whoosh' if i%2 else 'whoosh-short',c-.2,.6)
 for k in range(12): suena('click-soft' if k%3 else 'pop',ini['casa']+.6+.27*k,.4)
-suena('juego-miau',ini['mascotas']+.6,1); suena('juego-quiqui',ini['mascotas']+1.8,.8); suena('juego-rebuzno',ini['mascotas']+3,.8); suena('juego-guau',ini['mascotas']+4.2,1); suena('juego-guau',ini['mascotas']+5.1,1)
-suena('pop',ini['final']+.05,.7); suena('impact-bass-2',ini['final']+2.4,.7); suena('juego-logro',ini['final']+3,.6)
-DS={**{k:float(os.popen(f'ffprobe -v error -show_entries format=duration -of csv=p=0 assets/sonidos/{k}.mp3').read()) for k in ('juego-guau','juego-miau','juego-venta','juego-mejora','juego-poner','juego-logro','juego-quiqui','juego-rebuzno','juego-moneda','juego-motor','juego-madera','juego-olla')},'pop':.72,'click-soft':.37,'click':.37,'whoosh-short':.57,'whoosh':.57,'sparkle':1.8,'impact-bass-2':2.59}
+suena('juego-miau',ini['mascotas']+.4,1); suena('juego-quiqui',ini['mascotas']+1.3,.9); suena('juego-rebuzno',ini['mascotas']+3.2,.9); suena('juego-guau',ini['mascotas']+4.7,1); suena('juego-guau',ini['mascotas']+5.3,1)
+suena('pop',ini['final']+.05,.7); suena('marimba',ini['final']+2.4,.6); suena('juego-logro',ini['final']+3,.6)
+DS={**{k:float(os.popen(f'ffprobe -v error -show_entries format=duration -of csv=p=0 assets/sonidos/{k}.mp3').read()) for k in ('juego-guau','juego-miau','juego-venta','juego-mejora','juego-poner','juego-logro','juego-quiqui','juego-rebuzno','juego-moneda','juego-madera','juego-olla')},'pop':.72,'click-soft':.37,'click':.37,'whoosh-short':.57,'whoosh':.57,'sparkle':1.8,'maquinas':1.76,'marimba':1.76}
+# Las voces: el abuelo (Lalo) abre y cierra, y Lina cuenta el juego. Mientras hablan, la música baja.
+VOCES=[('abuelo-finca',ini['inicio']),*[(f'lina-paso{i}',ini['lavado']+i*PASO+(.15 if i else .9)) for i in range(8)],('lina-sola',ini['escala']+.35),*[(f'lina-cafe{i}',ini['procesos']+2.4*i+.2) for i in range(5)],('lina-mejora',ini['mejora']+.4),('lina-tiendas',ini['tiendas']+.4),*[(f'lina-carro{i}',ini['despacho']+2.4*i+.2) for i in range(3)],('lina-fincas',ini['cauca']+1.5),('lina-mapa',ini['mapa1']+1.3),('abuelo-casa',ini['casa']+.5),('abuelo-tinto',ini['final']+.5),('lina-cierre',ini['final']+2.7)]
+dura=lambda f: float(os.popen(f'ffprobe -v error -show_entries format=duration -of csv=p=0 {f}').read())
+HABLA=[(round(t,3),round(t+dura(f'assets/voces/{n}.mp3'),3)) for n,t in VOCES]
+for (n,t),(a,b),c in zip(VOCES,HABLA,HABLA[1:]+[(TOTAL,0)]): assert b<=c[0]+.01,(n,b,c[0])
+if os.path.exists('assets/musica.mp3'):
+    # Palabra por palabra baja poquito y sin subir y bajar entre una y otra; en las frases baja más.
+    T=[]
+    for (n,_),(a,b) in zip(VOCES,HABLA):
+        suelta=n[:-1] in ('lina-paso','lina-cafe','lina-carro')
+        if suelta and T and T[-1][2]==.35 and a-T[-1][1]<2.3: T[-1][1]=b
+        else: T.append([a,b,.35 if suelta else .62])
+    baja='+'.join(f'{h}*min(1,max(0,min((t-{a-.25})/.25,({b+.35}-t)/.35)))' for a,b,h in T)
+    assert os.system(f'''ffmpeg -nostdin -loglevel error -y -i assets/musica.mp3 -af "volume='1-min(0.62,{baja})':eval=frame" -b:a 192k assets/musica-voz.mp3''')==0
 au=''.join(f'<audio id="s{i}" src="assets/sonidos/{f}.mp3" data-start="{t}" data-duration="{d or DS[f]}" data-volume="{vol}" data-track-index="{10+i%6}"></audio>\n' for i,(f,t,vol,d) in enumerate(S))
-if os.path.exists('assets/musica.mp3'): au+=f'<audio id="musica" src="assets/musica.mp3" data-start="0" data-duration="{TOTAL}" data-volume="0.6" data-fade-out="1.2" data-track-index="20"></audio>\n'
+au+=''.join(f'<audio id="voz-{n}" src="assets/voces/{n}.mp3" data-start="{a}" data-duration="{round(b-a,3)}" data-volume="1" data-track-index="21"></audio>\n' for (n,_),(a,b) in zip(VOCES,HABLA))
+if os.path.exists('assets/musica.mp3'): au+=f'<audio id="musica" src="assets/musica-voz.mp3" data-start="0" data-duration="{TOTAL}" data-volume="0.6" data-fade-out="1.2" data-track-index="20"></audio>\n'
 open('index.html','w').write(f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Tintorio: teaser</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>

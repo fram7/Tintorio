@@ -82,7 +82,7 @@ export const NIVELES: readonly Nivel[] = [
       { clave: 'casa', texto: 'Amplía la casa con orgullo y compra una mejora en el Taller', dice: 'Una casa cuidada se nota hasta en la taza.', lleva: unaVez('casa', (m) => Object.values(m.finca).some((n) => !!n)), total: 1, casa: true },
       { texto: 'Vende costales de Caturra, en lo que sea', dice: 'La Caturra es delicada, pero agradece el cariño.', lleva: deVariedadVendidos('caturra'), total: 8, pide: 'caturra' },
       { texto: 'Siembra al otro lado de un cañón y haz que el café llegue por garrucha', dice: '¿El café volando sobre el cañón? Lo que me faltaba por ver.', /* Es la tercera sin clave. */ lleva: unaVez('2', (m) => cruzo('garrucha')(m) && m.campos.some((c) => c.x > 66 && c.variedad)), total: 1, pide: 'garrucha', piezas: ['garrucha'] },
-      { texto: 'Vende café honey en una línea nueva: de la despulpadora directo a la marquesina', dice: 'Dulcecito. Ese lo escondo para la visita.', lleva: conSelectos('Honey'), total: 3, pide: 'honey' },
+      { texto: 'Vende café honey en una línea nueva: de la despulpadora de honey directo a la marquesina', dice: 'Dulcecito. Ese lo escondo para la visita.', lleva: conSelectos('Honey'), total: 3, pide: 'honey' },
     ],
   },
   {

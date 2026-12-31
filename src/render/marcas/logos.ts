@@ -16,7 +16,7 @@ import cargo from './logos/avianca-cargo.svg?inline';
 import axion from './logos/axion.webp?inline';
 import caracol from './logos/caracol.webp?inline';
 import colanta from './logos/colanta.webp?inline';
-import differente from './logos/differente.webp?inline';
+import pergamino from './logos/pergamino.webp?inline';
 import federacion from './logos/federacion.webp?inline';
 import frisby from './logos/frisby.webp?inline';
 import fruco from './logos/fruco.webp?inline';
@@ -34,7 +34,7 @@ import tottocolor from './logos/tottocolor.webp?inline';
 import vaca from './logos/vaca.webp?inline';
 
 /** Los logos son de cada empresa. No se publican sin su permiso. */
-export const LOGOS = { alpina, antillana, ardilla, avianca, axion, cargo, caracol, colanta, differente, espumas, federacion, frisby, fruco, haceb, nequi, popsy, ramo, rappi, rcn, servientrega, si, starbucks, totto, tottocolor, vaca, coca, colgate, diana, familia, rey, saltin, sello, zenu };
+export const LOGOS = { alpina, antillana, ardilla, avianca, axion, cargo, caracol, colanta, espumas, federacion, frisby, fruco, haceb, nequi, pergamino, popsy, ramo, rappi, rcn, servientrega, si, starbucks, totto, tottocolor, vaca, coca, colgate, diana, familia, rey, saltin, sello, zenu };
 export type Logo = keyof typeof LOGOS;
 /** Un pedazo de un logo, dentro de otro dibujo. */
 const recorte = (a: Logo, w: number, h: number, vb: string) => `<svg viewBox="${vb}"><image href="${LOGOS[a]}" width="${w}" height="${h}"/></svg>`;
@@ -43,13 +43,13 @@ const BARCO = '<path d="M4 24H36L32 33H9z" fill="#1d5f8a"/>' + ['#c8352b', '#f2b
 export const EMBLEMA: Record<IdComprador, string> = {
   federacion: recorte('federacion', 714, 414, '172 5 370 332'),
   intermediario: `<svg viewBox="0 0 40 40"><image href="${LOGOS.starbucks}" width="40" height="40"/></svg>`,
-  tostadora: recorte('differente', 976, 300, '264 2 130 214'),
+  tostadora: recorte('pergamino', 447, 447, '0 0 447 447'),
   exportador: `<svg viewBox="0 0 40 40">${BARCO}</svg>`,
 };
 
 type Imagen = HTMLImageElement | null;
 const carga = (src: string) => (typeof Image === 'undefined' ? Promise.resolve(null) : new Promise<Imagen>((listo) => { const i = new Image(); i.onload = () => listo(i); i.onerror = () => listo(null); i.src = src; }));
-const [fnc, sbux, dif, barco, servi, carguero, ave, moto] = await Promise.all([federacion, starbucks, differente, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="160" height="160">${BARCO}</svg>`)}`, servientrega, cargo, avianca, rappi].map(carga));
+const [fnc, sbux, perga, barco, servi, carguero, ave, moto] = await Promise.all([federacion, starbucks, pergamino, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="160" height="160">${BARCO}</svg>`)}`, servientrega, cargo, avianca, rappi].map(carga));
 /** El dibujo de un solo color, más grande, para que no salga borroso. */
 function tinte(i: Imagen, k: number): HTMLCanvasElement | null {
   if (!i || typeof document === 'undefined') return null;
@@ -63,7 +63,7 @@ const simbolo = (() => { const w = tinte(ave!, 4); if (!w) return null; const l 
 export const PINTADOS = { serviB: servi!, cargo: carguero!, ave: simbolo, rappiB: tinte(moto!, 3) };
 /** El letrero redondo del Despacho, con el distintivo de quien compra. Mide 60 × 60. */
 export function letreroDe(c: IdComprador, g: CanvasRenderingContext2D) {
-  const [i, x, y, w, h] = ({ federacion: [fnc, 172, 5, 370, 332], intermediario: [sbux, 0, 0, sbux?.width ?? 1, sbux?.height ?? 1], tostadora: [dif, 264, 2, 130, 214], exportador: [barco, 0, 0, 160, 160] } as const)[c], k = Math.min(40 / w, 40 / h) * (c === 'intermediario' ? 1.22 : 1);
+  const [i, x, y, w, h] = ({ federacion: [fnc, 172, 5, 370, 332], intermediario: [sbux, 0, 0, sbux?.width ?? 1, sbux?.height ?? 1], tostadora: [perga, 0, 0, perga?.width ?? 1, perga?.height ?? 1], exportador: [barco, 0, 0, 160, 160] } as const)[c], k = Math.min(40 / w, 40 / h) * (c === 'intermediario' ? 1.22 : 1);
   const disco = (cx: number, cy: number, q: number, f: string) => { g.fillStyle = f; g.beginPath(); g.arc(cx, cy, q, 0, Math.PI * 2); g.fill(); };
   disco(31, 33, 27, 'rgba(20,20,15,.35)'); disco(30, 29, 27, '#33241a'); disco(30, 29, 25, '#fffdf4');
   if (i) g.drawImage(i, x, y, w, h, 30 - w * k / 2, 29 - h * k / 2, w * k, h * k);

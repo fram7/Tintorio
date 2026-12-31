@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EDIFICIOS, NOMBRE_OBJETO, type TipoEdificio, type TipoObjeto } from '../src/data/catalogo';
 import { FAMILIAS, familiaDe, GRUPOS, grupoDe, sinPestana } from '../src/data/menu';
+import { ARBOL, MEJORAS } from '../src/data/mejoras';
 import { figuraMoviles } from './moviles';
 import { Mundo } from '../src/sim/mundo';
 import { Mapa } from '../src/sim/mapa';
@@ -12,6 +13,13 @@ describe('el menú', () => {
     for (const g of Object.values(GRUPOS)) expect(new Set(g.piezas).size, g.nombre).toBe(g.piezas.length);
     for (const t of Object.values(GRUPOS).flatMap((g) => g.piezas)) { expect(t in EDIFICIOS, t).toBe(true); expect(GRUPOS[grupoDe(t)].piezas).toContain(t); }
   });
+  it('cada mejora tiene su casilla en el árbol y el reactor y el cofermentado van arriba del natural', () => {
+    expect(new Set(MEJORAS.map((m) => ARBOL[m.id].join(','))).size).toBe(MEJORAS.length);
+    for (const id of ['bio', 'cofer'] as const) {
+      expect(ARBOL[id][0], `${id} rama`).toBeLessThan(ARBOL.natural[0]);
+      expect(ARBOL[id][1], `${id} paso`).toBeLessThan(ARBOL.natural[1]);
+    }
+  });
   it('todo producto cae en una familia del selector', () => {
     const ids = new Set(Object.keys(FAMILIAS)); for (const t of Object.keys(NOMBRE_OBJETO) as TipoObjeto[]) expect(ids.has(familiaDe(t)), t).toBe(true);
   });
@@ -19,7 +27,7 @@ describe('el menú', () => {
 
 describe('lo que se mueve', () => {
   it('cada máquina de proceso tiene algo en movimiento en sus tres niveles, y sus piezas caben en su cuadro', () => {
-    for (const t of ['despulpadora', 'tanque', 'lavadora', 'secadora', 'trilladora', 'zaranda', 'escogida', 'ensacadora', 'empacadora', 'dosificadora', 'tostador', 'compostera', 'cofermentador', 'biorreactor'] as TipoEdificio[])
+    for (const t of ['despulpadora', 'despulpadoraHoney', 'tanque', 'lavadora', 'secadora', 'trilladora', 'zaranda', 'escogida', 'ensacadora', 'empacadora', 'dosificadora', 'tostador', 'compostera', 'cofermentador', 'biorreactor'] as TipoEdificio[])
       for (const n of [0, 1, 2]) expect(figuraMoviles(t, n), `${t} ${n}`).toBeGreaterThan(0);
   });
 });

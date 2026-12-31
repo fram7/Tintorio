@@ -19,7 +19,7 @@ export const GRUPOS: Record<Grupo, FichaGrupo> = {
   mover: { nombre: 'Conectar', icono: 'banda', piezas: ['banda', 'brazo', 'largo', 'gancho', 'ganchoLargo', 'divisor', 'filtro', 'subterraneo', 'puente', 'garrucha', 'bodega'] },
   campo: { nombre: 'Campo', icono: 'cereza', piezas: ['lote', 'loteCaturra', 'loteSl28', 'loteGeisha', 'recibo', 'casa', 'compostera', 'tienda'] },
   lavado: { nombre: 'Lavado', icono: 'seco', piezas: ['despulpadora', 'tanque', 'lavadora', 'marquesina', 'secadora'], siguen: ['despulpadora', 'tanque', 'lavadora'] },
-  honey: { nombre: 'Honey', icono: 'secoHoney', piezas: ['despulpadora', 'marquesina', 'camas'], siguen: ['despulpadora'], mejoras: ['honey'] },
+  honey: { nombre: 'Honey', icono: 'secoHoney', piezas: ['despulpadoraHoney', 'marquesina', 'camas'], siguen: ['despulpadoraHoney'], mejoras: ['honey'] },
   natural: { nombre: 'Natural', icono: 'secoNatural', piezas: ['marquesina', 'biorreactor', 'camas', 'cofermentador', 'secadora'], siguen: ['biorreactor', 'cofermentador'], mejoras: ['natural', 'bio', 'cofer'] },
   // El Despacho va de primero: sin él no se vende, y en el celular la fila se desliza.
   vender: { nombre: 'Vender', icono: 'costalVerde', piezas: ['muelle', 'trilladora', 'zaranda', 'escogida', 'tostador', 'ensacadora', 'empacadora', 'dosificadora'] },

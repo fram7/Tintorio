@@ -222,6 +222,8 @@ export class Mundo {
   private readonly tuneles = new Set<Banda>();
   monedas = 0;
   readonly mejoras = new Set<IdMejora>();
+  /** Las partidas viejas conservan las recetas de honey con baba normal; las nuevas usan la despulpadora de honey. */
+  heredadas = false;
   nombre = NOMBRE_INICIAL;
   /** Nivel de cada mejora de toda la finca. */
   readonly finca: Partial<Record<IdFinca, number>> = {};
@@ -514,7 +516,7 @@ export class Mundo {
   }
 
   /** Si ese proceso ya se desbloqueó. */
-  sabe(r: Receta) { return !r.mejora || this.mejoras.has(r.mejora); }
+  sabe(r: Receta) { return (!r.heredada || this.heredadas) && (!r.mejora || this.mejoras.has(r.mejora)); }
 
   /** Mejoras que ya se pueden comprar, alcance o no la plata. */
   ofertas(): Mejora[] { return MEJORAS.filter((x) => this.permite(x.id) && !this.mejoras.has(x.id) && (!x.pide || this.mejoras.has(x.pide))); }
@@ -581,6 +583,12 @@ export class Mundo {
 
   /** Qué tanto sentido tiene pasar café de una pieza a otra. */
   private encaja(de: Entidad, a: Entidad): number {
+    const boca = (e: Entidad) => vaEnPar(e.tipo) ? (e as Banda).boca : null;
+    // De una entrada no se saca y a una salida no se le echa: el brazo va al revés.
+    if (boca(de) === 'entra' || boca(a) === 'sale') return 0;
+    if (boca(a) === 'entra' && (de.tipo === 'bodega' || esMaquina(de))) return 4;
+    if (boca(de) === 'sale' && esBanda(a)) return 2; // De la salida a otra banda.
+    if (boca(a) === 'entra' && esBanda(de)) return 2; // De una banda a la entrada.
     if (de.tipo === 'recibo') return esBanda(a) || a.tipo === 'bodega' || esMaquina(a) ? 5 : 0;
     if (de.tipo === 'tienda') return a.tipo === 'casa' || a.tipo === 'recibo' ? 0 : 5;
     if (a.tipo === 'muelle') return 4;
@@ -1076,11 +1084,11 @@ export class Mundo {
     }
   }
 
-  /** Una boca suelta es salida si atrás hay una entrada que espera su otra punta. */
-  private bocaPara(tipo: TipoEdificio, x: number, y: number, dir: Dir): Boca {
+  /** La boca que le tocaría a una pieza de dos bocas puesta aquí mirando hacia `dir`: salida si atrás hay una entrada que espera su otra punta. */
+  bocaPara(tipo: TipoEdificio, x: number, y: number, dir: Dir): Boca {
     for (let k = 1; k <= alcanceDe(tipo, { paso: 2 }); k++) {
       const o = this.bandaEn(x - DX[dir] * k, y - DY[dir] * k);
-      if (o?.boca && o.tipo === tipo && o.dir === dir && k <= alcanceDe(tipo, o.nivel)) return o.boca === 'entra' && !o.par ? 'sale' : 'entra';
+      if (o?.boca && o.tipo === tipo && o.dir === dir && k <= alcanceDe(tipo, o.nivel) && !this.noCruza(tipo, o.x, o.y, dir, k)) return o.boca === 'entra' && !o.par ? 'sale' : 'entra';
     }
     return 'entra';
   }
@@ -1347,6 +1355,8 @@ export class Mundo {
   porMinuto(t: TipoBase) { return [...new Set([t, ...FINAS.map((v) => deVariedad(t, v))])].reduce((n, x) => n + this.ritmoDe(x), 0); }
   private ritmoDe(tipo: TipoObjeto) { return this.ritmo.get(tipo)?.reduce((a, b) => a + b, 0) ?? 0; }
 
+  /** Cuántas veces más rápido trabaja una máquina que recién puesta: su nivel, el mecánico y el pozo. El dibujo se mueve igual de rápido. */
+  rapidez(m: Maquina) { return valorDe(m, 'ritmo') * this.efecto('mecanico') * (this.conPozo(m) ? POZO.rinde : 1); }
   /** Si esa pieza, puesta ahí, saca agua de un pozo cercano. */
   conPozo(e: { tipo: TipoEdificio; x: number; y: number }): boolean {
     if (!POZO.usan.includes(e.tipo)) return false;
@@ -1371,7 +1381,7 @@ export class Mundo {
       m.avance = 0;
     }
     m.estado = 'trabajando';
-    m.avance += valorDe(m, 'ritmo') * this.efecto('mecanico') * (this.conPozo(m) ? POZO.rinde : 1);
+    m.avance += this.rapidez(m);
     if (m.avance < receta.ticks) return;
     m.avance = -1;
     for (const t of Object.keys(receta.sale) as TipoObjeto[]) {

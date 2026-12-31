@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPRADORES, COSTO, INSUMOS, PISTAS, precioCon, PRECIO, RECETAS, suma, type IdComprador, type Insumo, type Inventario, type TipoCostal, type TipoObjeto } from '../src/data/catalogo';
+import { MEJORAS, type IdMejora } from '../src/data/mejoras';
 
 /** Kilos de cereza que se gastan en un kilo de cada producto, siguiendo las recetas de Castillo. */
 function cerezaPorUnidad(): Inventario {
@@ -49,5 +50,20 @@ describe('balance', () => {
   });
   it('agrandar una casa cuesta parecido a poner otra', () => {
     expect(COSTO.casa + suma({ ...PISTAS.gente.precios } as Inventario)).toBeLessThanOrEqual(COSTO.casa * 2 * 1.15);
+  });
+  it('honey cuesta más que el lavado, y natural y sus edificios cuestan más que honey', () => {
+    const precio = (id: IdMejora) => MEJORAS.find((m) => m.id === id)!.precio;
+    expect(precio('honey')).toBeGreaterThan(precio('trilla'));
+    expect(precio('natural')).toBeGreaterThan(precio('honey'));
+    expect(precio('bio')).toBeGreaterThan(precio('camas'));
+    expect(precio('cofer')).toBeGreaterThan(precio('honey'));
+    expect(COSTO.biorreactor).toBeGreaterThan(COSTO.camas);
+    expect(COSTO.cofermentador).toBeGreaterThan(COSTO.biorreactor);
+    expect(COSTO.secadora).toBeGreaterThan(COSTO.cofermentador);
+  });
+  it('los precios nuevos de la 0.9.0 quedan en su sitio', () => {
+    const precio = (id: IdMejora) => MEJORAS.find((m) => m.id === id)!.precio;
+    expect({ honey: precio('honey'), camas: precio('camas'), natural: precio('natural'), bio: precio('bio'), cofer: precio('cofer') }).toEqual({ honey: 1600, camas: 1500, natural: 2500, bio: 4000, cofer: 3500 });
+    expect({ camas: COSTO.camas, biorreactor: COSTO.biorreactor, cofermentador: COSTO.cofermentador, secadora: COSTO.secadora }).toEqual({ camas: 80, biorreactor: 250, cofermentador: 400, secadora: 500 });
   });
 });

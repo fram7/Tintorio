@@ -214,6 +214,18 @@ describe('divisores, filtros y subterráneos', () => {
     expect(lejos.par).toBeNull(); expect(otra.boca).toBe('entra');
   });
 
+  it('la segunda boca ya sabe que es salida antes de ponerla y el brazo se orienta por la boca', () => {
+    const m = plano();
+    expect(m.bocaPara('subterraneo', 10, 5, 0)).toBe('entra');
+    const a = m.construir('subterraneo', 10, 5, 0) as Banda;
+    expect(m.bocaPara('subterraneo', 16, 5, 0)).toBe('sale');
+    const b = m.construir('subterraneo', 16, 5, 0) as Banda;
+    expect([a.boca, b.boca, a.par]).toEqual(['entra', 'sale', b]);
+    m.construir('bodega', 7, 4); expect(m.sugerirDir(9, 5, 'brazo')).toBe(0); // de la bodega a la entrada
+    m.construir('bodega', 18, 4); expect(m.sugerirDir(17, 5, 'brazo')).toBe(0); // de la salida a la bodega
+    m.construir('banda', 16, 7, 0); expect(m.sugerirDir(16, 6, 'brazo')).toBe(1); // de la salida a otra banda
+  });
+
   it('quitar una boca y deshacer conserva lo que iba enterrado', () => {
     const m = plano(), a = m.construir('subterraneo', 0, 0, 0) as Banda; m.construir('subterraneo', 4, 0, 0);
     for (let i = 0; i < 60; i++) { alimentar(a); m.paso(); }
@@ -356,12 +368,29 @@ describe('honey y natural', () => {
   it('la marquesina no recibe baba ni cereza sin haberlo desbloqueado', () => {
     expect(secar(plano(), { baba: 10, cereza: 20, humedo: 10 }, 3000)).toEqual({ seco: 5 });
   });
-  it('con baba sale honey y con cereza entera, natural', () => {
+  it('con baba de honey sale honey y con cereza entera, natural', () => {
     const m = plano(); m.mejoras.add('honey');
-    expect(secar(m, { baba: 10 }, 3000)).toEqual({ secoHoney: 5 });
+    expect(secar(m, { babaHoney: 15 }, 3000)).toEqual({ secoHoney: 5 });
     const n = plano(); n.mejoras.add('natural');
     expect(secar(n, { cereza: 20 }, 3600)).toEqual({ secoNatural: 5 });
     expect(n.producido.pulpa).toBeUndefined();
+  });
+  it('la despulpadora de honey saca 3 de baba y solo 1 de pulpa por cada 4 de cereza', () => {
+    const m = plano(), normal = m.construir('despulpadora', 0, 0) as Maquina, honey = m.construir('despulpadoraHoney', 4, 0) as Maquina;
+    normal.entrada = { cereza: 4 }; honey.entrada = { cereza: 4 };
+    correr(m, 100);
+    expect(normal.salida).toEqual({ baba: 2, pulpa: 2 });
+    expect(honey.salida).toEqual({ babaHoney: 3, pulpa: 1 });
+  });
+  it('una línea de honey vieja (baba normal en la marquesina) sigue funcionando al abrir su partida', () => {
+    const m = plano(); m.heredadas = true; m.mejoras.add('honey');
+    const a = m.construir('bodega', 0, 0) as Bodega; a.contenido = { cereza: 20 }; a.total = 20;
+    m.construir('brazo', 2, 0, 0); m.construir('despulpadora', 3, 0); m.construir('brazo', 5, 0, 0);
+    m.construir('marquesina', 6, 0); m.construir('brazo', 9, 0, 0); m.construir('bodega', 10, 0);
+    const d = JSON.parse(guardar(m, new Mapa(64, 32, 1))); delete d.heredadas; // partida de antes de la 0.9.0
+    const n = plano(); expect(cargar(n, JSON.stringify(d))).toBe(true); expect(n.heredadas).toBe(true);
+    correr(n, 6000);
+    expect((n.en(10, 0) as Bodega).contenido).toEqual({ secoHoney: 5 });
   });
   it('cada uno se trilla y empaca aparte, aunque vayan mezclados', () => {
     const m = plano(); m.mejoras.add('honey'); m.mejoras.add('natural');
@@ -544,5 +573,14 @@ describe('mapa', () => {
       expect(Math.abs(a.altura[a.indice(x, y)]! - a.altura[a.indice(x - 1, y)]!)).toBeLessThanOrEqual(1);
     }
     expect(Math.max(...a.altura)).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('rapidez de las máquinas', () => {
+  it('sube solo con lo que de verdad la hace trabajar más rápido', () => {
+    const mundo = plano(), m = mundo.construir('despulpadora', 5, 5, 0) as Maquina;
+    expect([0, 1, 2].map((ritmo) => { m.nivel = { ritmo }; return mundo.rapidez(m); })).toEqual([1, 1.5, 2]);
+    m.nivel = {}; mundo.finca.mecanico = 1;
+    expect(mundo.rapidez(m)).toBeGreaterThan(1);
   });
 });

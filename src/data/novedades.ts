@@ -2,6 +2,23 @@
 export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.9.0', fecha: '31 de diciembre de 2026', titulo: 'Máquinas como las de verdad', dibujos: [
+    ['local-exportador', 'La Gaviota'], ['pieza-despulpadoraHoney', 'La despulpadora de honey'], ['pieza-biorreactor', 'El biorreactor'], ['pieza-tostador', 'El tostador'], ['pieza-zaranda', 'La zaranda'],
+  ], cambios: [
+    ['El abuelo habla más', 'Lee la escuelita, las clases de cafés especiales y lo que dice al cumplir cada meta. En las clases está «Callar», y sigue el control de Sonidos.'],
+    ['Máquinas como las de verdad', 'Once máquinas estrenan dibujo en sus tres niveles, sacado de fotos: despulpadora, tanque, lavadora, trilladora, zaranda, secadora, tostador, biorreactor, ensacadora y las dos empacadoras.'],
+    ['La despulpadora de honey', 'El proceso honey estrena su propia despulpadora: por cada 4 kg de cereza deja 3 kg de baba de honey y solo 1 kg de pulpa. Las líneas viejas de honey siguen funcionando.'],
+    ['Ahora te compra Café Pergamino', 'La tostadora estrena nombre, logo y local: Café Pergamino. El aviso de Nequi y el letrero del Despacho también cambian.'],
+    ['Más rápida, de verdad', 'Al mejorar la velocidad de una máquina, su dibujo también se mueve más rápido. Con el pozo y el mecánico, otro poquito.'],
+    ['La Gaviota, en el puerto', 'El exportador estrena barco, cargado con contenedores de diez navieras del mundo.'],
+    ['La moto pita', 'Al tocar la moto de Rappi suena su pito antes de que caigan las monedas.'],
+    ['La segunda boca se ve antes de ponerla', 'La vista previa ya muestra si la boca será entrada o salida: la segunda se ve girada antes de ponerla y no cambia de forma al colocarla.'],
+    ['El brazo se orienta por la boca', 'Saca de la salida y lleva a la entrada; ya no se acomoda al revés entre una máquina, bodega o banda y una boca.'],
+    ['El brazo toma de la subterránea', 'Toma de la salida aunque las bocas se hayan puesto solas, una por una, y la línea sigue por debajo de lo que cruce.'],
+    ['La rama de mejoras, en orden', 'El reactor y el cofermentado quedan arriba del natural en el árbol de Mejoras.'],
+    ['Honey y natural más caros', 'Honey sube a 1.600 y las camas africanas a 1.500, con la cama a 80. Natural sube a 2.500, el biorreactor a 4.000 y su edificio a 250; el cofermentado a 3.500, con cofermentador de 400 y secadora de 500.'],
+    ['Nequi, en tiempo real', 'El aviso dura lo mismo y no se repite más de una vez cada minuto de reloj, aunque juegues a 3× o 10×.'],
+  ] },
   { version: '0.8.2', fecha: '31 de diciembre de 2026', titulo: 'Detalles de fina coquetería', dibujos: [
     ['cosa-willys', 'El Yipao'],
   ], cambios: [
@@ -24,7 +41,7 @@ export const NOVEDADES: readonly Novedad[] = [
   { version: '0.8.0', fecha: '31 de diciembre de 2026', titulo: 'La finca, con marcas de acá', dibujos: [
     ['local-federacion', 'La Federación'], ['local-intermediario', 'Starbucks'], ['pieza-tienda', 'D1'], ['carro-1', 'Servientrega'], ['carro-2', 'Avianca Cargo'], ['moto', 'Rappi'], ['mecedora', 'La mecedora'], ['producto-leche', 'Leche Colanta'], ['producto-diana', 'Arroz Diana'], ['producto-zenu', 'Salchichas Zenú'],
   ], cambios: [
-    ['A quién le vendes', 'La Federación compra todo. Starbucks, el café corriente. Differente Coffee, el verde bueno. Y el exportador se lleva el viaje completo.'],
+    ['A quién le vendes', 'La Federación compra todo. Starbucks, el café corriente. Café Pergamino, el verde bueno. Y el exportador se lleva el viaje completo.'],
     ['Cambió quién compra qué', 'El abono solo lo compra la Federación. El exportador paga más que ella el pergamino seco y el cofermentado.'],
     ['Tres transportes', 'El Despacho empieza con un Willys, sigue con Servientrega y termina con un avión de Avianca Cargo que despega.'],
     ['Se ve a quién le vendes', 'Cada Despacho lleva el logo de su comprador, y te avisan cuando alguien nuevo quiere tu café.'],

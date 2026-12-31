@@ -235,6 +235,7 @@ body:not(.tactil) .mayordomo button:hover { background: var(--crema-2); }
 .local.grande { margin: -20px -20px 16px; border-radius: 0; }
 .emblema { display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(40, 25, 10, .3); }
 .precios button .emblema svg { width: 26px; height: 26px; }
+.precios button > span { text-align: center; }
 .plata-llega { position: absolute; left: 50%; bottom: 0; z-index: 8; width: 240px; height: 244px; margin-left: -120px; overflow: hidden; pointer-events: none; }
 .plata-llega[hidden] { display: none; }
 .plata-llega .cel { transform: translateY(290px); transition: transform .45s cubic-bezier(.3, 0, .3, 1); }

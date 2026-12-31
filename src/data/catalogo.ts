@@ -8,7 +8,7 @@ export type Variedad = 'castillo' | Fina;
 type Bulto = 'bultoAbono' | 'bultoPremium' | 'costalPasilla' | 'cajaCorriente';
 type CostalCafe = 'costalCereza' | 'costalHumedo' | 'costalSeco' | 'costalVerde' | 'costalHoney' | 'costalNatural' | 'costalBio' | 'costalCofer' | 'costalExcelso' | 'costalSupremo' | 'cajaTostado' | 'cajaHoney' | 'cajaNatural' | 'cajaBio' | 'cajaCofer' | 'bolsaTostado' | 'bolsaHoney' | 'bolsaNatural' | 'bolsaBio' | 'bolsaCofer' | 'costalSelHoney' | 'costalSelNatural' | 'costalSelBio';
 /** Lo que cambia según la variedad. */
-export type Cafe = 'cereza' | 'baba' | 'fermentada' | 'humedo' | 'seco' | 'secoHoney' | 'secoNatural' | 'verde' | 'verdeHoney' | 'verdeNatural' | 'cerezaBio' | 'secoBio' | 'verdeBio' | 'cerezaCofer' | 'secoCofer' | 'verdeCofer' | 'excelso' | 'supremo' | 'tostado' | 'tostHoney' | 'tostNatural' | 'tostBio' | 'tostCofer' | 'selHoney' | 'selNatural' | 'selBio' | CostalCafe;
+export type Cafe = 'cereza' | 'baba' | 'babaHoney' | 'fermentada' | 'humedo' | 'seco' | 'secoHoney' | 'secoNatural' | 'verde' | 'verdeHoney' | 'verdeNatural' | 'cerezaBio' | 'secoBio' | 'verdeBio' | 'cerezaCofer' | 'secoCofer' | 'verdeCofer' | 'excelso' | 'supremo' | 'tostado' | 'tostHoney' | 'tostNatural' | 'tostBio' | 'tostCofer' | 'selHoney' | 'selNatural' | 'selBio' | CostalCafe;
 /** Lo que se compra afuera, en la Tienda. */
 export type Insumo = 'abono' | 'abonoPremium' | 'fertilizante' | 'naranja' | 'maracuya' | 'lulo';
 export type Abono = 'abono' | 'abonoPremium' | 'fertilizante';
@@ -21,7 +21,7 @@ export type TipoCostal = CostalBase | `${CostalCafe}_${Fina}`;
 export type Filtro = TipoObjeto | `todo_${Variedad}`;
 export type TipoLote = 'lote' | 'loteCaturra' | 'loteSl28' | 'loteGeisha';
 export type Inventario = Partial<Record<TipoObjeto, number>>;
-export type TipoMaquina = 'despulpadora' | 'tanque' | 'lavadora' | 'marquesina' | 'compostera' | 'trilladora' | 'ensacadora' | 'biorreactor' | 'camas' | 'cofermentador' | 'secadora' | 'zaranda' | 'escogida' | 'tostador' | 'empacadora' | 'dosificadora';
+export type TipoMaquina = 'despulpadora' | 'despulpadoraHoney' | 'tanque' | 'lavadora' | 'marquesina' | 'compostera' | 'trilladora' | 'ensacadora' | 'biorreactor' | 'camas' | 'cofermentador' | 'secadora' | 'zaranda' | 'escogida' | 'tostador' | 'empacadora' | 'dosificadora';
 export type TipoBanda = 'banda' | 'subterraneo' | 'divisor' | 'filtro' | 'puente' | 'garrucha';
 export type TipoBrazo = 'brazo' | 'largo' | 'gancho' | 'ganchoLargo';
 export type TipoEdificio =
@@ -60,6 +60,7 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   recibo: { nombre: 'Recibo', descripcion: 'Aquí pesan la cereza que cogen a mano. Trabajan 2 personas, y hasta 6 al mejorarlo.', lado: 2 },
   casa: { nombre: 'Casa de trabajadores', corto: 'Casa', descripcion: 'Viven 2 recolectores. Trabajan en el Recibo más cercano que tenga puesto.', lado: 2 },
   despulpadora: { nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
+  despulpadoraHoney: { nombre: 'Despulpadora de honey', descripcion: 'Separa la cereza en baba de honey y un poco de pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
   tanque: { nombre: 'Tanque', descripcion: 'Fermenta la baba.', lado: 2 },
   lavadora: { nombre: 'Lavadora', descripcion: 'Lava la baba fermentada.', lado: 2 },
   marquesina: { nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },
@@ -102,7 +103,7 @@ export const deVariedad = (t: TipoBase, v: Variedad): TipoObjeto => (v === 'cast
 export const baseDe = (t: TipoObjeto) => t.split('_')[0] as TipoBase;
 
 const NOMBRE_BASE: Record<TipoBase, string> = {
-  cereza: 'Cereza', baba: 'Café en baba', fermentada: 'Baba fermentada', humedo: 'Pergamino húmedo',
+  cereza: 'Cereza', baba: 'Café en baba', babaHoney: 'Baba de honey', fermentada: 'Baba fermentada', humedo: 'Pergamino húmedo',
   seco: 'Pergamino seco', pulpa: 'Pulpa', abono: 'Abono', abonoPremium: 'Abono premium', fertilizante: 'Fertilizante',
   verde: 'Café verde', cisco: 'Cisco',
   secoHoney: 'Honey seco', secoNatural: 'Natural seco', verdeHoney: 'Verde honey', verdeNatural: 'Verde natural',
@@ -137,7 +138,7 @@ const PAGA_COFER: Record<Variedad, number> = { castillo: 1, caturra: 1.04, sl28:
 /** Monedas que paga cada costal. */
 export const PRECIO = paraTodas({ costalCereza: 20, costalHumedo: 70, costalSeco: 100, costalVerde: 300, costalHoney: 425, costalNatural: 750, costalBio: 1100, costalCofer: 950, costalExcelso: 475, costalSupremo: 800, costalSelHoney: 600, costalSelNatural: 1075, costalSelBio: 1575, cajaTostado: 1200, cajaHoney: 900, cajaNatural: 1450, cajaBio: 1900, cajaCofer: 1300, bolsaTostado: 780, bolsaHoney: 585, bolsaNatural: 945, bolsaBio: 1235, bolsaCofer: 845, bultoAbono: 15, bultoPremium: 30, costalPasilla: 75, cajaCorriente: 100 }, (n, v, t) => Math.round(n * (conFruta(t) ? PAGA_COFER : { [v]: VARIEDADES[v].paga })[v]!)) as Record<TipoCostal, number>;
 
-/** Los nombres de adentro son los de siempre, por las partidas guardadas: el «intermediario» es Starbucks y la «tostadora», Differente Coffee. */
+/** Los nombres de adentro son los de siempre, por las partidas guardadas: el «intermediario» es Starbucks y la «tostadora», Café Pergamino. */
 export type IdComprador = 'federacion' | 'intermediario' | 'tostadora' | 'exportador';
 export interface Comprador {
   nombre: string; dice: string;
@@ -154,7 +155,7 @@ export const COMPRADORES: Record<IdComprador, Comprador> = {
     paga: { costalCereza: 1, costalHumedo: 1, costalSeco: 1, costalVerde: 1, costalHoney: 1, costalNatural: 1, costalBio: 1, costalCofer: 1, costalExcelso: 1, costalSupremo: 1, costalSelHoney: 1, costalSelNatural: 1, costalSelBio: 1, cajaTostado: 1, cajaHoney: 1, cajaNatural: 1, cajaBio: 1, cajaCofer: 1, bolsaTostado: 1, bolsaHoney: 1, bolsaNatural: 1, bolsaBio: 1, bolsaCofer: 1, bultoAbono: 1, bultoPremium: 1, costalPasilla: 1, cajaCorriente: 1 } },
   intermediario: { nombre: 'Starbucks', dice: 'Compra café corriente, y en cantidad: cereza, pasilla y tostado corriente. Nadie los paga mejor.', pide: 0, variedad: { castillo: 1, caturra: 0.85, sl28: 0.75, geisha: 0.7 },
     paga: { costalCereza: 1.35, costalPasilla: 1.4, cajaCorriente: 1.4 } },
-  tostadora: { nombre: 'Differente Coffee', dice: 'Solo café verde del bueno. Le encantan el honey, el natural y el supremo; el cofermentado no lo compra.', pide: 3, variedad: { castillo: 1, caturra: 1.1, sl28: 1.2, geisha: 1.1 },
+  tostadora: { nombre: 'Café Pergamino', dice: 'Solo café verde del bueno. Le encantan el honey, el natural y el supremo; el cofermentado no lo compra.', pide: 3, variedad: { castillo: 1, caturra: 1.1, sl28: 1.2, geisha: 1.1 },
     paga: { costalVerde: 1.1, costalHoney: 1.25, costalNatural: 1.25, costalBio: 1.15, costalExcelso: 1.15, costalSupremo: 1.25, costalSelHoney: 1.25, costalSelNatural: 1.25, costalSelBio: 1.15 } },
   exportador: { nombre: 'Exportador', dice: 'Pergamino seco, café verde y tostado, en viaje completo. Paga el Geisha, el anaeróbico y el cofermentado como nadie.', pide: 15, completo: true, variedad: { castillo: 0.85, caturra: 1.1, sl28: 1.15, geisha: 1.3 },
     paga: { costalSeco: 1.2, costalVerde: 1.2, costalHoney: 1.2, costalNatural: 1.3, costalBio: 1.5, costalCofer: 1.2, costalExcelso: 1.15, costalSupremo: 1.15, costalSelHoney: 1.2, costalSelNatural: 1.3, costalSelBio: 1.5, cajaTostado: 1.2, cajaHoney: 1.2, cajaNatural: 1.2, cajaBio: 1.2, cajaCofer: 1.2, bolsaTostado: 1.2, bolsaHoney: 1.2, bolsaNatural: 1.2, bolsaBio: 1.2, bolsaCofer: 1.2 } },
@@ -172,23 +173,26 @@ export const pesoDe = (t: TipoObjeto) => PESO[t] ?? 1;
 export const esEmpaque = (t: string | undefined): t is 'ensacadora' | 'empacadora' | 'dosificadora' => t === 'ensacadora' || t === 'empacadora' || t === 'dosificadora';
 /** Cómo se llama lo que se vende: en qué viene empacado. */
 export const envaseDe = (t: string) => (t.startsWith('caja') ? 'paca de 20 bolsas de un kilo' : t.startsWith('bolsa') ? 'paca de 40 bolsas de 250 g' : `${t[0] === 'b' ? 'bulto' : 'costal'} de ${pesoDe(t as TipoObjeto)} kg`);
-export interface Receta { entra: Inventario; sale: Inventario; ticks: number; /** Hay que comprarla. */ mejora?: IdMejora }
+export interface Receta { entra: Inventario; sale: Inventario; ticks: number; /** Hay que comprarla. */ mejora?: IdMejora; /** Solo se usa en partidas de antes de la 0.9.0 para no romper sus líneas de honey. */ heredada?: true }
 /** Tiempos en pasos de simulación: 20 por segundo. */
 const RECETAS_BASE: Record<TipoMaquina, readonly Receta[]> = {
   despulpadora: [{ entra: { cereza: 4 }, sale: { baba: 2, pulpa: 2 }, ticks: 80 }],
+  despulpadoraHoney: [{ entra: { cereza: 4 }, sale: { babaHoney: 3, pulpa: 1 }, ticks: 80 }],
   tanque: [{ entra: { baba: 10 }, sale: { fermentada: 10 }, ticks: 1200 }],
   lavadora: [{ entra: { fermentada: 2 }, sale: { humedo: 2 }, ticks: 80 }],
   // El lavado seca más rápido; el natural se demora el doble porque la cereza va entera.
   marquesina: [
     { entra: { humedo: 10 }, sale: { seco: 5 }, ticks: 1200 },
-    { entra: { baba: 10 }, sale: { secoHoney: 5 }, ticks: 1800, mejora: 'honey' },
+    { entra: { baba: 10 }, sale: { secoHoney: 5 }, ticks: 1800, mejora: 'honey', heredada: true },
+    { entra: { babaHoney: 15 }, sale: { secoHoney: 5 }, ticks: 1800, mejora: 'honey' },
     { entra: { cereza: 20 }, sale: { secoNatural: 5 }, ticks: 2400, mejora: 'natural' },
   ],
   biorreactor: [{ entra: { cereza: 20 }, sale: { cerezaBio: 20 }, ticks: 1800 }],
   camas: [
     { entra: { cerezaBio: 20 }, sale: { secoBio: 5 }, ticks: 1680 },
     { entra: { cereza: 20 }, sale: { secoNatural: 5 }, ticks: 1680, mejora: 'natural' },
-    { entra: { baba: 10 }, sale: { secoHoney: 5 }, ticks: 1260, mejora: 'honey' },
+    { entra: { baba: 10 }, sale: { secoHoney: 5 }, ticks: 1260, mejora: 'honey', heredada: true },
+    { entra: { babaHoney: 15 }, sale: { secoHoney: 5 }, ticks: 1260, mejora: 'honey' },
   ],
   // La fruta más ácida cuesta más y fermenta más rápido.
   cofermentador: [
@@ -330,10 +334,10 @@ export const transporteDe = (m: { nivel: Niveles }) => TRANSPORTES[m.nivel.trato
 /** Cómo se llama lo que hace cada nivel en las piezas que cambian de cara. */
 export const ETAPAS: Partial<Record<TipoEdificio, readonly [string, string, string]>> = {
   escogida: ['Dos personas', 'Tres personas', 'Cuatro personas'], ensacadora: ['Bolsa de papel', 'Costal de fique', 'Empaque al vacío'], muelle: ['Willys', 'Servientrega', 'Avianca Cargo'], bodega: ['Rancho', 'Bodega', 'Bodegón'],
-  compostera: ['Un cajón', 'Dos cajones', 'De ladrillo'], despulpadora: ['A mano', 'Con motor', 'Módulo de acero'], tanque: ['Una tina', 'Dos tinas', 'Tina de acero'], lavadora: ['Pala', 'Rastrillo', 'Canal redondo'],
+  compostera: ['Un cajón', 'Dos cajones', 'De ladrillo'], despulpadora: ['A mano', 'Con motor', 'Módulo de acero'], despulpadoraHoney: ['A mano', 'Con motor', 'Módulo de acero'], tanque: ['Una tina', 'Dos tinas', 'Cono de acero'], lavadora: ['Pala', 'Rastrillo', 'Canal redondo'],
   brazo: ['De palo', 'De hierro', 'Robot'], largo: ['De palo', 'De hierro', 'Robot'], gancho: ['De palo', 'De hierro', 'Robot'], ganchoLargo: ['De palo', 'De hierro', 'Robot'],
-  marquesina: ['De guadua', 'De teja', 'Invernadero'], camas: ['Una cama', 'Dos camas', 'Tres camas'], biorreactor: ['Caneca', 'Tanque de acero', 'Con sensores'], cofermentador: ['Caneca', 'Con embudo', 'Automático'],
-  trilladora: ['De volante', 'Con motor', 'Con ciclón'], zaranda: ['Colgada', 'Vibratoria', 'Óptica'], secadora: ['De leña', 'De gas', 'Doble tambor'], tostador: ['De leña', 'De gas', 'Automático'], empacadora: ['A mano', 'Selladora de calor', 'Línea automática'], dosificadora: ['Sello a mano', 'Carrusel', 'Multicabezal'], tienda: ['D1', 'Olímpica', 'Carulla'],
+  marquesina: ['De guadua', 'De teja', 'Invernadero'], camas: ['Una cama', 'Dos camas', 'Tres camas'], biorreactor: ['Caneca', 'Tres canecas', 'Tanques de acero'], cofermentador: ['Caneca', 'Con embudo', 'Automático'],
+  trilladora: ['De volante', 'Con motor', 'Con ventilador'], zaranda: ['Colgada', 'Vibratoria', 'Tres mallas'], secadora: ['Estática', 'De gas', 'Rotativa'], tostador: ['Manual', 'De tambor', 'Con plato'], empacadora: ['Con báscula', 'Canal inclinado', 'Línea automática'], dosificadora: ['Al vacío', 'De rollo', 'Multicabezal'], tienda: ['D1', 'Olímpica', 'Carulla'],
 };
 /** La Tienda pide sola: en cada viaje trae `trae` kilos si caben y hay con qué pagarlos. */
 export const TIENDA = { ticksViaje: 600, trae: 20, cupo: 60 };
@@ -362,8 +366,8 @@ export const INSUMOS: Record<Insumo, { precio: number; nivel: 0 | 1 | 2; dice: s
 export const COSTO: Record<TipoEdificio, number> = {
   banda: 1, subterraneo: 4, divisor: 5, filtro: 5, puente: 12, garrucha: 40, brazo: 4, largo: 6, gancho: 15, ganchoLargo: 18, bodega: 15,
   lote: 9, loteCaturra: 36, loteSl28: 90, loteGeisha: 180, recibo: 30, casa: 40, compostera: 20,
-  despulpadora: 20, tanque: 20, lavadora: 20, marquesina: 25, biorreactor: 120, camas: 45,
-  cofermentador: 200, secadora: 250, tienda: 80,
+  despulpadora: 20, despulpadoraHoney: 80, tanque: 20, lavadora: 20, marquesina: 25, biorreactor: 250, camas: 80,
+  cofermentador: 400, secadora: 500, tienda: 80,
   ensacadora: 15, muelle: 400, trilladora: 60, zaranda: 150, escogida: 200, tostador: 400, empacadora: 250, dosificadora: 600,
 };
 /** Las primeras no cuestan: con ellas siempre se puede armar una línea que venda. */

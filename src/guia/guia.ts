@@ -15,7 +15,7 @@ import { abierta } from '../save/fincas';
 import { Atlas } from '../render/atlas';
 import { GRUPOS, grupoDe, ORDEN } from '../data/menu';
 import { adornosDe, baseDe, iconoDespacho, nivelCara } from '../render/caras';
-import { DISENOS, figura } from '../render/maquinas';
+import { DISENOS, pintarFigura } from '../render/maquinas';
 
 const NOMBRE_MEJORA: Record<IdFinca, string> = { almuerzo: 'Almuerzo', descanso: 'Descanso', canastos: 'Canastos', camarotes: 'Camarotes', luna: 'Cuidado de las matas', sombra: 'Sombra', mecanico: 'Mecánico', fama: 'Fama' };
 const atlas = new Atlas(), raiz = document.getElementById('guia')!;
@@ -24,7 +24,7 @@ const numero = (n: number) => Math.round(n).toLocaleString('de-DE');
 const decimal = (n: number) => (Math.round(n * 10) / 10).toLocaleString('de-DE');
 
 const ETAPAS = ['Preparar', 'Fermentar', 'Lavar', 'Secar', 'Trillar', 'Escoger', 'Tostar', 'Empacar'] as const;
-const ETAPA: Partial<Record<TipoMaquina, number>> = { despulpadora: 0, tanque: 1, biorreactor: 1, cofermentador: 1, lavadora: 2, marquesina: 3, camas: 3, secadora: 3, trilladora: 4, zaranda: 5, escogida: 5, tostador: 6, ensacadora: 7, empacadora: 7, dosificadora: 7 };
+const ETAPA: Partial<Record<TipoMaquina, number>> = { despulpadora: 0, despulpadoraHoney: 0, tanque: 1, biorreactor: 1, cofermentador: 1, lavadora: 2, marquesina: 3, camas: 3, secadora: 3, trilladora: 4, zaranda: 5, escogida: 5, tostador: 6, ensacadora: 7, empacadora: 7, dosificadora: 7 };
 /** Hasta qué finca se muestra: lo de más adelante no se nombra, para no marear. */
 const ABIERTAS = NIVELES.filter(abierta), pedida = NIVELES.findIndex((n) => n.id === new URLSearchParams(location.search).get('finca'));
 let finca = pedida >= 0 ? pedida : ABIERTAS.length - 1;
@@ -46,10 +46,10 @@ const RUTAS: { grupo: string; dice: string; rutas: Ruta[] }[] = [
     { nombre: 'Excelso', dice: 'Una pasada por la zaranda', pasos: SUPREMO.slice(0, 6) },
     { nombre: 'Supremo', dice: 'Doble selección: dos pasadas', pasos: SUPREMO },
     { nombre: 'Tostado', dice: 'Supremo tostado en la finca', pasos: [...SUPREMO, ['tostador', 'tostado']] } ] },
-  { grupo: 'Honey', dice: 'Se despulpa, pero la baba no se lava: se seca pegada al grano y lo endulza.', rutas: [
-    { nombre: 'Honey', dice: 'Seca más lento que el lavado', pasos: [['despulpadora', 'baba'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney']] },
-    { nombre: 'Honey selecto', dice: 'Escogido a mano', pasos: [['despulpadora', 'baba'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney'], ['escogida', 'selHoney']] },
-    { nombre: 'Honey tostado', dice: 'Selecto tostado en la finca', pasos: [['despulpadora', 'baba'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney'], ['escogida', 'selHoney'], ['tostador', 'tostHoney']] } ] },
+  { grupo: 'Honey', dice: 'La despulpadora de honey deja la baba pegada al grano, sin lavarla: sale menos pulpa y se seca sin tanque ni lavadora.', rutas: [
+    { nombre: 'Honey', dice: 'Seca más lento que el lavado', pasos: [['despulpadoraHoney', 'babaHoney'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney']] },
+    { nombre: 'Honey selecto', dice: 'Escogido a mano', pasos: [['despulpadoraHoney', 'babaHoney'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney'], ['escogida', 'selHoney']] },
+    { nombre: 'Honey tostado', dice: 'Selecto tostado en la finca', pasos: [['despulpadoraHoney', 'babaHoney'], ['camas', 'secoHoney'], ['trilladora', 'verdeHoney'], ['escogida', 'selHoney'], ['tostador', 'tostHoney']] } ] },
   { grupo: 'Natural', dice: 'La cereza se seca entera. Pide pocas máquinas, pero no deja pulpa para abono.', rutas: [
     { nombre: 'Natural', dice: 'Al sol, con todo y cáscara', pasos: [['camas', 'secoNatural'], ['trilladora', 'verdeNatural']] },
     { nombre: 'Natural selecto', dice: 'Escogido a mano', pasos: [['camas', 'secoNatural'], ['trilladora', 'verdeNatural'], ['escogida', 'selNatural']] },
@@ -103,10 +103,35 @@ const paga = (h: Hecha) => {
   return { quien, costal, total: costal * h.kilos / pesoDe(t) };
 };
 
+type Viva = { pinta: (t: number) => void; visible: boolean };
+const vivas = new Map<HTMLCanvasElement, Viva>();
+const calma = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fino = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const ojo = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => { for (const e of es) { const v = vivas.get(e.target as HTMLCanvasElement); if (v) v.visible = e.isIntersecting; } }, { rootMargin: '80px' });
+let latiendo = 0, ultimoLatido = 0;
+function latido(ahora: number) {
+  requestAnimationFrame(latido);
+  if (ahora - ultimoLatido < (fino ? 66 : 42)) return;
+  ultimoLatido = ahora;
+  for (const [c, v] of vivas) {
+    if (!c.isConnected) { vivas.delete(c); ojo?.unobserve(c); continue; }
+    if (v.visible) v.pinta(ahora / 1000);
+  }
+}
+function ponerViva(c: HTMLCanvasElement, pinta: (t: number) => void) {
+  pinta(0);
+  if (calma) return;
+  const v: Viva = { pinta, visible: true }; vivas.set(c, v); ojo?.observe(c);
+  if (!latiendo) { latiendo = requestAnimationFrame(latido); }
+}
+
 function lienzo(tipo: TipoEdificio, niveles: Record<string, number>, lado = 112): HTMLCanvasElement {
   if (tipo in DISENOS) {
-    const c = figura(tipo, nivelCara(tipo, niveles), lado);
-    for (const a of adornosDe(niveles)) c.getContext('2d')!.drawImage(atlas.icono(a, 128), 0, 0, 128, 128);
+    const c = crear('canvas'), nivel = nivelCara(tipo, niveles), extras = adornosDe(niveles).map((a) => atlas.icono(a, 128));
+    ponerViva(c, (t) => {
+      pintarFigura(c, tipo, nivel, lado, t);
+      if (extras.length) { const g = c.getContext('2d')!; for (const e of extras) g.drawImage(e, 0, 0, 128, 128); }
+    });
     return c;
   }
   const n = Object.values(niveles)[0] ?? 0, c = crear('canvas'), g = c.getContext('2d')!;

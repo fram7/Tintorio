@@ -51,6 +51,9 @@ Claves para los dibujos (`dibujoNuevo` en `guia.ts`; una prueba revisa que exist
 - Vista desde arriba, colores planos, luz pareja y sombra suave. Todo es código: no hay imágenes sueltas, salvo los logos.
 - **Tres niveles que se distinguen de lejos:** cambian los materiales y la forma, no un borde de color. Lo común es palo o guadua, luego hierro con motor, y al final acero con tablero. Suben en tamaño o cantidad dentro del mismo cuadro.
 - **Fiel a la máquina real** y reconocible: busca cómo es de verdad antes de dibujar.
+- Las máquinas de `nuevas.js` reciben el segundo `t` y lo mueven todo. Al cambiar una, `node herramientas/vueltas.mjs` dice cada cuánto repetirla para que no se note el empalme.
+- La animación se dibuja a velocidad de nivel 1: el mapa la acelera sola según la mejora. No la aceleres en el dibujo.
+- La guía las mueve en Rutas del café, Piezas y niveles y Novedades con `pintarFigura`: solo anima las que están a la vista y respeta `prefers-reduced-motion`.
 - Algo se mueve mientras trabaja (`mueve`, `gira`), y el dibujo cabe en su cuadro: lo revisa `tests/menu.test.ts`.
 - La pieza muestra lo que lleva o lo que hace: la fruta en la olla, los kilos en la pesa, el producto en el letrero.
 - Lo que **devolvió**: demasiados detalles que saturan, una herramienta más grande que su máquina, matas donde no van, un fondo recargado, adornos que no se entienden, banderas mal hechas.
@@ -64,7 +67,7 @@ Claves para los dibujos (`dibujoNuevo` en `guia.ts`; una prueba revisa que exist
 - Sutil en el mapa, con detalle al acercarse.
 - **Despacho:** el letrero redondo de quien compra va en el mismo lado del patio en los tres transportes, junto al vehículo, sin tapar la firma ni la carga; si no cabe, se quita un adorno del piso (`LETRERO` en `vista.ts`, `PATIO` en `arte.js`).
 - **Vehículos:** las ruedas van dentro de su guardafango; nada que parezca flotar (el Yipao, 0.8.2).
-- Las de la 0.8.0 tienen permiso. Una nueva se pregunta antes de publicar: el repositorio es público y el logo queda en el historial.
+- Las de la 0.8.0 tienen permiso, y Café Pergamino reemplazó a Differente Coffee en la 0.9.0. Una nueva se pregunta antes de publicar: el repositorio es público y el logo queda en el historial.
 - Fotos de referencia que mande Francisco: úsalas para dibujar, no las subas.
 
 ## La casa
@@ -81,6 +84,7 @@ Los 39 efectos y las cinco canciones se hicieron con ElevenLabs, y Francisco los
 - Francisco decidió tenerlos también en GitHub (31 de diciembre de 2026). No lo vuelvas a preguntar.
 - Un efecto nuevo necesita su nombre en `Sonido` (`src/sonido.ts`) y su archivo; una canción, su línea en `CANCIONES`. Una prueba revisa que no falte ni sobre ninguno.
 - Los que se repiten mucho (botones, poner, girar) van bajitos: `FUERZA`.
+- **Cambiar una frase hablada cuesta créditos** (0,4 por letra): `borradores/voces/pedir.mjs` pide solo las que falten, en grupos, y las corta. Máximo tres pedidos a la vez.
 - **La voz del abuelo es Lalo**, de la biblioteca de ElevenLabs; la escogió Francisco entre Iván, Solomon y Óscar. Fórmula: modelo `eleven_v4`, `[elderly voice]` al comienzo de cada párrafo y estabilidad en 0. Si cambia un texto de `historia.ts`, hay que volver a grabar esa carta: borra su archivo en `borradores/sonidos/abuelo/cartas/` y corre `pedir-cartas.mjs`, que solo pide las que falten.
 - En las novedades, un dibujo `suena-…` se toca para oírlo (`src/guia/suena.ts`).
 - Las canciones van a -16 LUFS, para que todas suenen igual de duro.
