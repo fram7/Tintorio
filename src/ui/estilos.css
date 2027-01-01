@@ -110,6 +110,25 @@ kbd { font: 700 11px/1 inherit; font-family: inherit; background: var(--tinta); 
 .cartel .pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .cartel .pie button { flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 8px; background: var(--crema-2); font-size: 15px; font-weight: 750; }
 .cartel .pie button:first-child { background: var(--verde); color: #fff; }
+.cartel .pie button:disabled { opacity: .45; cursor: default; }
+.reporte .tipos { display: flex; gap: 6px; margin: 12px 0; }
+.reporte .tipos button { flex: 1; min-height: 44px; border: 2px solid var(--tinta-2); border-radius: 8px; background: var(--crema); color: var(--tinta); font: inherit; font-size: 14px; font-weight: 700; }
+.reporte .tipos button[aria-pressed=true] { border-color: var(--verde); background: var(--verde); color: #fff; }
+.reporte .campo-reporte { display: grid; gap: 4px; color: var(--tinta-2); font-size: 13.5px; font-weight: 650; }
+.reporte textarea { box-sizing: border-box; width: 100%; min-height: 148px; padding: 9px 10px; border: 2px solid var(--tinta); border-radius: 8px; background: #fff; color: var(--tinta); font: inherit; font-size: 16px; line-height: 1.35; resize: vertical; user-select: text; -webkit-user-select: text; }
+.reporte textarea::placeholder { color: #988670; }
+.reporte .error-reporte { margin: 0; color: var(--rojo); font-size: 13.5px; font-weight: 650; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .cartel .reporte { padding: 10px 14px; }
+  .reporte h2 { margin-bottom: 4px; font-size: 18px; }
+  .reporte p { font-size: 12.5px; line-height: 1.25; }
+  .reporte .tipos { margin: 6px 0; }
+  .reporte .tipos button { min-height: 34px; }
+  .reporte .campo-reporte { gap: 2px; font-size: 12px; }
+  .reporte textarea { min-height: 58px; padding: 6px 8px; font-size: 13px; }
+  .reporte .pie { margin-top: 8px !important; gap: 6px !important; }
+  .reporte .pie button { min-height: 38px !important; font-size: 13px !important; }
+}
 .viajes button.borrar { background: none; color: var(--rojo); box-shadow: inset 0 0 0 2px var(--rojo); }
 
 .cuentas { width: 326px; padding: 7px 12px; cursor: pointer; }
@@ -438,7 +457,7 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
   .fila canvas, .fila svg { width: 41px; height: 41px; }
 
   .aviso { left: var(--izq); right: auto; bottom: var(--sobre-barra); transform: none; min-height: 46px; max-width: calc(100% - 124px - env(safe-area-inset-left) - env(safe-area-inset-right)); padding: 5px 13px; display: grid; align-items: center; white-space: normal; line-height: 1.25; }
-  .tactil .acciones:not([hidden]) { right: var(--der); bottom: var(--sobre-barra); }
+  .tactil .acciones:not([hidden]) { right: var(--der); bottom: calc(var(--sobre-barra) + 51px); }
 
   .info { left: var(--izq); right: var(--der); bottom: var(--sobre-barra); width: auto; max-width: 440px; padding: 8px 12px 9px; }
   .info h2, .info p { padding-right: 34px; }
@@ -491,7 +510,6 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 .marco-guia[hidden] { display: none; }
 .marco-guia iframe { width: 100%; height: 100%; border: 0; display: block; }
 
-.al-dia { position: fixed; z-index: 20; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; padding: 14px 20px; border: 2px solid var(--tinta, #33241a); border-radius: 10px; background: #fbf1d9; color: #33241a; font-size: 17px; font-weight: 750; }
 /* Con muchos productos la lista se desliza, y las metas no se meten bajo el menú. */
 @media (min-width: 761px) and (min-height: 501px) {
   .izquierda { display: flex; flex-direction: column; align-items: flex-start; max-height: calc(100vh - var(--barra, 148px) - 30px); }
@@ -731,7 +749,7 @@ body:not(.tactil) .ajustes button:not(.borrar):hover { background: #e3d1a0; }
   .pestanas button:is(.campo, .lavado, .honey, .natural, .vender, .mover, .planos) { flex: 1 1 0; min-width: 0; margin: 0; padding: 3px 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 11px; letter-spacing: -.03em; line-height: 1.1; }
   .pestanas canvas { width: 23px; height: 23px; } .pestanas .lapiz svg { width: 23px; height: 23px; }
   .pestanas :is(.campo, .planos)::before { left: 0; }
-  .historial { position: fixed; right: var(--der); bottom: calc(var(--sobre-barra) + 54px); gap: 5px; }
+  .historial { position: fixed; right: var(--der); bottom: var(--sobre-barra); gap: 5px; }
   .pestanas .historial .icono { width: 44px; height: 44px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--crema); }
   .historial .icono:disabled { display: none; }
   #ui:has(.info.fija:not([hidden]), .tienda:not([hidden])) .historial { display: none; }
@@ -841,7 +859,322 @@ label.volumen { display: grid; grid-template-columns: 72px 1fr 64px; align-items
 .armar .falla { margin: 0; color: var(--rojo); font-weight: 700; } .armar .falla:empty { display: none; } .armar .pie { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 @media (min-width: 761px) { .armar { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; } .armar canvas { width: 100%; } .armar > :is(.falla, .pie) { grid-column: 1 / -1; } }
 
-.info .a-la-guia { display: block; width: 100%; min-height: 36px; margin-top: 4px; border: 0; background: none; color: var(--verde); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; } .info .a-la-guia[hidden] { display: none; } @media (max-height: 500px) { .info .a-la-guia { display: none; } }
 /* El camino de un café en la invitación a su clase. */
 .ruta-clase { display: flex; align-items: center; gap: 4px; margin-top: 14px; } .ruta-clase > div { flex: 1; min-width: 0; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.15; } .ruta-clase canvas, .ruta-clase img { display: block; width: 100%; max-width: 64px; height: auto; margin: 0 auto 4px; } .ruta-clase i { font-style: normal; font-size: 20px; font-weight: 800; }
 .ver-clase { min-height: 46px; margin-top: 6px; border: 0; border-radius: 8px; background: var(--crema-2); font-weight: 750; }
+
+/* Celular acostado: que las ventanas y la ficha quepan sin tener que deslizarlas. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tienda, .tienda[data-panel], .tienda[data-panel=arbol], .tienda[data-panel=ajustes], .tienda[data-panel=controles] { width: min(760px, calc(100% - 16px)); min-width: 0; }
+  .tienda { padding: 10px 12px; overflow-x: hidden; }
+  .tienda .cabeza { margin: -10px -12px 4px; padding: 1px 1px 1px 12px; }
+  .tienda h2 { font-size: 17px; }
+  .tienda .cerrar { width: 36px; height: 36px; font-size: 24px; }
+
+  .ajustes { display: block; columns: 3; column-gap: 12px; font-size: 12.5px; }
+  .ajustes section { break-inside: avoid; margin-bottom: 5px; gap: 3px; }
+  .ajustes h3 { margin: 0 0 2px; font-size: 13px; }
+  .ajustes small { display: none; }
+  .ajustes button { min-height: 34px; padding: 4px 8px; font-size: 12.5px; line-height: 1.15; }
+  .ajustes label.volumen { min-height: 28px; grid-template-columns: 56px 1fr 42px; gap: 5px; font-size: 12px; }
+  .ajustes .cancion { min-height: 32px; font-size: 12px; gap: 5px; }
+  .ajustes .interruptor { min-height: 34px; }
+  .ajustes .pares p { display: none; }
+  .ajustes footer { column-span: all; min-height: 22px; margin-top: 2px; padding-top: 3px; font-size: 11.5px; }
+  .ajustes .texto { min-height: 28px; }
+
+  .controles { columns: 3; column-gap: 16px; font-size: 12px; }
+  .controles.dedos dl { grid-template-columns: 82px 1fr; }
+  .controles.dedos dl { grid-template-columns: 82px 1fr; gap: 4px 8px; }
+  .controles h3 { margin: 2px 0 3px; font-size: 13px; }
+  .controles section { margin-bottom: 4px; }
+  .controles .primero { padding: 5px 8px 6px; }
+  .controles kbd { font-size: 10.5px; padding: 1px 4px; }
+
+  .arbol[data-lado=false] { grid-template-rows: repeat(5, 46px); }
+  .arbol[data-lado=false] :is(.raiz, .nodo) { height: 42px; max-width: none; padding: 1px; gap: 0; font-size: 10px; }
+  .arbol[data-lado=false] canvas { width: 20px; height: 20px; }
+  .arbol[data-lado=false] .nodo small { font-size: 9px; }
+  .nodo.largo span { font-size: 8px; }
+  .detalle { margin-top: 4px; padding: 6px 12px 7px; gap: 2px; }
+  .detalle strong { font-size: 14px; }
+  .detalle p { font-size: 11.5px; line-height: 1.2; }
+  .comprar { min-height: 34px; margin-top: 2px; }
+  .ver-clase { min-height: 32px; margin-top: 2px; }
+
+  .info { left: var(--izq); right: auto; width: min(380px, 58vw); max-height: calc(100% - var(--barra, 70px) - 22px); padding: 7px 10px; overflow-x: hidden; }
+  .info h2 { font-size: 15px; }
+  .info p { font-size: 12px; line-height: 1.25; }
+  .info dl { margin-top: 4px; gap: 2px 8px; }
+  .info .depositos { margin-top: 4px; gap: 5px; }
+  .info .tanque { height: 38px; }
+  .info .tanque canvas { width: 26px; height: 26px; }
+  .info .anillo, .info .llega { margin-top: 8px; }
+  .info .anillo, .info .llega { margin-top: 8px; }
+  .info .anillo > div { width: 42px; height: 42px; }
+  .info .anillo b { font-size: 12px; }
+  .info .anillo small, .info .llega small { font-size: 10px; line-height: 1.1; }
+  .info .deposito b { margin-top: 1px; font-size: 11.5px; }
+  .info .deposito span { font-size: 10px; line-height: 1.05; }
+  .info .razon { margin-top: 4px; font-size: 11.5px; }
+  .info .mejoras-pieza { margin-top: 5px; gap: 3px; }
+  .info .mejoras-pieza h3 { margin: 0; font-size: 12px; }
+  .info .mejoras-pieza button { min-height: 34px; padding: 4px 9px; }
+  .info .opciones-pieza { margin-top: 5px; gap: 3px; }
+  .info .opciones-pieza h3 { font-size: 12px; }
+  .info .opciones-pieza button, .info .cuantas button { min-height: 34px; padding: 3px 8px; }
+  .info .opciones-pieza .pie { display: none; }
+  .info .con-pieza .copiar { min-height: 34px; margin-top: 3px; padding: 0 5px; font-size: 12px; }
+  .info .cifras { min-height: 30px; margin-top: 2px; }
+  .info .pasa { margin-top: 4px; }
+  .info .pasa > div { min-height: 32px; font-size: 16px; } .info .pasa canvas { width: 30px; height: 30px; } .info .pasa .ic { height: 30px; }
+  .info .eficiencia { margin: 1px 0 3px; padding: 4px 7px; } .info .eficiencia strong { font-size: 15px; }
+  .info .eficiencia small { font-size: 10.5px; }
+  .info .precios button { min-height: 30px; font-size: 10px; }
+  .info .precios > span { min-height: 18px; font-size: 11.5px; }
+  .info .precios .que canvas { width: 18px; height: 18px; }
+}
+/* Celular acostado muy bajito (360 px): un poco más compacto para que tampoco haya que deslizar. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .tienda { padding: 8px 10px; }
+  .tienda .cabeza { margin: -8px -10px 3px; padding: 0 0 0 10px; }
+  .tienda .cerrar { width: 30px; height: 30px; font-size: 21px; }
+  .controles { font-size: 10.8px; }
+  .controles h3 { margin: 1px 0 2px; font-size: 12px; }
+  .controles section { margin-bottom: 2px; }
+  .controles .primero { padding: 3px 6px 4px; }
+  .controles.dedos dl { grid-template-columns: 72px 1fr; gap: 2px 6px; }
+  .controles kbd { font-size: 9.5px; padding: 1px 3px; }
+  .arbol[data-lado=false] { grid-template-rows: repeat(5, 38px); }
+  .arbol[data-lado=false] :is(.raiz, .nodo) { height: 34px; font-size: 9.5px; }
+  .arbol[data-lado=false] canvas { width: 18px; height: 18px; }
+  .arbol[data-lado=false] .nodo small { font-size: 8px; }
+  .detalle { padding: 4px 10px 5px; }
+  .detalle p { font-size: 11px; }
+  .comprar { min-height: 30px; }
+  .ver-clase { min-height: 28px; }
+}
+/* Ficha acostada: cabe completa y deja ver el título; los selectores largos se aprietan. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .info { width: min(420px, 58vw); max-height: calc(100% - var(--barra, 70px) - 14px); z-index: 4; }
+  .info .depositos { gap: 4px; }
+  .info .tanque { height: 34px; }
+  .info .tanque canvas { width: 23px; height: 23px; }
+  .info .deposito span { font-size: 9.5px; }
+  .info .anillo, .info .llega { margin-top: 6px; }
+  .info .anillo > div { width: 38px; height: 38px; }
+  .info .mejoras-pieza, .info .mejoras-pieza { margin-top: 4px; gap: 2px; }
+  .info .mejoras-pieza button { min-height: 32px; }
+  .info .opciones-pieza { gap: 2px; margin-top: 4px; }
+  .info .opciones-pieza > button { min-height: 32px; padding: 2px 6px; gap: 5px; }
+  .info .opciones-pieza canvas { width: 24px; height: 24px; }
+  .info .opciones-pieza strong { font-size: 12px; }
+  .info .opciones-pieza small { font-size: 10px; }
+  .info .opciones-pieza .precio { font-size: 10.5px; }
+  .info .pedidos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .info .pedidos button { display: flex; align-items: center; justify-content: flex-start; gap: 3px; min-height: 30px; padding: 2px 4px; text-align: left; font-size: 10.5px; }
+  .info .pedidos canvas { width: 19px; height: 19px; }
+  .info .pedidos strong { font-size: 10.5px; white-space: nowrap; }
+  .info .pedidos small { font-size: 9px; white-space: nowrap; }
+  .info .precios button { min-height: 26px; font-size: 9.5px; }
+  .info .precios > span { min-height: 17px; font-size: 11px; }
+  .info .precios button svg { width: 18px; height: 18px; }
+  .info .precios .que canvas { width: 17px; height: 17px; }
+  .info .opciones-pieza .dice { min-height: 0; margin-top: 1px; font-size: 10.5px; line-height: 1.15; }
+  .info .selector { margin-top: 3px; gap: 3px; }
+  .info .selector .elegido { display: none; }
+  .info .selector .familias { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+  .info .familias button { min-height: 26px; padding: 1px 2px; gap: 2px; font-size: 9px; }
+  .info .familias canvas { width: 15px; height: 15px; }
+  .info .selector .productos { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 2px; }
+  .info .selector button { min-height: 32px; padding: 1px; font-size: 10px; }
+  .info .selector canvas { width: 21px; height: 21px; }
+  .info .selector .girar { min-height: 34px; }
+  .info .opciones-pieza .cuantas button { min-height: 34px; }
+}
+/* La ficha acostada cabe completa: se aprieta un poco más para que no haya que deslizarla. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .info { max-height: calc(100% - var(--barra, 70px) - 10px); padding: 5px 8px; }
+  .info h2 { font-size: 14px; }
+  .info p { font-size: 11.5px; line-height: 1.15; }
+  .info .razon { margin-top: 2px; font-size: 10.5px; line-height: 1.15; }
+  .info .depositos { margin-top: 3px; gap: 3px; }
+  .info .deposito b { margin-top: 0; font-size: 11px; }
+  .info .deposito span { font-size: 9px; line-height: 1; }
+  .info .tanque { height: 30px; border-radius: 6px 6px 9px 9px; }
+  .info .tanque canvas { width: 20px; height: 20px; }
+  .info .anillo, .info .llega { margin-top: 4px; }
+  .info .anillo > div { width: 34px; height: 34px; }
+  .info .anillo b { font-size: 11px; }
+  .info .anillo small, .info .llega small { font-size: 9px; line-height: 1; }
+  .info .opciones-pieza { margin-top: 3px; gap: 2px; }
+  .info .opciones-pieza h3 { font-size: 11.5px; margin: 0; }
+  .info .opciones-pieza > button { min-height: 28px; padding: 2px 5px; gap: 5px; }
+  .info .opciones-pieza canvas { width: 20px; height: 20px; }
+  .info .opciones-pieza strong { font-size: 11px; }
+  .info .opciones-pieza small { font-size: 9px; }
+  .info .opciones-pieza .precio { font-size: 10px; }
+  .info .pedidos { gap: 2px; }
+  .info .pedidos button { min-height: 26px; padding: 1px 3px; gap: 2px; font-size: 10px; }
+  .info .pedidos canvas { width: 16px; height: 16px; }
+  .info .pedidos strong { font-size: 10px; }
+  .info .pedidos small { font-size: 8.5px; }
+  .info .precios button { min-height: 22px; font-size: 9px; }
+  .info .precios > span { min-height: 14px; font-size: 10px; }
+  .info .precios button svg { width: 16px; height: 16px; }
+  .info .precios .que canvas { width: 15px; height: 15px; }
+  .info .opciones-pieza .dice { font-size: 10px; line-height: 1.1; }
+  .info .mejoras-pieza { margin-top: 3px; gap: 2px; }
+  .info .mejoras-pieza h3 { margin: 0; font-size: 11.5px; }
+  .info .mejoras-pieza button { min-height: 28px; padding: 2px 6px; font-size: 11px; }
+  .info .con-pieza { gap: 3px; }
+  .info .con-pieza .copiar { min-height: 28px; margin-top: 2px; padding: 0 4px; font-size: 11px; }
+  .info .cifras { min-height: 24px; margin-top: 1px; font-size: 11px; }
+  .info .selector { margin-top: 2px; gap: 2px; }
+  .info .selector .familias { gap: 1px; }
+  .info .familias button { min-height: 22px; padding: 0 2px; gap: 1px; font-size: 8.5px; }
+  .info .familias canvas { width: 13px; height: 13px; }
+  .info .selector .productos { grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 1px; }
+  .info .selector button { min-height: 26px; padding: 0; font-size: 9px; }
+  .info .selector canvas { width: 18px; height: 18px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .info .opciones-pieza > button { min-height: 26px; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .info { padding: 4px 6px; }
+  .info p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info .opciones-pieza h3, .info .mejoras-pieza h3 { display: none; }
+  .info .opciones-pieza > button { min-height: 24px; padding: 1px 4px; }
+  .info .opciones-pieza canvas { width: 18px; height: 18px; }
+  .info .mejoras-pieza button { min-height: 25px; padding: 1px 5px; }
+  .info .con-pieza .copiar { min-height: 25px; }
+  .info .selector .familias { display: none; }
+  .info .selector .productos { grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); }
+  .info .selector button { min-height: 24px; }
+  .info .selector canvas { width: 16px; height: 16px; }
+  .info .pedidos button { min-height: 24px; }
+  .info .precios button { min-height: 20px; }
+  .info .precios > span { min-height: 13px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .info .opciones-pieza > button small { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .info .familias button { gap: 0; padding: 0; justify-content: center; font-size: 7.8px; }
+  .info .familias canvas { width: 11px; height: 11px; }
+  .info .selector .productos button:first-child { grid-column: span 3; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .info .selector .familias { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; }
+  .info .familias button { min-height: 18px; font-size: 7px; }
+  .info .familias canvas { width: 10px; height: 10px; }
+  .info:has(.selector:not([hidden])) > :first-child > p { display: none; }
+}
+
+/* Ajustes: lo importante arriba y sin deslizar; Aprender, Pruebas y lo peligroso se pliegan. */
+.ajustes { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 10px 14px; align-items: start; font-size: 13.5px; }
+.ajustes .aj-seccion { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.ajustes .aj-seccion > h3 { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--tinta); }
+.ajustes .aj-sonido { grid-column: 1; grid-row: 1; }
+.ajustes .aj-avisos { grid-column: 2; grid-row: 1; }
+.ajustes .aj-copias { grid-column: 1; grid-row: 2; }
+.ajustes .aj-ayuda { grid-column: 2; grid-row: 2; }
+.ajustes .aj-aprender, .ajustes .aj-pruebas, .ajustes .aj-borrar { grid-column: 1 / -1; }
+.ajustes label.volumen { min-height: 28px; grid-template-columns: 58px minmax(0, 1fr) 58px; gap: 8px; font-size: 13px; }
+.ajustes .cancion { min-height: 36px; padding: 4px 10px; font-size: 12.5px; }
+.ajustes .interruptor { min-height: 43px; padding: 5px 9px; border-radius: 8px; background: var(--crema-2); color: var(--tinta); }
+.ajustes .interruptor span { display: grid; gap: 1px; min-width: 0; }
+.ajustes .interruptor strong { font-size: 13px; }
+.ajustes .interruptor small { font-size: 11.5px; line-height: 1.15; }
+.ajustes .aj-doble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.ajustes .aj-doble button { min-height: 38px; padding: 5px 9px; justify-content: center; text-align: center; }
+.ajustes .aj-doble button .aj-texto { display: grid; justify-items: center; }
+.ajustes .aj-doble strong { font-size: 13px; }
+.ajustes .aj-doble .aj-ancho { grid-column: 1 / -1; }
+.ajustes .aj-nota { margin: 0; color: var(--tinta-2); font-size: 11.5px; line-height: 1.25; }
+.ajustes .aj-reportar { min-height: 48px; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; text-align: left; }
+.ajustes .aj-reportar .aj-texto { display: grid; gap: 1px; min-width: 0; }
+.ajustes .aj-reportar .aj-icono { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #f3d7c7; }
+.ajustes .aj-reportar .aj-icono svg { display: block; width: 28px; height: 28px; }
+.ajustes .aj-reportar strong { font-size: 13px; }
+.ajustes .aj-reportar small { font-size: 11.5px; line-height: 1.2; }
+.ajustes .aj-plegable { background: var(--crema-2); border-radius: 9px; overflow: hidden; min-width: 0; }
+.ajustes .aj-plegable > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 6px 11px; }
+.ajustes .aj-plegable > summary::-webkit-details-marker { display: none; }
+.ajustes .aj-plegable > summary:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -3px; border-radius: 8px; }
+.ajustes .aj-plegable > summary > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.ajustes .aj-plegable > summary strong { font-size: 13.5px; font-weight: 800; }
+.ajustes .aj-plegable > summary small { color: var(--tinta-2); font-size: 11.5px; }
+.ajustes .aj-plegable > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 2px; border-right: 2.4px solid var(--tinta-2); border-bottom: 2.4px solid var(--tinta-2); transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.ajustes .aj-plegable[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
+.ajustes .aj-borrar > summary strong { color: var(--rojo); }
+.ajustes .aj-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 5px; padding: 0 8px 8px; }
+.ajustes .aj-lista button { min-height: 38px; padding: 5px 9px; display: flex; align-items: center; gap: 8px; background: var(--crema); color: var(--tinta); border-radius: 7px; box-shadow: inset 0 0 0 1px #e3d1a0; text-align: left; }
+.ajustes .aj-lista button .aj-texto { display: grid; gap: 1px; min-width: 0; }
+.ajustes .aj-lista button .aj-icono { flex: none; width: 34px; height: 34px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--crema-2); }
+.ajustes .aj-lista .aj-icono canvas, .ajustes .aj-lista .aj-icono svg { display: block; width: 30px; height: 30px; }
+.ajustes .aj-lista .aj-clase .aj-icono { background: color-mix(in srgb, var(--tono) 20%, var(--crema)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tono) 45%, transparent); }
+.ajustes .aj-lista .aj-escuela .aj-icono, .ajustes .aj-lista .aj-abuelo .aj-icono { background: #f5dfaa; }
+.ajustes .aj-lista .aj-presentacion .aj-icono { background: #cfe3b6; }
+.ajustes .aj-lista button strong { font-size: 12.5px; line-height: 1.15; }
+.ajustes .aj-lista button small { font-size: 11px; line-height: 1.15; color: var(--tinta-2); }
+.ajustes .aj-lista button.borrar { background: none; color: var(--rojo); box-shadow: inset 0 0 0 2px var(--rojo); }
+.ajustes footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-top: 0; padding-top: 4px; border-top: 1px solid #dcc99b; font-size: 12px; color: var(--tinta-2); }
+.ajustes .texto { min-height: 24px; padding: 0 4px; background: none; text-decoration: underline; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .ajustes { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ajustes .aj-sonido, .ajustes .aj-avisos, .ajustes .aj-copias, .ajustes .aj-ayuda { grid-column: auto; grid-row: auto; }
+  .ajustes .aj-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ajustes .aj-doble button, .ajustes .interruptor { min-height: 44px; }
+  .ajustes .aj-plegable > summary { min-height: 42px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ajustes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 12px; align-items: start; font-size: 12px; }
+  .ajustes .aj-sonido { grid-column: 1; grid-row: 1; }
+  .ajustes .aj-avisos { grid-column: 2; grid-row: 1; }
+  .ajustes .aj-copias { grid-column: 3; grid-row: 1; }
+  .ajustes .aj-aprender { grid-column: 1; grid-row: 2; }
+  .ajustes .aj-ayuda { grid-column: 2; grid-row: 2; }
+  .ajustes .aj-borrar { grid-column: 3; grid-row: 2; }
+  .ajustes .aj-pruebas { grid-column: 2; grid-row: 3; }
+  .ajustes footer { grid-column: 1 / -1; grid-row: 4; }
+  .ajustes .aj-seccion { gap: 2px; }
+  .ajustes .aj-seccion > h3 { font-size: 12px; }
+  .ajustes label.volumen { min-height: 22px; grid-template-columns: 46px minmax(0, 1fr) 36px; gap: 4px; font-size: 11px; }
+  .ajustes .cancion { min-height: 26px; padding: 2px 6px; font-size: 11px; gap: 4px; }
+  .ajustes .interruptor { min-height: 28px; padding: 3px 6px; }
+  .ajustes .interruptor strong, .ajustes .aj-doble strong { font-size: 11.5px; }
+  .ajustes .aj-avisos small, .ajustes .aj-ayuda small, .ajustes .aj-nota, .ajustes .aj-plegable > summary small { display: none; }
+  .ajustes .aj-doble { gap: 3px; }
+  .ajustes .aj-doble button { min-height: 28px; padding: 2px 5px; }
+  .ajustes .aj-reportar { min-height: 30px; padding: 3px 7px; gap: 5px; }
+  .ajustes .aj-reportar .aj-icono { width: 24px; height: 24px; border-radius: 6px; }
+  .ajustes .aj-reportar .aj-icono svg { width: 20px; height: 20px; }
+  .ajustes .aj-plegable > summary { min-height: 26px; padding: 3px 8px; }
+  .ajustes .aj-plegable > summary strong { font-size: 11.5px; }
+  .ajustes .aj-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 0 5px 4px; }
+  .ajustes .aj-lista button { min-height: 26px; padding: 2px 6px; gap: 5px; }
+  .ajustes .aj-lista button .aj-icono { width: 24px; height: 24px; border-radius: 6px; }
+  .ajustes .aj-lista .aj-icono canvas, .ajustes .aj-lista .aj-icono svg { width: 21px; height: 21px; }
+  .ajustes .aj-lista button strong { font-size: 11px; }
+  .ajustes .aj-lista button small { display: none; }
+  .ajustes footer { min-height: 18px; margin: 0; padding-top: 2px; font-size: 10px; }
+  .ajustes .texto { min-height: 18px; font-size: 10px; }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .ajustes:has(.aj-plegable[open]) { gap: 4px; }
+  .ajustes:has(.aj-plegable[open]) .aj-seccion small,
+  .ajustes:has(.aj-plegable[open]) .aj-nota,
+  .ajustes:has(.aj-plegable[open]) .aj-lista button small { display: none; }
+  .ajustes:has(.aj-plegable[open]) .aj-seccion > * { min-height: 0; }
+  .ajustes:has(.aj-plegable[open]) label.volumen { min-height: 26px; }
+  .ajustes:has(.aj-plegable[open]) .cancion { min-height: 32px; }
+  .ajustes:has(.aj-plegable[open]) .interruptor { min-height: 36px; padding: 3px 8px; }
+  .ajustes:has(.aj-plegable[open]) .aj-doble button { min-height: 36px; }
+  .ajustes:has(.aj-plegable[open]) .aj-plegable > summary { min-height: 36px; padding: 4px 10px; }
+  .ajustes:has(.aj-plegable[open]) .aj-lista button { min-height: 34px; padding: 4px 8px; }
+  .ajustes:has(.aj-plegable[open]) footer { min-height: 20px; padding-top: 2px; }
+}

@@ -4,7 +4,9 @@ import type { TipoEdificio } from './catalogo';
 export const INICIALES: readonly TipoEdificio[] = ['lote', 'banda', 'brazo', 'ensacadora', 'muelle', 'recibo', 'casa', 'despulpadora', 'tanque', 'lavadora'];
 
 export type IdMejora = 'bodega' | 'cruces' | 'puente' | 'reparto' | 'abono' | 'secado' | 'trilla' | 'gancho' | 'honey' | 'natural' | 'caturra' | 'sl28' | 'geisha' | 'camas' | 'bio' | 'tienda' | 'cofer' | 'garrucha' | 'seleccion' | 'tostado' | 'marca';
-export interface Mejora { id: IdMejora; nombre: string; efecto: string; precio: number; /** Vacío si solo enseña un proceso nuevo a las máquinas que ya hay. */ abre: TipoEdificio[]; pide?: IdMejora }
+export interface Mejora { id: IdMejora; nombre: string; efecto: string; precio: number; /** Vacío si solo enseña un proceso nuevo a las máquinas que ya hay. */ abre: TipoEdificio[]; /** Lo que hay que tener antes; puede ser una o varias. */ pide?: IdMejora | readonly IdMejora[] }
+/** Los requisitos de una mejora, siempre en lista. */
+export const requisitos = (x: Mejora): readonly IdMejora[] => !x.pide ? [] : typeof x.pide === 'string' ? [x.pide] : x.pide;
 
 /** En el orden en que conviene comprarlas. */
 export const MEJORAS: readonly Mejora[] = [
@@ -22,9 +24,9 @@ export const MEJORAS: readonly Mejora[] = [
   { id: 'seleccion', nombre: 'Doble selección', efecto: 'La zaranda escoge el lavado: una pasada da excelso y dos, supremo. La mesa de escogida, a mano, deja selectos el honey y el natural.', precio: 1000, abre: ['zaranda', 'escogida'], pide: 'trilla' },
   { id: 'camas', nombre: 'Camas africanas', efecto: 'Malla elevada con aire por debajo: honey y natural secan un 30 % más rápido.', precio: 1500, abre: ['camas'], pide: 'honey' },
   { id: 'natural', nombre: 'Proceso natural', efecto: 'Seca la cereza entera en la marquesina, sin despulparla. Es el más lento y paga más que el honey, pero no deja pulpa.', precio: 2500, abre: [], pide: 'honey' },
-  { id: 'bio', nombre: 'Natural en biorreactor', efecto: 'Fermenta la cereza sin oxígeno y sécala en camas africanas: paga mucho más que el natural.', precio: 4000, abre: ['biorreactor'], pide: 'camas' },
+  { id: 'bio', nombre: 'Natural en biorreactor', efecto: 'Fermenta la cereza sin oxígeno y sécala en camas africanas: paga mucho más que el natural.', precio: 4000, abre: ['biorreactor'], pide: 'natural' },
   { id: 'tienda', nombre: 'Tienda', efecto: 'Compra afuera lo que la finca no da: fruta y abonos. El pedido llega y se paga solo. Al subirla de nivel trae más productos.', precio: 500, abre: ['tienda'], pide: 'abono' },
-  { id: 'cofer', nombre: 'Cofermentado', efecto: 'Fermenta la cereza con fruta de la Tienda y sácale sabor a un café sencillo. No es el más caro, pero sale rápido y con pocas máquinas.', precio: 3500, abre: ['cofermentador', 'secadora'], pide: 'bio' },
+  { id: 'cofer', nombre: 'Cofermentado', efecto: 'Fermenta la cereza con fruta de la Tienda y sácale sabor a un café sencillo. No es el más caro, pero sale rápido y con pocas máquinas.', precio: 3500, abre: ['cofermentador', 'secadora'], pide: ['tienda', 'natural'] },
   { id: 'tostado', nombre: 'Tostado en la finca', efecto: 'Tuesta el supremo, los selectos y el cofermentado, y véndelos en bolsa de un kilo. La pasilla sale como café corriente.', precio: 2000, abre: ['tostador', 'empacadora'], pide: 'seleccion' },
   { id: 'marca', nombre: 'Marca propia', efecto: 'Empaca el tostado en bolsa de 250 g, con el nombre de la finca. Paga 30 % más por kilo, pero va más despacio.', precio: 3000, abre: ['dosificadora'], pide: 'tostado' },
   { id: 'sl28', nombre: 'Semilla de SL28', efecto: 'El café de Kenia, con sabor a mora. Rinde dos tercios y paga más del doble que Castillo. Le da roya y solo recibe abono premium.', precio: 1200, abre: ['loteSl28'], pide: 'caturra' },
@@ -36,8 +38,8 @@ export const ARBOL: Record<IdMejora, readonly [number, number]> = {
   caturra: [0, 1], bodega: [1, 1], secado: [2, 1], cruces: [3, 1], reparto: [4, 1],
   sl28: [0, 2], abono: [1, 2], trilla: [2, 2], puente: [3, 2], gancho: [4, 2],
   geisha: [0, 3], tienda: [1, 3], honey: [2, 3], garrucha: [3, 3],
-  camas: [1, 4], seleccion: [3, 4],
-  bio: [1, 5], tostado: [3, 5],
-  cofer: [1, 6], marca: [3, 6],
-  natural: [2, 7],
+  natural: [2, 4], seleccion: [3, 4], camas: [4, 4],
+  bio: [4, 5], tostado: [3, 5],
+  marca: [3, 6],
+  cofer: [2, 7],
 };

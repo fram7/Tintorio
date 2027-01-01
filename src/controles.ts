@@ -89,6 +89,9 @@ export class Controles {
   private bajada: { px: number; py: number } | null = null;
   private dedo = { px: 0, py: 0 };
   private movido = false;
+  /** Con el dedo, sostener una pieza puesta abre su ficha aunque se esté construyendo. */
+  private sostener: ReturnType<typeof setTimeout> | null = null;
+  private largoHecho = false;
   /** Cuánto sube la pieza sobre el dedo al arrastrarla, para que no la tape. */
   private alza = 0;
   /** Banda o brazo que se girará si el toque no se vuelve arrastre. */
@@ -130,6 +133,7 @@ export class Controles {
         this.dedos.set(e.pointerId, { px: e.clientX, py: e.clientY });
         if (this.dedos.size > 1) return this.empezarPellizco();
       }
+      if (this.dedos.size <= 1) { this.largoHecho = false; this.cancelarSostener(); }
       this.deriva = { x: 0, y: 0 };
       this.cursor = this.bajada = this.dedo = { px: e.clientX, py: e.clientY };
       this.movido = !this.tacto;
@@ -140,6 +144,7 @@ export class Controles {
       const c = this.casilla()!;
       if (this.gesto === 'comprar') { this.mundo.historial.abrir(); this.pintando = true; this.pintar(c, true); return; }
       if (this.gesto) { this.esquina = c; return; }
+      this.empezarSostener(c);
       this.girable = this.buscarGirable(c);
       if (!this.herramienta || (this.girable && !this.traza)) { this.paneo = { px: e.clientX, py: e.clientY, movido: false, boton: 0 }; return; }
       if (this.tacto && !this.traza) { this.pendiente = true; return; }
@@ -150,7 +155,7 @@ export class Controles {
     lienzo.addEventListener('pointermove', (e) => {
       if (this.tacto && e.pointerType === 'mouse') return; // El ratón vuelve a mandar al hacer clic.
       if (this.dedos.has(e.pointerId)) this.dedos.set(e.pointerId, { px: e.clientX, py: e.clientY });
-      if (this.pellizco) return this.moverPellizco();
+      if (this.pellizco) return this.pedirPellizco();
       if (this.tacto) {
         if (!this.bajada) return;
         this.dedo = { px: e.clientX, py: e.clientY };
@@ -158,6 +163,7 @@ export class Controles {
         if (!this.movido) {
           if (lejos < TOLERANCIA) return; // Un dedo nunca queda quieto del todo: sigue siendo un toque.
           this.movido = true;
+          this.cancelarSostener();
           if (this.paneo) { this.paneo.px = e.clientX; this.paneo.py = e.clientY; this.paneo.movido = true; }
         }
         if (this.pendiente && this.herramienta && this.herramienta !== 'demoler') {
@@ -177,6 +183,7 @@ export class Controles {
         if (!this.paneo.movido && Math.hypot(dx, dy) < 5) return;
         this.paneo.movido = true;
         camara.mover(-dx / camara.escala, -dy / camara.escala);
+        if (this.seleccion) this.cerrarInfo();
         this.paneo.px = e.clientX; this.paneo.py = e.clientY;
         return;
       }
@@ -189,6 +196,7 @@ export class Controles {
     lienzo.addEventListener('pointerup', (e) => {
       this.dedos.delete(e.pointerId);
       if (this.pellizco) { if (!this.dedos.size) this.pellizco = null; return; }
+      if (this.largoHecho) { this.largoHecho = false; this.pendiente = false; this.cancelarTrazo(); this.paneo = null; this.levantar(); return; }
       if (this.tacto && !this.bajada) return;
       if (!this.tacto) this.cursor = { px: e.clientX, py: e.clientY };
       // Arrastrar la pieza de vuelta al menú es arrepentirse.
@@ -263,7 +271,7 @@ export class Controles {
   private set dir(d: Dir) { if (esDirigible(this.herramienta)) this.dirs[this.herramienta] = d; }
 
   /** Un dedo levantado no señala nada. */
-  private levantar() { this.bajada = null; this.girable = null; if (this.tacto) this.cursor = null; }
+  private levantar() { this.cancelarSostener(); this.largoHecho = false; this.bajada = null; this.girable = null; if (this.tacto) this.cursor = null; }
 
   private sobreMenu() { return this.tacto && this.movido && this.interfaz.sobreBarra(this.dedo.px, this.dedo.py); }
 
@@ -478,9 +486,28 @@ export class Controles {
 
   private soltarTodo() {
     if (this.quitando || this.pintando) this.mundo.historial.cerrar();
+    this.cancelarSostener();
     this.pintando = false;
     this.paneo = null; this.quitando = false; this.pendiente = false; this.esquina = null;
     this.cancelarTrazo();
+  }
+
+  private cancelarSostener() { if (this.sostener !== null) { clearTimeout(this.sostener); this.sostener = null; } }
+
+  /** Sostener una pieza puesta con el dedo abre su ficha sin tener que soltar antes la herramienta. */
+  private empezarSostener(c: Punto) {
+    this.cancelarSostener();
+    if (!this.tacto || !this.herramienta || (!this.mundo.en(c.x, c.y) && !this.mundo.campoEn(c.x, c.y))) return;
+    this.sostener = setTimeout(() => {
+      this.sostener = null;
+      if (!this.bajada || this.movido || this.pellizco) return;
+      const p = this.casilla(); if (!p) return;
+      if (!this.mundo.en(p.x, p.y) && !this.mundo.campoEn(p.x, p.y)) return;
+      this.largoHecho = true; this.pendiente = false; this.girable = null; this.cancelarTrazo(); this.paneo = null;
+      this.escoger(null);
+      this.seleccion = p; this.interfaz.tocado(); this.mostrarInfo(); this.destapar();
+      vibrar(12);
+    }, 520);
   }
 
   private leerPellizco() {
@@ -494,11 +521,23 @@ export class Controles {
     this.pellizco = this.leerPellizco();
   }
 
+  /** Los eventos de los dos dedos llegan por separado: se juntan en un solo cuadro para saber si van juntos o pellizcan. */
+  private pellizcoPendiente = false;
+  private pedirPellizco() {
+    if (this.pellizcoPendiente) return;
+    this.pellizcoPendiente = true;
+    requestAnimationFrame(() => { this.pellizcoPendiente = false; if (this.pellizco) this.moverPellizco(); });
+  }
+
   private moverPellizco() {
     const ahora = this.leerPellizco(), antes = this.pellizco!;
     if (!ahora) return; // Queda un solo dedo: se espera a que lo levante.
-    this.camara.mover((antes.px - ahora.px) / this.camara.escala, (antes.py - ahora.py) / this.camara.escala);
-    this.camara.acercar(ahora.distancia / antes.distancia, ahora.px, ahora.py);
+    const dx = ahora.px - antes.px, dy = ahora.py - antes.py, centro = Math.hypot(dx, dy), cambio = ahora.distancia - antes.distancia, tacto = Math.abs(cambio);
+    // Los dedos juntos mueven el mapa; al separarse o juntarse, acercan o alejan sin correrlo.
+    if (tacto > centro * 1.15 && tacto > 0.35) this.camara.acercar(ahora.distancia / antes.distancia, ahora.px, ahora.py);
+    else if (centro > 0.35) this.camara.mover(-dx / this.camara.escala, -dy / this.camara.escala);
+    else { this.pellizco = ahora; return; }
+    if (this.seleccion) this.cerrarInfo();
     this.pellizco = ahora;
   }
 
@@ -520,7 +559,7 @@ export class Controles {
   }
 
   /** Un brazo mal puesto se acomoda con un solo toque o clic. */
-  private torcido(c: Punto) { const e = this.mundo.en(c.x, c.y); return esBrazo(e) && this.mundo.malPuesto(e) !== null; }
+  private torcido(c: Punto) { const e = this.mundo.en(c.x, c.y); return esBrazo(e) && !this.mundo.giradoAMano(e) && this.mundo.malPuesto(e) !== null; }
   private acomodo = 0;
   private girarClic(c: Punto) {
     // Quien le da dos veces por costumbre no lo vuelve a dañar.
@@ -540,7 +579,7 @@ export class Controles {
       if (this.tacto) vibrar(12);
       return;
     }
-    const b = this.mundo.en(c.x, c.y), bien = esBrazo(b) ? this.mundo.malPuesto(b) : null;
+    const b = this.mundo.en(c.x, c.y), bien = esBrazo(b) && !this.mundo.giradoAMano(b) ? this.mundo.malPuesto(b) : null;
     if (bien !== null) pasos = (bien - (b as Brazo).dir + 4) % 4; // De una hacia donde sirve.
     this.enGrupo(() => this.mundo.rotar(c.x, c.y, pasos));
     const e = this.mundo.en(c.x, c.y);
@@ -891,8 +930,14 @@ export class Controles {
     if (!puesta) this.avisarEspera(1);
     if (esDirigible(tipo)) this.dirs[tipo] = dir;
     const e = this.mundo.en(o.x, o.y);
-    if (esBrazo(e)) this.vista.mostrarSentido(e);
+    if (esBrazo(e)) { if (this.dirManual || this.copia) this.mundo.marcarAMano(e); this.vista.mostrarSentido(e); }
     this.confirmar(o, EDIFICIOS[tipo].lado);
+    // Con el dedo, una pieza suelta no deja el menú abierto para poner otra: se suelta y queda puesta.
+    // Un toque más a la pieza abre su ficha. Las trazas sí siguen para trazar más.
+    if (this.tacto && !EDIFICIOS[tipo].traza && !this.dibuja) {
+      this.escoger(null);
+      return;
+    }
     if (!puesta) return;
     if ((tipo === 'filtro' && !this.dibuja && !this.copia?.filtro) || (tipo === 'tienda' && !this.dibuja && !this.copia)) this.abrirFiltro(c);
   }

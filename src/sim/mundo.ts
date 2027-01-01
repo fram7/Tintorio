@@ -7,7 +7,7 @@ import { abierto, casaNueva, cosasPara, esMascota, COSAS, cuartoDe, gastado, hit
 import { CUIDA, FINCA, LARGO_NOMBRE, NOMBRE_INICIAL, type IdFinca } from '../data/finca';
 import { SABERES, type MapaLibre } from '../data/libre';
 import { aprendido, NIVELES, permitidas, type Nivel, topeFinca } from '../data/niveles';
-import { INICIALES, MEJORAS, type IdMejora, type Mejora } from '../data/mejoras';
+import { INICIALES, MEJORAS, requisitos, type IdMejora, type Mejora } from '../data/mejoras';
 import { Historial } from './historial';
 import { Planos } from './planos';
 import { DX, DY, girar, opuesta, type Dir } from './direcciones';
@@ -519,7 +519,7 @@ export class Mundo {
   sabe(r: Receta) { return (!r.heredada || this.heredadas) && (!r.mejora || this.mejoras.has(r.mejora)); }
 
   /** Mejoras que ya se pueden comprar, alcance o no la plata. */
-  ofertas(): Mejora[] { return MEJORAS.filter((x) => this.permite(x.id) && !this.mejoras.has(x.id) && (!x.pide || this.mejoras.has(x.pide))); }
+  ofertas(): Mejora[] { return MEJORAS.filter((x) => this.permite(x.id) && !this.mejoras.has(x.id) && requisitos(x).every((p) => this.mejoras.has(p))); }
 
   /** Cura la roya de un lote a cambio de monedas. */
   fumigar(l: Lote | Campo): boolean {
@@ -633,6 +633,10 @@ export class Mundo {
 
   /** Los que quien juega giró a propósito: esos no se acomodan solos. */
   private readonly aMano = new WeakSet<Brazo>();
+  /** Si el brazo ya se giró a mano, se respeta aunque el juego lo vea al revés. */
+  giradoAMano(b: Brazo) { return this.aMano.has(b); }
+  /** Un brazo que se pone con la dirección escogida a mano tampoco se acomoda solo. */
+  marcarAMano(b: Brazo) { this.aMano.add(b); }
   /** Hacia dónde debería mirar un brazo que claramente está mal puesto; null si está bien o no se sabe. */
   malPuesto(b: Brazo): Dir | null {
     if (b.dobla) return null;
@@ -641,6 +645,8 @@ export class Mundo {
     // Con algo a cada lado solo está mal si al revés sí tiene sentido.
     if (origen && destino && esMaquina(origen) && esBanda(destino as Entidad) && this.leFalta(origen, destino as Banda)) return girar(b.dir, 2);
     if (origen && destino && origen !== destino && (this.encaja(origen, destino as Entidad) > 1 || this.encaja(destino as Entidad, origen) < 3)) return null;
+    // Entre bodega y banda sirven los dos sentidos: el que está puesto funciona y no se marca.
+    if (origen && destino && origen !== destino && ((origen.tipo === 'bodega' && esBanda(destino)) || (esBanda(origen) && (destino as Entidad).tipo === 'bodega'))) return null;
     const d = this.sugerirDir(b.x, b.y, b.tipo);
     return d === b.dir ? null : d;
   }

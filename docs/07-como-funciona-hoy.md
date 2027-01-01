@@ -37,8 +37,8 @@ Cuatro fincas, en orden (`src/data/niveles.ts`). Cada una empieza sin nada const
 | Monedas al llegar | 85 | 250 | 800 | 2.000 |
 | Comprarla cuesta | Te la da el abuelo | 200 | 2.000 | 10.000 |
 | Se aprende | Bodega, cruces, puente, divisor, abono, secado | Caturra, gancho, garrucha, exportación, *honey* | Selección, camas, natural, biorreactor, SL28 | Tienda, cofermentado, Geisha, tostado, marca propia |
-| Metas | Despulpar, fermentar, lavar, 3 costales de húmedo, El Samán, un puente, 4 trabajadores, 8 kg de abono, 3 de seco | 2 costales de seco, 4 de verde, mejorar una máquina, tres cafetales, comprar una mejora de la casa, 8 de Caturra, cafetal al otro lado de un cañón con garrucha, 3 de *honey* | Cuatro cafetales, 10 trabajadores, 20 costales de verde, 3 de supremo, 8 de anaeróbico, 8 de SL28 | Cuatro cafetales, sembrar Geisha, 15 costales de verde o tostado, 4 pacas de tostado, 3 costales de cofermentado, 1 paca de Geisha tostado, 4 pacas de 250 g con marca propia, 4 costales de Geisha anaeróbico |
-| Duración medida, a 1× | 65 min | 95 min | 106 min | 111 min |
+| Metas | Despulpar, fermentar, lavar, 3 costales de húmedo, El Samán, un puente, 4 trabajadores, 8 kg de abono, 3 de seco | 4 costales de verde, mejorar una máquina, una mejora de la casa en el Taller, 8 de Caturra, cafetal al otro lado de un cañón con garrucha, 3 de *honey* | 3 de supremo, 8 de anaeróbico, 8 de SL28 | Sembrar Geisha, 4 pacas de tostado, 3 costales de cofermentado, 1 paca de Geisha tostado, 4 pacas de 250 g con marca propia, 4 costales de Geisha anaeróbico |
+| Duración con las metas anteriores, a 1× | 65 min | 95 min | 106 min | 111 min |
 
 - **En el Valle la plata inicial solo alcanza para el cafetal pequeño**, que es gratis. El Samán cuesta 150: 110 del terreno y 40 de semilla. Las 85 monedas quedan libres: toda la primera línea, hasta el café lavado, se arma con piezas gratis.
 - **El Beneficio (despulpadora, tanque y lavadora) viene de entrada.** Antes se compraba y tocaba quitar lo armado para rehacerlo. A quien ya lo había comprado se le devuelven las 90 monedas y conserva su orgullo.
@@ -137,18 +137,17 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 - **Las iguales / Toda la línea:** sube de una vez todas las piezas del mismo tipo que van en el mismo nivel; en las bandas, solo las unidas entre sí.
 - **Cuánto falta:** Mejoras y «Comprar todo» estiman los minutos con lo vendido en los últimos 5 (`mundo.demora`).
 - **Girar e invertir garruchas, puentes y subterráneas** son dos botones de la ficha. «Girar» (o `R`) sale en la última torre de un cable y cambia hacia dónde entrega: al frente, derecha o izquierda (`girarPar`). «Invertir» sale en todas las puntas y voltea el sentido completo, con lo que lleva (`invertirPar`). Si hay otra torre esperando en la misma línea, no se deja, para no unir cables sin pagarlos.
-- **El comienzo del Cauca** se guía como el del Valle (`deLaMano`, `src/sim/linea.ts`): cuatro metas cortas (`siembra`, `gente`, `lavado`, `seco`) y brilla dónde va cada pieza, incluida la compostera, porque allá la pulpa ya no se bota sola. Quien probó llegó sin saber por dónde empezar.
-- **El comienzo del Huila** se guía igual (`siembra`, `cuadrilla`, `linea`, `verde`), con una segunda compostera para el cisco. **Puente y garrucha** solo cumplen su meta cuando algo cruza (`cruzo`, `src/data/niveles.ts`): quien probó instaló la garrucha y nunca la usó. Las metas sin `clave` se numeran por orden: no ponerles clave después, o las partidas guardadas marcan otra.
+- **El Cauca, el Huila y la Sierra no repiten el tutorial:** sus metas van directo a lo nuevo de cada finca (`exporta`, `mejora`, `casa`, `caturra`, `garrucha`, `honey`; `supremo`, `bio`, `sl28`; `geisha`, `tostado`, `cofer`, `geishaTostado`, `marca`, `oro`). Ya no están las de sembrar, poner el Recibo ni armar la línea. **Puente y garrucha** solo cumplen su meta cuando algo cruza (`cruzo`, `src/data/niveles.ts`): quien probó instaló la garrucha y nunca la usó. Todas las metas llevan `clave`; las viejas se migran al abrir la partida (`METAS_VIEJAS` en `src/save/partida.ts`) y lo que se quitó pasa a regalo, para no perder orgullo.
 - **Tips del abuelo** (`src/sim/tips.ts`): quien probó no lee ayudas, así que salen cuando pasa el problema, una vez por visita, en una frase, y brillan el sitio y la pieza. El más nuevo es el del **brazo que no sirve** (`src/sim/destinos.ts`): si nada de lo que sale de una pieza le sirve a la siguiente, o el comprador no lo compra, dice adónde va. Sale a los 8 segundos, o al tercer intento de quien pone y quita. Los otros dos: brazo que tranca la banda (gancho filtro) y roya (abono).
 - **Las mejoras de la casa** dicen primero qué ganas, en una frase completa (`ver`, `src/data/finca.ts`), y después el nombre y el cuento. Quien probó vio «Todos pagan +5 %», no lo entendió y lo ignoró.
 - **El abono** era un hueco: quien probó no supo que se vende ni cómo ponérselo a las matas, y esperaba que la gente lo cargara. Ahora la meta «Abona un cafetal» viene después de «Haz abono»; en las dos brilla dónde va la pieza que sigue cuando se puede saber (`loDelAbono`, `src/sim/linea.ts`), y las fichas de la compostera y del cafetal dicen que lo lleva un brazo y cuánto pagan por el que sobre.
-- **La guía desde la ficha:** «Verla en la guía» abre la página de esa máquina (`guia.html#edificios-compostera`). Casi nadie la abría desde el menú.
 - **Brazos al revés:** era lo que más enredaba a quien empieza. `malPuesto` (`src/sim/mundo.ts`) sabe cuándo un brazo claramente mira al lado equivocado: compara lo que produce una pieza con lo que recibe la otra. Con eso:
   - Al poner una máquina, los brazos que la esperaban al lado se voltean solos (`acomodarBrazos`), menos los que se giraron a mano y lo que se pega copiado.
   - Al que quede al revés le sale un botón amarillo encima, y se acomoda con un solo toque o clic. También los ganchos.
+  - Si ya se giró a mano, se respeta y se puede seguir girando por los cuatro lados aunque el aviso siga; no vuelve solo a la dirección que el juego prefiere.
   - Al poner, tocar o girar un brazo salen los letreros «Agarra» y «Suelta».
   - El tutorial lo practica dos veces, con el mismo botón.
-- **Girar:** en el computador, doble clic; un clic abre la ficha. En el celular, el primer toque abre la ficha y los siguientes giran. Con una pieza en la mano, un toque gira.
+- **Girar:** en el computador, doble clic; un clic abre la ficha. En el celular, el primer toque abre la ficha y los siguientes giran. Con una pieza en la mano, un toque gira. Al soltar una pieza suelta (brazo, máquina, casa…) se cierra el modo de construir y la pieza queda puesta; un toque más abre su ficha (para escoger el doblez del brazo o ver lo que lleva). «Listo» queda para las trazas (bandas, puentes, garruchas y subterráneas). Sostener una pieza puesta abre su ficha aunque se esté construyendo, y mover el mapa cierra la ficha abierta. Acostado, Mejoras, Ajustes, Controles y las fichas caben sin deslizarse.
 - **El lindero:** el mapa se corre por los cuatro lados lo que tapan los menús, hasta ver la cerca completa. Afuera sigue la tierra del vecino, más oscura, donde no se construye. Donde pasa el camino hay un portón.
 
 ### Velocidad de bandas y brazos
@@ -181,8 +180,10 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Teclas:** `Q` y `E` cambian de pestaña del menú, `H` abre los controles, `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el botón «Controles» (`src/data/controles.ts`): con ratón muestra teclas; con los dedos, gestos.
 
 ## Menú y ventanas
-- **Pestañas:** Conectar va de primero por ser lo más usado, aunque la finca abre en Campo. Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café y la bodega; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
+- **Pestañas:** Conectar va de primero por ser lo más usado, aunque la finca abre en Campo. Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café, y la bodega va en Campo con la casa y la compostera; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
 - **Ventanas:** Mejoras (al tocar la plata), Mapa, Guía, Controles y Ajustes tienen cada una su botón. En el celular están en ☰.
+- **Reportar:** en Ajustes, «Reportar un bug o sugerencia» abre un formulario que envía el texto a `/api/reporte` (`src/servidor/reporte.js`, copiada a `publico/_worker.js` al publicar). La función de Cloudflare crea el issue en GitHub con el token `GITHUB_TOKEN` guardado como secreto; quien juega no necesita cuenta de GitHub ni sale del juego. El issue es público y no lleva el nombre de la persona ni el de la finca. Si el token falta, el formulario dice que no se pudo enviar.
+- **Mientras carga:** al cambiar de finca, entrar a la escuelita o a una clase, recargar o poner al día una finca que estuvo sola, cubre la pantalla un panel crema con un pocillo de tinto y su humo animado (`#cargando` en `index.html`, `src/ui/cargando.ts`). El HTML lo trae puesto, así que se ve antes de que cargue el juego; se quita cuando ya hay un cuadro dibujado debajo y respeta `prefers-reduced-motion`.
 - **Escoger producto:** el selector de filtros, ganchos, bodega y empaque va por familias.
 
 ## Sonido
@@ -327,11 +328,11 @@ Se abre con el botón **Mejoras** o al tocar una pieza gris. Al llegar desde una
 | *Honey* | 1.600 | Café de exportación | Despulpadora de honey y proceso *honey* |
 | Camas africanas | 1.500 | *Honey* | Camas |
 | Natural | 2.500 | *Honey* | Proceso natural |
-| Biorreactor | 4.000 | Camas africanas | Natural anaeróbico |
+| Biorreactor | 4.000 | Natural | Natural anaeróbico |
 | Garrucha | 300 | Puente | Garrucha |
 | Selección | 1.000 | Café de exportación | Zaranda y mesa de escogida |
 | Tienda | 500 | Abono | Tienda |
-| Cofermentado | 3.500 | Biorreactor | Cofermentador y secadora |
+| Cofermentado | 3.500 | Tienda y Natural | Cofermentador y secadora |
 | Tostado | 2.000 | Selección | Tostador y empacadora de kilo |
 | Marca propia | 3.000 | Tostado | Empacadora de 250 g |
 
@@ -421,7 +422,7 @@ Los nombres internos de los compradores no cambiaron, para no dañar las partida
 - **Local del comprador:** sale en la ficha del Despacho, en el aviso de comprador nuevo y en la guía. En el mapa, cada Despacho lleva el logo de su comprador en el mismo lado del patio en los tres transportes (el frente y la derecha del vehículo, siempre derecho); en Servientrega y Avianca se quitó un adorno del piso para hacerle sitio (`LETRERO` y `PATIO` en `src/render/vista.ts` y `src/render/marcas/arte.js`).
 - **Nequi:** se asoma cuando un viaje paga al menos 25 % más que el último récord avisado (`mundo.mejorVenta`). No regala plata. En computador llega por la izquierda, en el espacio del menú; en celular, por el centro de abajo. Los avisos van espaciados al menos **un minuto de reloj** (`CADA_AVISO`): a 3× o 10× no se adelantan, y lo que dura en pantalla tampoco cambia.
 - **Rappi:** cada 6 minutos de reloj (no de juego; a 3× o 10× no se adelanta) llega una moto a la casa y espera 40 segundos. Al tocarla paga lo que se vende en 20 segundos, mínimo 5 (`mundo.cobrarDomicilio`). No llega si no hay ventas.
-- **Ajustes:** el aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
+- **Ajustes:** arriba quedan Sonido, Avisos, Tus fincas y Ayuda; «Aprender», «Pruebas» y «Empezar de cero» se despliegan con un toque y empiezan cerrados. Dentro de Aprender, la escuelita, cada clase desbloqueada, el abuelo y la presentación llevan su dibujo y color. Todo cabe sin deslizarse en computador, celular y acostado (`enAjustes`). El aviso de Nequi y la moto de Rappi se apagan por separado (`src/ui/visitas.ts`).
 - **La nevera:** un solo tarro de Axion, que se destapa: guarda fríjoles con arroz.
 - **En la casa:** la cámara se acerca a lo que se toca: nevera, congelador, alacena, mesa de la cocina, olla, mecedora, televisor y mesa del patio. Cada producto es un dibujo de `PROD` en `src/render/marcas/arte.js`.
 

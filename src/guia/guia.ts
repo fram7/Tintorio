@@ -334,7 +334,10 @@ function novedades() {
     const a = crear('article', 'pieza'), cab = crear('header'), lista = crear('ul');
     cab.append(crear('b', 'cual', `v${n.version}`), crear('h2', '', n.titulo), crear('small', '', n.version === version ? `${n.fecha} · la que tienes` : n.fecha));
     for (const [que, dice] of n.cambios) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); lista.append(li); }
-    if (n.dibujos) { const f = crear('div', 'dibujos'); for (const [cual, dice] of n.dibujos) { const q = crear('figure'); q.append(cual.startsWith('suena-') ? botonQueSuena(cual.slice(6), dice) : dibujoNuevo(cual), crear('figcaption', '', dice)); f.append(q); } a.append(cab, f, lista); } else a.append(cab, lista);
+    a.append(cab);
+    if (n.resumen) a.append(crear('p', 'resumen', n.resumen));
+    if (n.dibujos) { const f = crear('div', 'dibujos'); for (const [cual, dice] of n.dibujos) { const q = crear('figure'); q.append(cual.startsWith('suena-') ? botonQueSuena(cual.slice(6), dice) : dibujoNuevo(cual), crear('figcaption', '', dice)); f.append(q); } a.append(f); }
+    a.append(lista);
     s.append(a);
   }
   return s;
@@ -364,7 +367,7 @@ function autor() {
     ['La gente', 'Varias personas lo probaron. Donde se enredaban, cambiaba la manera de enseñar.'],
     ['Las herramientas', 'Claude Opus 5.6 en Claude Code hizo casi todo. DeepSeek V4.1 Flash, en opencode, ayudó al final. La voz del abuelo, la música y los sonidos son de ElevenLabs.'],
   ] as const) { const li = crear('li'); li.append(crear('strong', '', `${que}.`), ` ${dice}`); pasos.append(li); }
-  const n = crear('article', 'pieza numeros'), tablero = crear('div', 'tablero'); n.append(crear('h2', '', 'En números'), tablero, crear('p', 'nota', 'Hasta la versión 0.9.0. Las horas son aproximadas y no cuentan los descansos. Un token es un pedacito de palabra.'));
+  const n = crear('article', 'pieza numeros'), tablero = crear('div', 'tablero'); n.append(crear('h2', '', 'En números'), tablero, crear('p', 'nota', 'Hasta la versión 0.9.1. Un token es un pedacito de palabra.'));
   tablero.innerHTML = CIFRAS;
   const v = crear('article', 'pieza'), enlaces = crear('p', 'enlaces'); v.append(crear('h2', '', 'Mira por dentro y escríbeme'), crear('p', '', 'El código está abierto para que lo mires. Si juegas, cuéntame cómo te fue.'), enlaces);
   for (const [url, dice] of [['https://github.com/fram7/Tintorio', 'Código en GitHub'], ['https://www.instagram.com/fram07/', 'Instagram: @fram07']] as const) { const l = crear('a', '', dice); l.href = url; l.target = '_blank'; l.rel = 'noopener'; enlaces.append(l); }

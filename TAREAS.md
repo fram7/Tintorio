@@ -3,13 +3,13 @@
 ## Dónde vamos
 **Al terminar cada sesión, actualiza esta parte.** Es lo que lee la siguiente IA para no empezar de cero.
 
-*31 de diciembre de 2026*
+*1 de enero de 2027*
 
 | | |
 |---|---|
-| Publicado en tintorio.pages.dev | **0.9.0** |
-| En GitHub | **0.9.0**, igual a lo publicado, con el video y la documentación |
-| En la carpeta, sin commit ni publicar | Nada |
+| Publicado en tintorio.pages.dev | **0.9.1**, con todos los ajustes del celular, la calidad de vida, la carga con tinto, las metas directas a lo nuevo, el árbol como la guía, la guía con resumen, el tablero sin horas por día, el reporte de bugs/sugerencias que crea un issue en GitHub y el rediseño de Ajustes con dibujos por clase y el bicho-grano de café |
+| En GitHub | **0.9.0** del commit `45460eb`, sin los cambios de la 0.9.1 |
+| En la carpeta, sin commit ni push | Lo mismo que está publicado en la página; listo para subir a GitHub cuando Francisco lo pida |
 
 **Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle nace fija como «La finca del abuelo». Está probada.
 
@@ -18,6 +18,8 @@
 **Qué trae la 0.9.0:** el barco del exportador es La Gaviota, con contenedores de diez navieras, con permiso confirmado (`gaviota` en `src/render/marcas/arte.js`); doce máquinas con dibujo nuevo de fotos reales (`src/render/maquinas/nuevas.js`, animadas con `src/render/tiras.ts`); la despulpadora de honey (80 monedas, se aprende en el Cauca con Proceso honey: 4 kg de cereza dan 3 de baba de honey y solo 1 de pulpa; las líneas viejas de honey siguen funcionando con recetas heredadas en las partidas de antes de la 0.9.0); Café Pergamino reemplaza a Differente Coffee (logo, local, emblema, aviso de Nequi y comprador; con permiso confirmado, y las 4 frases de las clases ya regrabadas); el dibujo de cada máquina va más rápido según su mejora; la guía anima las máquinas en Rutas del café, Piezas y niveles y Novedades; el abuelo habla en la escuelita, las clases y las metas; la moto de Rappi pita al tocarla; la subterránea muestra en la vista previa si la boca será entrada o salida (la segunda ya se ve girada antes de ponerla), el brazo se orienta por la boca para sacar de la salida y llevar a la entrada, toma de la subterránea aunque las bocas se hayan puesto una por una, el reactor y el cofermentado quedan arriba del natural en el árbol de Mejoras, suben los precios de honey y natural (desbloqueos y edificios), y el aviso de Nequi espera un minuto de reloj entre uno y otro.
 
 **Agregado después a la 0.9.0, sin cambiarle el número:** «Quién lo hizo», en la guía, trae el retrato de Francisco (`src/guia/retrato.js`; al tocarlo se sube las gafas), cómo se hizo con Claude, un tablero con cifras medidas (`src/guia/cifras.ts`) y enlaces a GitHub e Instagram. La etiqueta `v0.9.0` quedó en el commit anterior.
+
+**Qué trae la 0.9.1 (publicada):** mejoras de jugabilidad móvil, ventanas que caben acostadas, brazos girados a mano respetados, pantalla de carga con un tinto, metas del Cauca, Huila y Sierra directo a lo nuevo, Bodega en Campo y mejoras en grupo. El Reactor ahora pide Natural y queda después de Natural en el árbol, y el Cofermentado queda de último y pide Tienda y Natural (por historia). La guía estrena el resumen de la versión y el tablero de «Quién lo hizo» ya no muestra horas por día: deja tokens, modelos y versiones. En Ajustes se puede reportar un bug o sugerencia: una función de Cloudflare (`publico/_worker.js`) crea el issue en GitHub sin salir del juego ni pedir cuenta; el secreto `GITHUB_TOKEN` quedó cifrado en Cloudflare y se probó con el issue #1. Ajustes quedó rediseñado: lo importante arriba, Aprender con dibujos y color por clase, Pruebas y Empezar de cero plegables y todo sin deslizarse; el bicho de reportar es un grano de café con su raya y sin ojos.
 
 **Forma nueva de trabajar (31 de diciembre de 2026):** quien habla con Francisco orquesta y los agentes hacen el trabajo; ver «Cómo se reparte el trabajo» en `AGENTS.md`. Ya trabajó el revisor; faltan por estrenar el constructor, el dibujante y todos en opencode. Si algo estorba, ajústalo.
 

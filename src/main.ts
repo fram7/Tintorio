@@ -14,6 +14,7 @@ import { armarMuestra } from './sim/muestra';
 import { abrirClase, CLASE, CLASES_VISTAS, claseAbierta, ACTUAL, libreAbierto, anotarHistoria, APUNTE, mapaDe, copiarPartida, puestoLibre, ultima, ULTIMA, sinJugar, enEscuela, ESCUELA, marcarEscuela, vieneDeEscuela, atraso, CARTAS, enVenta, historia, AVANCE, escogida, leerReloj, PARTIDAS, pasar, ponerPruebas, PRUEBAS, PUBLICO, recordar, RELOJ, USADOS, nombreParaFinca, anotarNombre } from './save/fincas';
 import { Interfaz } from './ui/interfaz';
 import { abrirEscuela } from './ui/escuela';
+import { mostrarCargando, salirCargando, terminarCarga } from './ui/cargando';
 import { AvisoPlata, Domicilio } from './ui/visitas';
 import { version } from '../package.json';
 import { Datos, Observador } from './datos';
@@ -31,11 +32,9 @@ const compartido = leerCodigo(new URLSearchParams(location.search).get('mapa') ?
 const llegada = () => { let viene = 'directo'; try { if (document.referrer) viene = new URL(document.referrer).hostname; } catch { /* Sin dato. */ } return { viene: viene === location.hostname ? 'el juego' : viene, en_marco: window !== window.parent }; };
 /** Corre de una vez lo que la finca hizo sola, por tandas para que la pantalla no se congele. */
 async function ponerseAlDia(m: Mundo, pasos: number) {
-  const cartel = document.createElement('p');
-  cartel.className = 'al-dia'; cartel.textContent = 'La finca se pone al día…'; document.body.append(cartel);
+  mostrarCargando('La finca se pone al día');
   let gano = 0;
   while (pasos > 0) { const n = Math.min(pasos, 2400); await new Promise((r) => setTimeout(r)); gano += m.ponerAlDia(n); pasos -= n; }
-  cartel.remove();
   return gano;
 }
 
@@ -50,7 +49,7 @@ async function iniciar() {
 
   const datos = new Datos(PUBLICO && !PRUEBAS ? import.meta.env.VITE_DATOS_URL ?? '' : '', import.meta.env.VITE_DATOS_CLAVE ?? '', localStorage, { version, tactil: matchMedia('(pointer: coarse)').matches, pantalla: Math.min(innerWidth, innerHeight) < 500 ? 'celular' : innerWidth < 1100 ? 'mediana' : 'grande' });
   const clase = compartido ? null : claseAbierta();
-  if (clase) return abrirEscuela(app, document.getElementById('ui')!, datos, { estrena: false, apunte: null, clase, anotar: () => {}, salir: () => { abrirClase(null); location.reload(); } });
+  if (clase) return abrirEscuela(app, document.getElementById('ui')!, datos, { estrena: false, apunte: null, clase, anotar: () => {}, salir: () => { abrirClase(null); salirCargando(() => location.reload()); } });
   if (!compartido && (enEscuela() || opciones.has('escuela'))) {
     const valle = PARTIDAS[0]!, estrena = sinJugar(valle);
     return abrirEscuela(app, document.getElementById('ui')!, datos, {
@@ -58,7 +57,7 @@ async function iniciar() {
       salir: (s) => {
         // Nunca se pisa un Valle ya jugado, aunque se haya empezado en otra pestaña.
         if (s !== 'vuelve' && sinJugar(valle)) { if (s === 'nueva') localStorage.removeItem(valle.clave); else localStorage.setItem(valle.clave, s.finca); recordar(valle.id); }
-        localStorage.removeItem(APUNTE); marcarEscuela('lista'); void datos.enviar(); location.href = location.pathname;
+        localStorage.removeItem(APUNTE); marcarEscuela('lista'); void datos.enviar(); salirCargando(() => { location.href = location.pathname; });
       },
     });
   }
@@ -119,7 +118,7 @@ async function iniciar() {
     deshacer: () => controles.deshacer(),
     rehacer: () => controles.rehacer(),
     comprar: (id) => { const si = mundo.comprar(id); if (si) sonar('logro'); return si; },
-    reiniciar: () => { anotarNombre(mundo.nombre); guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); location.reload(); },
+    reiniciar: () => { anotarNombre(mundo.nombre); guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); salirCargando(() => location.reload()); },
     filtrar: (t) => controles.filtrar(t),
     copiar: () => controles.copiar(),
     mover: () => controles.mover(),
@@ -148,13 +147,13 @@ async function iniciar() {
       if (!p) return 'Ya tienes doce mapas guardados. Borra uno para crear este.';
       if (sinGuardado) return 'Tu navegador no deja guardar, así que no se puede crear.';
       try { guardarAhora(); if (!ya) { localStorage.setItem(p.clave, recien(l)); mira.uso('libre'); } recordar(p.id); if (compartido && enEscuela()) marcarEscuela(null); } catch (e) { console.error(e); if (!ya) localStorage.removeItem(p.clave); return 'No hay espacio para guardar otro mapa. Borra alguno que no uses.'; }
-      void datos.enviar(); location.href = location.pathname;
+      void datos.enviar(); salirCargando(() => { location.href = location.pathname; });
       return null;
     },
     borrarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || id === partida.id) return; try { const g = localStorage.getItem(p.clave); if (g) anotarNombre((JSON.parse(g) as { nombre?: string }).nombre ?? ''); } catch { /* Si no se puede leer, igual se borra. */ } localStorage.removeItem(p.clave); p.libre = null; },
     copiarLibre: (id) => { const p = PARTIDAS.find((x) => x.id === id); if (!p?.libre || (id === partida.id && !guardarAhora())) return null; try { return copiarPartida(p); } catch (e) { console.error(e); return null; } },
-    cerrarLibre: () => { if (!guardarAhora() && guardando) return false; recordar(ultima()); location.href = location.pathname; return true; },
-    viajar: (id) => { guardarAhora(); recordar(id); location.href = location.pathname; },
+    cerrarLibre: () => { if (!guardarAhora() && guardando) return false; recordar(ultima()); salirCargando(() => { location.href = location.pathname; }); return true; },
+    viajar: (id) => { guardarAhora(); recordar(id); salirCargando(() => { location.href = location.pathname; }); },
     comprarFinca: (n) => {
       if (!nivel || !guardando || !enVenta(n) || mundo.monedas < n.vale) return false;
       mundo.monedas -= n.vale; mira.anotar('compra_finca', { compra: n.id }); anotarHistoria({ compradas: [...historia().compradas, n.id] }); guardarAhora();
@@ -163,7 +162,7 @@ async function iniciar() {
     completar: () => { guardarAhora(); const si = !!nivel && guardando && pasar(nivel.id); if (si) mira.anotar('completa'); return si; },
     opinar: (que) => { mira.anotar('opina', { que }); void datos.enviar(); },
     datos,
-    probar: (si) => { guardarAhora(); ponerPruebas(si); location.href = location.pathname; },
+    probar: (si) => { guardarAhora(); ponerPruebas(si); salirCargando(() => { location.href = location.pathname; }); },
     armar: async () => {
       const m = new Mundo(mapaDe(partida), nivel);
       if (nivel) m.estrenar(nivel, nombreParaFinca(nivel) ?? undefined);
@@ -171,16 +170,16 @@ async function iniciar() {
       guardando = false;
       await ponerseAlDia(m, 72_000);
       localStorage.setItem(CLAVE, guardar(m, original, reloj));
-      location.reload();
+      salirCargando(() => location.reload(), 'La finca se pone al día');
     },
-    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, USADOS, ESCUELA, APUNTE, CLASE, CLASES_VISTAS]) localStorage.removeItem(k); location.href = location.pathname; },
-    escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) location.href = location.pathname; },
-    clase: (id) => { guardarAhora(); if (abrirClase(id)) location.reload(); },
+    borrarTodo: () => { guardando = false; datos.olvidar(); for (const k of [...PARTIDAS.map((p) => p.clave), ACTUAL, ULTIMA, AVANCE, RELOJ, CARTAS, USADOS, ESCUELA, APUNTE, CLASE, CLASES_VISTAS]) localStorage.removeItem(k); salirCargando(() => { location.href = location.pathname; }); },
+    escuela: () => { guardarAhora(); localStorage.removeItem(APUNTE); if (marcarEscuela('curso')) salirCargando(() => { location.href = location.pathname; }); },
+    clase: (id) => { guardarAhora(); if (abrirClase(id)) salirCargando(() => location.reload()); },
     velocidad: (v) => controles.ritmo(v),
     irA: (x, y) => { camara.x = x; camara.y = y; camara.limitar(); },
     senalar: (a) => vista.pulso(a.x, a.y, a.lado, 0xf2b632, a.alto),
     guardar: guardarAhora,
-    reabrir: () => { guardando = false; location.href = location.pathname; },
+    reabrir: () => { guardando = false; salirCargando(() => { location.href = location.pathname; }); },
   }, partida.id, carga || opciones.has('medir'));
   controles.interfaz = interfaz;
   const mira = new Observador(datos, mundo, partida.id, () => controles.velocidad, interfaz.primeros, llegada());
@@ -227,7 +226,7 @@ async function iniciar() {
     guardarAhora();
     return true;
   };
-  if (fallo) interfaz.avisarDanada(danada !== null ? apartar : null, presentar); else if (mudada) interfaz.avisarMudanza(); else if (compartido) { history.replaceState(null, '', location.pathname); interfaz.invitar(compartido, () => { if (enEscuela()) location.reload(); else presentar(); }); } else presentar();
+  if (fallo) interfaz.avisarDanada(danada !== null ? apartar : null, presentar); else if (mudada) interfaz.avisarMudanza(); else if (compartido) { history.replaceState(null, '', location.pathname); interfaz.invitar(compartido, () => { if (enEscuela()) salirCargando(() => location.reload()); else presentar(); }); } else presentar();
   if (solo > 1200 && !fallo) interfaz.contarAusencia(Math.round(solo / 1200), gano);
   if (carga) { escenarioCarga(mundo); camara.zoom = 0; camara.limitar(); }
 
@@ -245,7 +244,7 @@ async function iniciar() {
   });
 
   const PASO = 1 / TPS;
-  let previo = performance.now(), acumulado = 0, ultimaLectura = 0, cuadros = 0, trabajo = 0;
+  let previo = performance.now(), acumulado = 0, ultimaLectura = 0, cuadros = 0, trabajo = 0, pintado = false;
   const cuadro = (ahora: number) => {
     const segundos = Math.min(0.25, Math.max(0, (ahora - previo) / 1000));
     previo = ahora;
@@ -256,6 +255,7 @@ async function iniciar() {
     controles.cuadro(segundos);
     if (ritmo && !enEscuela()) domicilio.avanzar(segundos);
     vista.dibujar(acumulado / PASO, segundos * ritmo, controles.herramienta !== null);
+    if (!pintado) { pintado = true; terminarCarga(); }
     trabajo += performance.now() - t0;
     cuadros++;
     if (ahora - ultimaLectura > 250) {
@@ -274,5 +274,6 @@ async function iniciar() {
 
 iniciar().catch((error: unknown) => {
   console.error(error);
+  terminarCarga();
   document.getElementById('ui')!.textContent = 'No se pudo iniciar el juego. Revisa que el navegador tenga WebGL activo.';
 });

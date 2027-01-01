@@ -9,8 +9,63 @@
   <meta name="apple-mobile-web-app-title" content="Tintorio" />
   <title>Tintorio</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='17' r='12' fill='%23c8352b'/><path d='M16 6c2-4 6-5 9-4-1 4-5 6-9 4z' fill='%233c7a3f'/></svg>" />
+  <style>
+    /* La pantalla de carga va en el HTML para que se vea antes de que cargue el juego. */
+    #cargando { --tinta: #33241a; position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: radial-gradient(circle at 50% 42%, rgba(255, 249, 232, .9), rgba(255, 249, 232, 0) 58%), repeating-linear-gradient(135deg, rgba(51, 36, 26, .03) 0 2px, transparent 2px 16px), #ead8b2; color: var(--tinta); font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; transition: opacity .32s ease; }
+    #cargando, #cargando * { box-sizing: border-box; }
+    #cargando[hidden] { display: none; }
+    #cargando.fuera { opacity: 0; pointer-events: none; }
+    .carga-hoja { position: relative; width: min(300px, 100%); padding: 16px 22px 21px; display: grid; justify-items: center; gap: 4px; overflow: hidden; border: 2px solid var(--tinta); border-radius: 12px; background: #fbf1d9; box-shadow: 0 6px 0 rgba(40, 26, 16, .32), 0 18px 40px rgba(40, 26, 16, .18); text-align: center; }
+    .carga-hoja::after { content: ''; position: absolute; inset: auto 0 0; height: 6px; background: linear-gradient(90deg, #f2b632 0 34%, #1d5f8a 34% 67%, #c8352b 67%); }
+    .carga-marca { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+    .carga-svg { display: block; height: clamp(88px, 22vh, 148px); width: auto; max-width: 100%; margin: 2px 0 0; overflow: visible; }
+    .carga-svg .vapor { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: carga-humo 2.7s ease-in-out infinite; }
+    .carga-svg .v1 { animation-delay: -2.1s; } .carga-svg .v2 { animation-delay: -1.4s; } .carga-svg .v3 { animation-delay: -.7s; }
+    .carga-svg .chapoteo { transform-box: fill-box; transform-origin: 50% 50%; animation: carga-chapoteo 2.7s ease-in-out infinite; }
+    .carga-dice { margin: 2px 0 0; display: flex; align-items: baseline; justify-content: center; gap: 1px; min-height: 1.35em; font-size: 15px; font-weight: 700; line-height: 1.35; color: #75604c; white-space: nowrap; }
+    .carga-puntos { display: inline-flex; width: 1.2em; text-align: left; }
+    .carga-puntos i { font-style: normal; opacity: .25; animation: carga-punto 1.25s ease-in-out infinite; }
+    .carga-puntos i:nth-child(2) { animation-delay: .2s; } .carga-puntos i:nth-child(3) { animation-delay: .4s; }
+    @keyframes carga-humo { 0% { transform: translateY(7px) scale(.92); opacity: 0; } 28% { opacity: .85; } 62% { opacity: .55; } 100% { transform: translateY(-15px) scale(1.08); opacity: 0; } }
+    @keyframes carga-chapoteo { 50% { transform: scaleX(1.04) translateY(.4px); } }
+    @keyframes carga-punto { 40% { opacity: 1; transform: translateY(-1px); } }
+    @media (max-height: 420px) { .carga-hoja { padding: 11px 20px 17px; gap: 2px; } .carga-marca { font-size: 22px; } .carga-svg { height: 78px; } .carga-dice { font-size: 14px; } }
+    @media (prefers-reduced-motion: reduce) { #cargando { transition: none; } .carga-svg .vapor { animation: none; opacity: .65; } .carga-svg .chapoteo { animation: none; } .carga-puntos i { animation: none; opacity: 1; } }
+  </style>
 </head>
 <body>
+  <div id="cargando">
+    <div class="carga-hoja">
+      <h1 class="carga-marca">Tintorio</h1>
+      <svg class="carga-svg" viewBox="0 0 200 170" aria-hidden="true">
+        <defs>
+          <clipPath id="carga-taza"><path d="M52 80h94c0 34-13 58-47 58s-47-24-47-58z"/></clipPath>
+        </defs>
+        <g fill="none" stroke="#9c8466" stroke-width="5" stroke-linecap="round">
+          <g class="vapor v1"><path d="M76 60c-7-9 7-15 0-25c-6-8 4-12 0-19"/></g>
+          <g class="vapor v2"><path d="M101 58c-8-10 8-17 0-28c-7-10 5-14 0-21"/></g>
+          <g class="vapor v3"><path d="M126 60c-7-9 7-15 0-25c-6-8 4-12 0-19"/></g>
+        </g>
+        <ellipse cx="99" cy="143" rx="66" ry="14" fill="#ead8b2" stroke="#33241a" stroke-width="4"/>
+        <ellipse cx="99" cy="141" rx="50" ry="8" fill="#fbf1d9" stroke="#cdb98c" stroke-width="2"/>
+        <path d="M140 96c24 0 24 34-4 34" fill="none" stroke="#33241a" stroke-width="13" stroke-linecap="round"/>
+        <path d="M140 96c24 0 24 34-4 34" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 80h94c0 34-13 58-47 58s-47-24-47-58z" fill="#fffaf0" stroke="#33241a" stroke-width="4" stroke-linejoin="round"/>
+        <g clip-path="url(#carga-taza)">
+          <rect x="48" y="117" width="104" height="4" fill="#f2b632"/>
+          <rect x="48" y="121" width="104" height="4" fill="#1d5f8a"/>
+          <rect x="48" y="125" width="104" height="4" fill="#c8352b"/>
+        </g>
+        <ellipse cx="99" cy="80" rx="47" ry="10" fill="#fbf1d9" stroke="#33241a" stroke-width="4"/>
+        <ellipse cx="99" cy="81" rx="39" ry="6.5" fill="#6b3b1d"/>
+        <g class="chapoteo" fill="none" stroke="#c98a4a" stroke-width="3" stroke-linecap="round">
+          <path d="M78 82c7 4 12-3 20 0s12 3 18 0"/>
+          <ellipse cx="86" cy="79" rx="9" ry="1.8" fill="#b9773e" stroke="none" opacity=".75"/>
+        </g>
+      </svg>
+      <p class="carga-dice" role="status" aria-live="polite"><span id="carga-texto">Colando el tinto</span><span class="carga-puntos" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+    </div>
+  </div>
   <div id="mundo"></div>
   <div id="ui"></div>
   <script type="module" src="/src/main.ts"></script>

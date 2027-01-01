@@ -8,7 +8,7 @@
 3. `npm run fincas`, y mira en el juego lo que cambió.
 4. `bash herramientas/publicar.sh 0.9.0 --ensayo`: tipos, pruebas, versión armada, datos privados y ZIP. No sube nada.
 5. **Con el sí de Francisco:** `bash herramientas/publicar.sh 0.9.0`. Usa la sesión de Cloudflare de este computador. Al final debe decir «0 distintos», «errores []» y la versión nueva. Si aparece la anterior, espera unos segundos y corre `npm run publica`.
-6. Si también pidió subir a GitHub: `git add -A`, `git commit`, `git tag -a v0.9.0 -m v0.9.0` y `git push --follow-tags origin main`. Corre antes `npm run privados`.
+6. Publicar incluye subir a GitHub: `git add -A`, `git commit`, `git tag -a v0.9.0 -m v0.9.0` y `git push --follow-tags origin main`. Corre antes `npm run privados`.
 7. Pon al día «Dónde vamos» en `TAREAS.md`.
 
 **Si algo sale mal:** vuelve a la etiqueta anterior en otra carpeta (`git worktree add ../tintorio-antes v0.8.0`), arma ahí con `npm install` y `npm run publico`, y publica esa carpeta. También pide permiso.
@@ -52,6 +52,9 @@ El código está en `src/datos.ts`. Se probó con un servicio de mentira y, el 2
 Desde la 0.5.9 el proyecto tiene historial de git, con una etiqueta por versión publicada (`v0.5.9`). `git tag` las lista y `git diff v0.5.9` muestra lo que cambió desde entonces. Está en <https://github.com/fram7/Tintorio>, que es **público**: antes de cada commit, revisar que no lleve correos, claves personales ni direcciones propias. Por fuera quedan lo que se vuelve a armar (`node_modules`, `publico`, el ZIP) y las tomas del video (`video/assets/tomas`), que pesan mucho y se graban otra vez con `video/captura/`, y la música y los efectos sueltos, por su licencia.
 
 Al publicar cada versión: `git add -A`, `git commit`, `git tag vX.Y.Z` y `git push --follow-tags origin main` (la etiqueta con `-a`).
+
+## Reportes de bugs y sugerencias
+Ajustes → «Reportar un bug o sugerencia» manda el texto a `/api/reporte`. La función vive en `src/servidor/reporte.js` y `publicar.sh` la copia a `publico/_worker.js`; Cloudflare la despliega junto con la página. Crea un issue en `fram7/Tintorio` usando el secreto `GITHUB_TOKEN` del proyecto de Cloudflare Pages: un token fino de GitHub con permiso **Issues: leer y escribir** sobre ese repositorio. Si falta el secreto, la función responde 503 y el formulario lo avisa. Tiene límite de tamaño (2.000 caracteres) y un envío cada 20 segundos por IP.
 
 ## Publicado
 Está en <https://tintorio.pages.dev> desde el 29 de diciembre de 2026 (Cloudflare Pages, proyecto `tintorio`). Antes de cada publicación se escribe lo nuevo en `src/data/novedades.ts` (sale en la guía, pestaña «Novedades»; una prueba revisa que la primera sea la versión actual) y se sube `version` en `package.json` (0.2.0 → 0.3.0; se ve junto al título y en Ajustes, y viaja con los datos). Para actualizar: `npm run publico` y luego `npx wrangler pages deploy publico --project-name tintorio --branch main`. No cambiar la dirección: las partidas viven en el navegador y se quedan en la vieja. Por dentro las partidas siguen llamándose `pachorio-…`; tampoco hay que cambiarlo.

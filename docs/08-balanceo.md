@@ -45,6 +45,9 @@ Monedas por kilo de cereza Castillo con el mejor comprador, sin mejoras y ya pag
 | *Honey* | 2,84 | Anaeróbico tostado, kilo | 8,72 |
 | Natural | 3,35 | Anaeróbico tostado, 250 g | 11,34 |
 
+### Metas directas a lo nuevo (31 de diciembre de 2026)
+Francisco vio excesivo que el Cauca y el Huila abrieran repitiendo el tutorial del Valle. Se quitaron las metas de arranque y de crecimiento: en el Cauca quedan 6 de 11 (`exporta`, `mejora`, `casa`, `caturra`, `garrucha`, `honey`), en el Huila 3 de 10 (`supremo`, `bio`, `sl28`) y en la Sierra 6 de 8 (`geisha`, `tostado`, `cofer`, `geishaTostado`, `marca`, `oro`). Son las mismas metas de procesos nuevos que ya existían, con sus mismos totales. No cambian precios, recetas ni ingresos de las fincas de muestra. Para que la casa siga alcanzando con menos metas, cada meta que queda vale más (Cauca 32, Huila 119, Sierra 77) y el orgullo total de cada finca queda prácticamente igual al de antes (la diferencia es de 1 o 2 puntos). Las duraciones de la tabla de «Reglas vigentes» se midieron con las metas viejas: falta volver a medir Cauca, Huila y Sierra. Además, desde la 0.9.1 el Reactor pide primero Proceso natural y queda después de Natural en el árbol, porque la guía lo usa solo en las rutas de natural: el camino al Reactor en el Huila cuesta 2.500 monedas más. El Cofermentado queda de último en el árbol y pide Tienda y Natural: es una decisión de historia, no porque la receta use el biorreactor (la guía lo hace con cofermentador, secadora y fruta de la Tienda).
+
 ### Abierto
 - **La entrada:** de 12 personas que abrieron el Valle, 4 vendieron y 1 lo terminó (31 de diciembre de 2026). Son pocas, pero es lo primero que hay que mirar.
 - **Sobra plata al final:** unas 106.000 monedas en el Huila y 525.000 en la Sierra. Faltan cosas en qué gastar.

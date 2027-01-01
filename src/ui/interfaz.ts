@@ -28,7 +28,7 @@ import { tocaInvitar, vieneDeEscuela, abierta, libreAbierto, anotarHistoria, atr
 import { resumen } from '../save/partida';
 import { sinGuardado } from '../save/almacen';
 import { ALTO, ANCHO, dibujarColombia, LETREROS } from './colombia';
-import { ARBOL, MEJORAS, type IdMejora, type Mejora } from '../data/mejoras';
+import { ARBOL, MEJORAS, requisitos, type IdMejora, type Mejora } from '../data/mejoras';
 import type { Atlas } from '../render/atlas';
 import type { Camara } from '../render/camara';
 import { DISENOS, figura } from '../render/maquinas';
@@ -36,7 +36,8 @@ import {  girar,DX, DY, type Dir } from '../sim/direcciones';
 import { colorMinimapa } from '../render/terreno';
 import type { Eficiencia } from '../sim/uso';
 import { Tips, type Tip } from '../sim/tips';
-import { deLaMano, loDelAbono, loQueSigue, seGuia, type Sugerencia } from '../sim/linea';
+import { loDelAbono, loQueSigue, type Sugerencia } from '../sim/linea';
+import { enviarReporte, type TipoReporte } from './reporte';
 import { codigoDe, TAMANOS_LIBRES, type MapaLibre } from '../data/libre';
 import { enlaceDe, nombreRegion, pantallaLibre, senasDe } from './libre';
 import { camposDe, CUENTO_ADORNO, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
@@ -189,6 +190,8 @@ const AGUA: Record<Region, string> = { valle: 'Río Cauca', vallecito: 'Agua del
 /** Igual que en los estilos: celular en vertical o en horizontal. */
 const MAC = /Mac/.test(navigator.platform);
 const CELULAR = matchMedia('(max-width: 760px), (max-height: 500px)');
+/** El árbol de mejoras va parado solo en el celular vertical; acostado en el horizontal y en el computador. */
+const ARBOL_PARADO = () => matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
 /** En el celular la ayuda se quita sola para no tapar la finca. */
 const TIEMPO_AYUDA = 4500, TIEMPO_DESTELLO = 1900;
 const trazos = (d: string, ancho = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -252,7 +255,7 @@ export class Interfaz {
   private readonly tienda = crear('section', 'tienda panel');
   private readonly arbol = crear('div', 'arbol');
   private readonly nodos = new Map<IdMejora, HTMLButtonElement>();
-  private readonly ramas = new Map<IdMejora, SVGPathElement>();
+  private readonly ramas = new Map<IdMejora, SVGPathElement[]>();
   private readonly detalle = crear('div', 'detalle');
   private readonly botonMonedas = crear('button', 'monedas panel');
   private readonly saldo = crear('strong', '', '0');
@@ -608,8 +611,7 @@ export class Interfaz {
     this.botonInvertir.onclick = (e) => { e.stopPropagation(); acciones.invertir(); this.botonInvertir.blur(); };
     this.botonGirar.onclick = (e) => { e.stopPropagation(); acciones.girar(); this.botonGirar.blur(); };
     this.botonCifras.onclick = (e) => { e.stopPropagation(); this.info.classList.toggle('completa'); this.decirCifras(); this.botonCifras.blur(); };
-    this.info.append(this.botonFumigar, this.opcionesPieza, this.mejorasPieza, pieza, this.botonVaciarLinea, this.botonCifras, this.botonGuia);
-    this.botonGuia.hidden = true; this.botonGuia.onclick = (e) => { e.stopPropagation(); this.botonGuia.blur(); this.abrirGuia(`#edificios-${this.botonGuia.dataset.pieza}`); };
+    this.info.append(this.botonFumigar, this.opcionesPieza, this.mejorasPieza, pieza, this.botonVaciarLinea, this.botonCifras);
     this.decirCifras();
     for (const t of [null, 'todo_castillo', 'todo_caturra', 'todo_sl28', 'todo_geisha', ...Object.keys(NOMBRE_OBJETO)] as (Filtro | null)[]) {
       const b = crear('button', '', t ? '' : 'Todo');
@@ -720,10 +722,18 @@ export class Interfaz {
 
   /** Lo próximo por desbloquear para cumplir las metas, empezando por la de ahora. */
   private paraLaMeta(): Mejora | undefined {
-    const m = this.mundo, libres = m.ofertas();
+    const m = this.mundo, libres = new Set(m.ofertas().map((o) => o.id));
+    const falta = (id: IdMejora): Mejora | undefined => {
+      const x = MEJORAS.find((o) => o.id === id);
+      if (!x || m.mejoras.has(id)) return undefined;
+      if (libres.has(id)) return x;
+      for (const p of requisitos(x)) { const y = falta(p); if (y) return y; }
+      return undefined;
+    };
     for (const [i, p] of this.pasos.entries()) {
       if (this.logradas[i] || !p.meta?.pide) continue;
-      for (let x = MEJORAS.find((o) => o.id === p.meta!.pide); x && !m.mejoras.has(x.id); x = MEJORAS.find((o) => o.id === x!.pide)) if (libres.includes(x)) return x;
+      const x = falta(p.meta.pide);
+      if (x) return x;
     }
     return undefined;
   }
@@ -748,7 +758,7 @@ export class Interfaz {
     if (cual === 'viajes') this.enViajes(); else if (cual === 'ajustes') this.enAjustes(); else if (cual === 'controles') this.enControles();
     this.tienda.scrollTop = 0;
     if (cual !== 'arbol') return;
-    if (this.arbol.dataset.lado !== String(CELULAR.matches)) this.crearArbol();
+    if (this.arbol.dataset.lado !== String(ARBOL_PARADO())) this.crearArbol();
     // Si no se pide una, la que piden las metas; si no, la primera que ya alcanza o la próxima por comprar.
     const libres = this.mundo.ofertas();
     this.verMejora(solo ?? this.paraLaMeta() ?? libres.find((o) => o.precio <= this.mundo.monedas) ?? libres[0]);
@@ -785,9 +795,9 @@ export class Interfaz {
   get enCasa() { return this.casa.abierta; }
 
   /** La guía muestra solo lo que ya se puede usar en esta finca. */
-  private abrirGuia(donde = '') {
+  private abrirGuia() {
     this.abrirTienda(false);
-    const f = crear('iframe'); f.title = 'Guía del café'; f.src = `guia.html?finca=${this.mundo.nivel?.id ?? 'sierra'}${donde}`;
+    const f = crear('iframe'); f.title = 'Guía del café'; f.src = `guia.html?finca=${this.mundo.nivel?.id ?? 'sierra'}`;
     f.onload = () => f.contentWindow?.focus();
     this.marcoGuia.replaceChildren(f); this.marcoGuia.hidden = false;
     for (const e of this.marcoGuia.parentElement!.children) if (e !== this.marcoGuia) (e as HTMLElement).inert = true;
@@ -885,39 +895,42 @@ export class Interfaz {
     this.notaTerminos('Al jugar', () => this.invitar(l, no));
   }
 
-  /** Copias de la partida y lo que no se usa todos los días. */
+  /** Ajustes: lo de todos los días queda arriba; Aprender, Pruebas y lo peligroso se pliegan. */
   private enAjustes() {
-    let en: HTMLElement;
-    const grupo = (titulo: string) => { en = crear('section'); en.append(crear('h3', '', titulo)); this.panelAjustes.append(en); };
-    const boton = (nombre: string, dice: string, hacer: () => void, clase = '') => {
-      const b = crear('button', clase), t = crear('span');
-      t.append(crear('strong', '', nombre), crear('small', '', dice)); b.append(t);
-      b.onclick = () => { b.blur(); hacer(); };
-      en.append(b);
+    const boton = (padre: HTMLElement, nombre: string, dice: string, hacer: () => void, clase = '', icono?: HTMLElement) => {
+      const b = crear('button', clase), t = crear('span', 'aj-texto');
+      if (icono) { const caja = crear('span', 'aj-icono'); caja.append(icono); b.append(caja); }
+      t.append(crear('strong', '', nombre), ...(dice ? [crear('small', '', dice)] : [])); b.append(t);
+      b.onclick = () => { b.blur(); hacer(); }; padre.append(b); return b;
+    };
+    const seccion = (clase: string, titulo: string) => {
+      const s = crear('section', `aj-seccion ${clase}`); s.append(crear('h3', '', titulo)); this.panelAjustes.append(s); return s;
+    };
+    const plegable = (clase: string, titulo: string, dice: string) => {
+      const d = crear('details', `aj-plegable ${clase}`), s = crear('summary'), t = crear('span');
+      t.append(crear('strong', '', titulo), crear('small', '', dice)); s.append(t); d.append(s); this.panelAjustes.append(d); return d;
     };
     this.panelAjustes.replaceChildren();
-    grupo('Aprender');
-    boton('La escuelita', 'Lo básico en tres minutos, sin tocar tu finca', () => this.accionesFinca.escuela());
-    for (const id of IDS_CLASE) if (this.mundo.mejoras.has(id)) boton(`Cómo se hace el ${CLASES[id].nombre.toLowerCase()}`, 'Un minuto, sin tocar tu finca', () => this.accionesFinca.clase(id));
-    if (this.mundo.nivel) boton('Volver a oír al abuelo', 'Lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); });
-    if (this.mundo.nivel) boton('Ver la presentación', 'Lo que se aprende en esta finca', () => this.presentar('Seguir'));
-    grupo('Sonido');
+
+    const sonido = seccion('aj-sonido', 'Sonido');
     for (const [que, nombre] of [['musica', 'Música'], ['efectos', 'Sonidos']] as const) {
       const l = crear('label', 'volumen'), b = crear('input'), n = crear('output'); b.type = 'range'; b.min = '0'; b.max = '100'; b.step = '5'; b.value = String(Math.round(volumenDe(que) * 100));
       const dice = () => { n.textContent = +b.value ? `${b.value} %` : 'Apagado'; }; dice();
       b.oninput = () => { ponerVolumen(que, +b.value / 100); dice(); }; if (que === 'efectos') b.onchange = () => sonar('venta');
-      l.append(crear('strong', '', nombre), b, n); en!.append(l);
+      l.append(crear('strong', '', nombre), b, n); sonido.append(l);
     }
     const cancion = crear('button', 'cancion'), pone = () => { const c = suena(); cancion.replaceChildren(crear('span', '', `♪ ${c.nombre}`), crear('small', '', 'Otra canción')); };
-    pone(); cancion.onclick = () => { otraCancion(); pone(); cancion.blur(); }; en!.append(cancion);
-    grupo('Avisos y visitas');
+    pone(); cancion.onclick = () => { otraCancion(); pone(); cancion.blur(); }; sonido.append(cancion);
+
+    const avisos = seccion('aj-avisos', 'Avisos');
     for (const [v, nombre, dice] of [['nequi', 'Aviso de Nequi', 'Cuando bates tu récord de venta'], ['rappi', 'Moto de Rappi', 'Pasa por un café y deja monedas']] as const) {
       const b = crear('button', 'interruptor'), t = crear('span'); t.append(crear('strong', '', nombre), crear('small', '', dice)); b.append(t, crear('i'));
       b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(recibe(v)));
-      b.onclick = () => { const si = !recibe(v); recibir(v, si); b.setAttribute('aria-checked', String(si)); b.blur(); }; en!.append(b);
+      b.onclick = () => { const si = !recibe(v); recibir(v, si); b.setAttribute('aria-checked', String(si)); b.blur(); }; avisos.append(b);
     }
-    grupo('Copia de tus fincas'); en!.classList.add('pares');
-    boton('Guardar una copia', 'Descarga un archivo con todas', () => {
+
+    const copias = seccion('aj-copias', 'Tus fincas'), par = crear('div', 'aj-doble'); copias.append(par);
+    boton(par, 'Guardar copia', '', () => {
       this.accionesFinca.guardar();
       const a = crear('a'), hoy = new Date(), dia = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
       a.href = URL.createObjectURL(new Blob([crearRespaldo(localStorage, hoy)], { type: 'application/json' }));
@@ -926,22 +939,43 @@ export class Interfaz {
     });
     const archivo = crear('input'); archivo.type = 'file'; archivo.accept = '.json,application/json'; archivo.hidden = true;
     archivo.onchange = async () => { const f = archivo.files?.[0]; archivo.value = ''; if (f) this.confirmarCopia(await f.text().catch(() => '')); };
-    en!.append(archivo);
-    boton('Traer una copia', 'Abre un archivo de este u otro aparato', () => archivo.click());
+    copias.append(archivo);
+    boton(par, 'Traer copia', '', () => archivo.click());
     const antes = loDeAntes(localStorage);
-    if (antes) boton('Volver a lo de antes', 'Lo que tenías antes de la última copia', () => this.confirmarCopia(antes));
-    en!.append(crear('p', '', 'Tus fincas viven solo en este navegador: guarda una copia de vez en cuando.'));
-    grupo('Empezar de cero'); en!.classList.add('pares');
-    boton('Borrar esta finca', 'Las demás no cambian', () => this.mostrarCartel(`¿Borrar ${this.mundo.nombre}?`, 'Se pierde todo lo construido y las monedas de esta finca. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar y empezar', () => this.accionesFinca.reiniciar()]], 0), 'borrar');
-    boton('Borrar todas las fincas', PRUEBAS ? 'Solo las del modo de pruebas' : 'La historia empieza otra vez en el Valle', () => this.mostrarCartel('¿Borrar todas las fincas?', 'Se pierde todo lo construido, las monedas y el avance. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar todo', () => this.accionesFinca.borrarTodo()]], 0), 'borrar');
+    if (antes) boton(par, 'Volver a lo de antes', '', () => this.confirmarCopia(antes), 'aj-ancho');
+    copias.append(crear('p', 'aj-nota', 'Viven solo en este navegador. Guarda una copia de vez en cuando.'));
+
+    const ayuda = seccion('aj-ayuda', 'Ayuda');
+    const bicho = crear('span', 'aj-svg'); bicho.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8.5 14.5L4.5 13M8 19H3.5M8.5 23.5L4.5 25.5M23.5 14.5L27.5 13M24 19h4.5M23.5 23.5L27.5 25.5" stroke="#33241a" stroke-width="1.7" stroke-linecap="round" fill="none"/><ellipse cx="16" cy="18.5" rx="9" ry="11" fill="#c8402c" stroke="#33241a" stroke-width="2"/><path d="M16 9.5c-3.5 3-3.5 5.3 0 9s3.5 6 0 9" stroke="#33241a" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="6.5" r="3.8" fill="#33241a"/><path d="M14 3.8L11.5 1.2M18 3.8l2.5-2.6" stroke="#33241a" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    boton(ayuda, 'Reportar un bug o sugerencia', 'Sin cuenta de GitHub. Cuéntanos qué pasó o qué se te ocurre.', () => this.reportar(), 'aj-reportar', bicho);
+
+    const clases = IDS_CLASE.filter((id) => this.mundo.mejoras.has(id));
+    const aprender = plegable('aj-aprender', 'Aprender', `La escuelita${clases.length ? ` y ${clases.length} clase${clases.length === 1 ? '' : 's'}` : ''}`), listaAprender = crear('div', 'aj-lista'); aprender.append(listaAprender);
+    const cara = (gesto: Parameters<typeof retrato>[0]) => { const s = crear('span', 'aj-svg'); s.innerHTML = retrato(gesto); return s; };
+    const ICONO_CLASE: Record<IdClase, TipoObjeto> = { honey: 'secoHoney', natural: 'secoNatural', bio: 'secoBio', cofer: 'secoCofer' };
+    const DICE_CLASE: Record<IdClase, string> = { honey: 'Sin tanque ni lavadora', natural: 'Cereza entera, sin lavar', bio: 'Sin oxígeno, en camas', cofer: 'Con fruta de la Tienda' };
+    const TONO_CLASE: Record<IdClase, string> = { honey: '#e3a521', natural: '#a94a30', bio: '#7b4d8f', cofer: '#c46a2c' };
+    boton(listaAprender, 'La escuelita', 'Lo básico en tres minutos', () => this.accionesFinca.escuela(), 'aj-escuela', cara('saluda'));
+    for (const id of clases) {
+      const b = boton(listaAprender, `Cómo se hace el ${CLASES[id].nombre.toLowerCase()}`, DICE_CLASE[id], () => this.accionesFinca.clase(id), `aj-clase aj-clase-${id}`, this.grano(ICONO_CLASE[id]));
+      b.style.setProperty('--tono', TONO_CLASE[id]);
+    }
+    if (this.mundo.nivel) boton(listaAprender, 'Volver a oír al abuelo', 'Lo que te ha contado, y cómo te llama', () => { const listas = pasados(); this.leer(NIVELES.filter((n) => abierta(n)).flatMap((n) => [...HISTORIA[n.id].llega, ...(listas.has(n.id) ? [HISTORIA[n.id].logra] : [])].map((carta) => ({ finca: n.id, carta }))), () => {}); }, 'aj-abuelo', cara('tinto'));
+    if (this.mundo.nivel) boton(listaAprender, 'Ver la presentación', 'Lo que se aprende en esta finca', () => this.presentar('Seguir'), 'aj-presentacion', this.dibujo('casa'));
+
     if (!PUBLICO) {
-      grupo('Pruebas');
-      if (!PRUEBAS) boton('Entrar al modo de pruebas', 'Plata sin fin y todo abierto. Tu historia no cambia', () => this.accionesFinca.probar(true));
+      const pruebas = plegable('aj-pruebas', 'Pruebas', 'Modo de pruebas y finca de muestra'), listaPruebas = crear('div', 'aj-lista'); pruebas.append(listaPruebas);
+      if (!PRUEBAS) boton(listaPruebas, 'Entrar al modo de pruebas', 'Plata sin fin y todo abierto. Tu historia no cambia', () => this.accionesFinca.probar(true));
       else {
-        if (this.mundo.nivel) boton('Ver esta finca ya armada', 'La cambia por una de muestra', () => this.mostrarCartel('¿Cambiar por la finca de muestra?', 'Se quita lo que tengas construido en esta finca de pruebas. Las demás no cambian.', [], [['No, dejar la mía', () => {}], ['Ver la de muestra', () => this.accionesFinca.armar()]], 0));
-        boton('Salir del modo de pruebas', 'Vuelves a tu historia, tal como estaba', () => this.accionesFinca.probar(false));
+        if (this.mundo.nivel) boton(listaPruebas, 'Ver esta finca ya armada', 'La cambia por una de muestra', () => this.mostrarCartel('¿Cambiar por la finca de muestra?', 'Se quita lo que tengas construido en esta finca de pruebas. Las demás no cambian.', [], [['No, dejar la mía', () => {}], ['Ver la de muestra', () => this.accionesFinca.armar()]], 0));
+        boton(listaPruebas, 'Salir del modo de pruebas', 'Vuelves a tu historia, tal como estaba', () => this.accionesFinca.probar(false));
       }
     }
+
+    const borrar = plegable('aj-borrar', 'Empezar de cero', 'Borrar una finca o todas'), listaBorrar = crear('div', 'aj-lista'); borrar.append(listaBorrar);
+    boton(listaBorrar, 'Borrar esta finca', 'Las demás no cambian', () => this.mostrarCartel(`¿Borrar ${this.mundo.nombre}?`, 'Se pierde todo lo construido y las monedas de esta finca. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar y empezar', () => this.accionesFinca.reiniciar()]], 0), 'borrar');
+    boton(listaBorrar, 'Borrar todas las fincas', PRUEBAS ? 'Solo las del modo de pruebas' : 'La historia empieza otra vez en el Valle', () => this.mostrarCartel('¿Borrar todas las fincas?', 'Se pierde todo lo construido, las monedas y el avance. No se puede deshacer.', [], [['No, seguir jugando', () => {}], ['Borrar todo', () => this.accionesFinca.borrarTodo()]], 0), 'borrar');
+
     const pie = crear('footer'); pie.append(crear('span', '', `Tintorio, versión ${version}`));
     if (PUBLICO) { const t = crear('button', 'texto', 'Términos y datos'); t.onclick = () => { t.blur(); this.verTerminos(); }; pie.append(t); }
     this.panelAjustes.append(pie);
@@ -1081,6 +1115,48 @@ export class Interfaz {
       'Última actualización: 29 de diciembre de 2026',
     ], [['Volver', luego]]);
   }
+  /** Formulario sencillo que abre un issue nuevo en GitHub con el texto y los datos del juego. */
+  private reportar() {
+    this.alSalir = 1; callarAbuelo();
+    const caja = crear('section', 'panel reporte'), h = crear('h2', '', 'Reportar un bug o sugerencia');
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Reportar un bug o sugerencia'); caja.setAttribute('aria-modal', 'true');
+    const explica = crear('p', '', 'Cuenta qué pasó o qué se te ocurre. Lo envío a GitHub como un issue; no necesitas cuenta. El issue queda público: no pongas datos personales.');
+    const tipos = crear('div', 'tipos'); tipos.setAttribute('role', 'group'); tipos.setAttribute('aria-label', 'Tipo de reporte');
+    let tipo: TipoReporte = 'bug';
+    const botonTipo = (cual: TipoReporte, nombre: string) => {
+      const b = crear('button', '', nombre); b.type = 'button'; b.setAttribute('aria-pressed', String(cual === tipo));
+      b.onclick = () => { tipo = cual; for (const x of tipos.children) x.setAttribute('aria-pressed', String(x === b)); };
+      return b;
+    };
+    tipos.append(botonTipo('bug', 'Es un bug'), botonTipo('sugerencia', 'Es una sugerencia'));
+    const campo = crear('label', 'campo-reporte'), texto = crear('textarea');
+    texto.rows = 6; texto.maxLength = 2000; texto.placeholder = 'Si es un bug, cuéntame qué estabas haciendo y qué pasó. Si es una sugerencia, ¿qué te gustaría?';
+    campo.append(crear('span', '', 'Cuéntame'), texto);
+    const error = crear('p', 'error-reporte'); error.hidden = true;
+    const pie = crear('div', 'pie'), enviar = crear('button', '', 'Enviar reporte'), cancelar = crear('button', '', 'Cancelar');
+    let enviando = false;
+    enviar.disabled = true;
+    const cerrar = () => { this.cartel.hidden = true; this.detras(false); callarAbuelo(); };
+    texto.oninput = () => { enviar.disabled = enviando || !texto.value.trim(); if (!error.hidden) { error.hidden = true; error.textContent = ''; } };
+    enviar.onclick = async () => {
+      if (enviando || !texto.value.trim()) return;
+      enviando = true; enviar.disabled = true; enviar.textContent = 'Enviando…'; error.hidden = true;
+      const lugar = this.mundo.nivel ? this.mundo.nivel.nombre : this.mundo.mapa.libre ? 'Mapa libre' : 'Juego libre';
+      try {
+        const r = await enviarReporte(tipo, texto.value, { lugar, pantalla: `${innerWidth} × ${innerHeight}`, tactil: matchMedia('(pointer: coarse)').matches });
+        cerrar();
+        this.mostrarCartel('¡Gracias!', `Tu reporte quedó como el issue #${r.numero} en GitHub.`, [], [['Ver en GitHub', () => window.open(r.url, '_blank', 'noopener,noreferrer')], ['Cerrar', () => {}]]);
+      } catch (e) {
+        enviando = false; enviar.disabled = false; enviar.textContent = 'Enviar reporte';
+        error.textContent = e instanceof Error ? e.message : 'No se pudo enviar el reporte. Intenta otra vez.'; error.hidden = false;
+      }
+    };
+    cancelar.onclick = cerrar;
+    pie.append(enviar, cancelar); caja.append(h, explica, tipos, campo, error, pie);
+    this.cartel.replaceChildren(caja); this.cartel.hidden = false; this.detras(true);
+    texto.focus();
+  }
+
   /** Lo más útil para mejorar: qué le pareció. Solo en la versión pública. */
   private opinar(luego: () => void) {
     if (!this.accionesFinca.datos.comparte) return luego();
@@ -1103,7 +1179,7 @@ export class Interfaz {
 
   private crearArbol() {
     // Lo que se aprende en otra finca no se muestra. En el computador va acostado, para que quepa sin deslizar.
-    const parado = CELULAR.matches, visibles = MEJORAS.filter((x) => this.mundo.permite(x.id));
+    const parado = ARBOL_PARADO(), visibles = MEJORAS.filter((x) => this.mundo.permite(x.id));
     this.arbol.dataset.lado = String(parado); this.arbol.replaceChildren(); this.nodos.clear(); this.ramas.clear();
     const ramas = 5, pasos = Math.max(...visibles.map((x) => ARBOL[x.id][1])) + 1, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', parado ? `0 0 ${ramas * 100} ${pasos * 100}` : `0 0 ${pasos * 100} ${ramas * 100}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
@@ -1113,12 +1189,16 @@ export class Interfaz {
     this.arbol.append(svg, raiz);
     this.arbol.style.setProperty('--pasos', String(pasos)); this.tienda.style.setProperty('--pasos', String(pasos));
     for (const x of visibles) {
-      const [c, f] = ARBOL[x.id], [pc, pf] = x.pide ? ARBOL[x.pide] : [2, 0];
-      const linea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      // De la mitad de una casilla a la mitad de la otra, con el quiebre en el borde: los botones tapan las puntas.
-      const [r0, p0, r1, p1] = [pc * 100 + 50, pf * 100 + 50, c * 100 + 50, f * 100 + 50], medio = f * 100;
-      linea.setAttribute('d', parado ? `M${r0} ${p0}V${medio}H${r1}V${p1}` : `M${p0} ${r0}H${medio}V${r1}H${p1}`);
-      svg.append(linea); this.ramas.set(x.id, linea);
+      const [c, f] = ARBOL[x.id], padres = requisitos(x), lineas: SVGPathElement[] = [];
+      for (const p of (padres.length ? padres : [null])) {
+        const [pc, pf] = p ? ARBOL[p] : [2, 0];
+        const linea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        // De la mitad de una casilla a la mitad de la otra, con el quiebre en el borde: los botones tapan las puntas.
+        const [r0, p0, r1, p1] = [pc * 100 + 50, pf * 100 + 50, c * 100 + 50, f * 100 + 50], medio = f * 100;
+        linea.setAttribute('d', parado ? `M${r0} ${p0}V${medio}H${r1}V${p1}` : `M${p0} ${r0}H${medio}V${r1}H${p1}`);
+        svg.append(linea); lineas.push(linea);
+      }
+      this.ramas.set(x.id, lineas);
       const b = crear('button', 'nodo'), t = x.abre[0];
       b.append(t && !(t in SIEMBRA) ? this.dibujo(t) : this.grano(x.id === 'caturra' || x.id === 'sl28' || x.id === 'geisha' ? `mata-${x.id}-maduro` as TipoObjeto : x.id === 'honey' ? 'secoHoney' : 'secoNatural'), crear('span', '', CORTO[x.id] ?? x.nombre), crear('small'));
       b.style.gridArea = sitio(c, f); b.classList.toggle('largo', (CORTO[x.id] ?? x.nombre).length > 10);
@@ -1311,7 +1391,11 @@ export class Interfaz {
         b.append(crear('span', '', todas && uno !== null ? `${nombre} en ${van(p)}` : nombre), crear('strong', '', precio === null ? ve(n) : `${ve(n)} → ${ve(n + 1)}`), crear('span', 'precio', topada ? `Sigue ${NIVELES.find((x) => x.piezas > n)!.donde}` : precio === null ? 'Al máximo' : numero(precio)));
         if (precio !== null) b.lastElementChild!.prepend(this.grano('moneda' as TipoObjeto));
         b.dataset.precio = precio === null ? 'Infinity' : String(precio);
-        b.onclick = () => { this.mejorar(p, todas); b.blur(); };
+        b.onclick = () => {
+          // Después de mejorar en grupo, vuelve a «Esta» para que el siguiente toque no mejore todas sin querer.
+          if (todas) { if (banda) this.enLinea = false; else this.enTodas = false; }
+          this.mejorar(p, todas); b.blur();
+        };
         return b;
       }));
     }
@@ -1322,8 +1406,8 @@ export class Interfaz {
 
   /** Por qué no se puede comprar todavía, o null si se puede. */
   private motivo(x: Mejora): string | null {
-    const m = this.mundo;
-    if (x.pide && !m.mejoras.has(x.pide)) return `${numero(x.precio)} monedas. Primero: ${MEJORAS.find((o) => o.id === x.pide)!.nombre}`;
+    const m = this.mundo, faltan = requisitos(x).filter((p) => !m.mejoras.has(p));
+    if (faltan.length) return `${numero(x.precio)} monedas. Primero: ${faltan.map((p) => MEJORAS.find((o) => o.id === p)!.nombre).join(' y ')}`;
     return x.precio > m.monedas ? `${numero(x.precio)} monedas, te faltan ${numero(x.precio - m.monedas)}${this.enCuanto(x.precio - m.monedas)}` : null;
   }
 
@@ -1337,15 +1421,22 @@ export class Interfaz {
     const m = this.mundo;
     // Lo que falta comprar para llegar a la que se está mirando.
     const camino = new Set<IdMejora>();
-    for (let x = this.ofrecida; x && !m.mejoras.has(x.id); x = MEJORAS.find((o) => o.id === x!.pide)) camino.add(x.id);
+    const agrega = (id: IdMejora) => {
+      if (camino.has(id)) return;
+      const x = MEJORAS.find((o) => o.id === id);
+      if (!x || m.mejoras.has(id)) return;
+      camino.add(id);
+      for (const p of requisitos(x)) agrega(p);
+    };
+    if (this.ofrecida && !m.mejoras.has(this.ofrecida.id)) agrega(this.ofrecida.id);
     for (const x of MEJORAS) {
       if (!this.nodos.has(x.id)) continue;
-      const tiene = m.mejoras.has(x.id), abierta = !x.pide || m.mejoras.has(x.pide), b = this.nodos.get(x.id)!;
+      const tiene = m.mejoras.has(x.id), abierta = requisitos(x).every((p) => m.mejoras.has(p)), b = this.nodos.get(x.id)!;
       const estado = tiene ? 'tiene' : !abierta ? 'lejos' : x.precio <= m.monedas ? 'alcanza' : 'falta';
-      if (b.dataset.estado !== estado) { b.dataset.estado = estado; b.lastElementChild!.textContent = tiene ? '✓' : numero(x.precio); b.setAttribute('aria-label', `${x.nombre}, ${tiene ? 'ya la tienes' : `${numero(x.precio)} monedas`}`); this.ramas.get(x.id)!.setAttribute('class', tiene ? 'tiene' : abierta ? 'abierta' : ''); }
+      if (b.dataset.estado !== estado) { b.dataset.estado = estado; b.lastElementChild!.textContent = tiene ? '✓' : numero(x.precio); b.setAttribute('aria-label', `${x.nombre}, ${tiene ? 'ya la tienes' : `${numero(x.precio)} monedas`}`); for (const rama of this.ramas.get(x.id) ?? []) rama.setAttribute('class', tiene ? 'tiene' : abierta ? 'abierta' : ''); }
       b.setAttribute('aria-pressed', String(x === this.ofrecida));
-      b.classList.toggle('camino', camino.has(x.id)); const rama = this.ramas.get(x.id)!;
-      if (rama.classList.contains('camino') !== camino.has(x.id)) { rama.classList.toggle('camino', camino.has(x.id)); if (camino.has(x.id)) rama.parentNode!.append(rama); } // Encima de las demás.
+      b.classList.toggle('camino', camino.has(x.id));
+      for (const rama of this.ramas.get(x.id) ?? []) if (rama.classList.contains('camino') !== camino.has(x.id)) { rama.classList.toggle('camino', camino.has(x.id)); if (camino.has(x.id)) rama.parentNode!.append(rama); } // Encima de las demás.
     }
     const x = this.ofrecida, b = this.detalle.querySelector('button');
     if (!x || !b) return;
@@ -1414,8 +1505,7 @@ export class Interfaz {
     // En la primera finca se dice también dónde va cada pieza de la primera línea, y no se espera a que madure el café para seguir.
     const m = this.mundo, va = paso?.piezas?.find((t) => t !== 'brazo' && t !== 'ensacadora'), enLinea = !!paso?.meta && !!va && ['despulpadora', 'tanque', 'lavadora', 'muelle'].includes(va) && !m.vendido.costalHumedo;
     const deAbono = m.mejoras.has('abono') && (paso?.meta?.clave === 'abona' ? 2 : paso?.meta?.pide === 'abono' ? 1 : 0), abona = deAbono ? loDelAbono(m, deAbono === 2) : null;
-    const guiada = seGuia(m, paso?.meta?.clave), deMano = guiada ? deLaMano(m, paso!.meta!.clave) : null;
-    const sigue = guiada ? deMano : abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
+    const sigue = abona ? abona : !this.primeros.length || !va ? null : enLinea ? loQueSigue(m, 'muelle') : va === 'recibo' || va === 'casa' ? loQueSigue(m, va) : null;
     const { nombre } = EDIFICIOS[sigue?.tipo ?? 'recibo'];
     this.mientras = !this.primeros.length || !enLinea || loQueSigue(m, va!) ? '' : !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? '¡Bien! Ahora pon un brazo donde brilla, para que pase el café' : `¡Bien! Mientras llega el café, pon ${nombre === 'Despacho' ? 'el Despacho' : `lo que sigue: ${nombre.toLowerCase()}`}, donde brilla`;
     if (deAbono) this.mientras = !abona ? (m.maquinas.size && [...m.maquinas].some((e) => e.tipo === 'compostera') ? 'Todo listo. Ahora espera: la pulpa se está volviendo abono' : '') : abona.tipo !== 'brazo' ? '' : deAbono === 1 ? '¡Bien! Ahora un brazo que le pase la pulpa a la compostera' : '';
@@ -1423,7 +1513,6 @@ export class Interfaz {
     if (pide === 'puente' && hay('puente')) this.mientras = 'El puente ya está. Ahora pásale café: llévaselo con una banda';
     if (pide === 'garrucha' && hay('garrucha')) this.mientras = m.campos.some((c) => c.x > 66 && c.variedad) ? 'El cable ya está. Ahora mándale café: un brazo o una banda lo monta en la torre de entrada' : 'El cable ya está. Ahora siembra un cafetal al otro lado y manda su café';
     if (pide === 'honey' && m.mejoras.has('honey') && !m.totalDe(m.producido, 'secoHoney')) this.mientras = 'Tip: arma el honey en una línea nueva, con su propio Recibo. Así no le quitas café a la que ya vende';
-    if (guiada && !['gente', 'cuadrilla'].includes(paso!.meta!.clave!)) this.mientras = !sigue ? 'Todo listo. Ahora espera: el café va pasando de una máquina a la otra' : sigue.tipo === 'brazo' ? 'Pon un brazo donde brilla, para que pase de una máquina a la otra' : sigue.tipo === 'despulpadora' ? '' : sigue.tipo === 'compostera' ? [...m.entidades.values()].some((e) => e.tipo === 'compostera') ? 'Pon otra compostera donde brilla: si nadie saca el cisco, la trilladora para' : 'Pon la compostera donde brilla: si nadie saca la pulpa, la despulpadora para' : sigue.tipo === 'bodega' ? 'Pon una bodega donde brilla: ahí se guarda el abono para las matas' : `Sigue la línea: pon ${sigue.tipo === 'muelle' ? 'el Despacho' : sigue.tipo === 'tanque' ? 'el tanque' : `la ${nombre.toLowerCase()}`} donde brilla`;
     this.iman = sigue;
     if (sigue?.sitio && !this.enCartel) this.traerA(sigue.sitio.x, sigue.sitio.y, sigue.sitio.lado, sigue.sitio.lado);
     else if (paso?.campos && this.primero && !this.enCartel) this.traerA(this.primero.x, this.primero.y, this.primero.w, this.primero.h);
@@ -1569,7 +1658,6 @@ export class Interfaz {
   private readonly botonMover = crear('button', 'copiar', `${trazos('M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', 2.2)}<span>Reubicar</span>`);
   private readonly botonInvertir = crear('button', 'copiar', `${trazos('M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', 2.4)}<span>Invertir</span>`);
   private readonly botonGirar = crear('button', 'copiar', `${trazos('M19 12a7 7 0 11-2.2-5.1M19 3v5h-5', 2.4)}<span>Girar</span>`);
-  private readonly botonGuia = crear('button', 'a-la-guia', 'Verla en la guía');
   private readonly botonVaciar = crear('button', 'copiar', `${trazos('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', 2.2)}<span>Vaciar</span>`);
   private readonly botonVaciarLinea = crear('button', 'copiar', 'Vaciar toda la línea');
   private readonly botonCopiar = crear('button', 'copiar', `${trazos('M9 9h11v11H9zM5 15H4V4h11v1')}<span>Copiar</span>`);
@@ -1915,7 +2003,6 @@ export class Interfaz {
     this.botonFumigar.hidden = !enfermo;
     this.botonCopiar.hidden = !fijo || !e || esLote(e);
     this.botonMover.hidden = this.botonCopiar.hidden || (!!e && vaEnPar(e.tipo));
-    this.botonGuia.hidden = this.botonCopiar.hidden || !esMaquina(e); if (e) this.botonGuia.dataset.pieza = e.tipo;
     const lleva = fijo && e && (esBanda(e) || esBrazo(e)) ? e : null;
     const bodega = fijo && e?.tipo === 'bodega' ? e : null;
     this.botonVaciar.hidden = !lleva && !bodega; this.botonVaciar.disabled = bodega ? !bodega.total && !bodega.filtro : !lleva || !this.mundo.lleva(lleva).length;

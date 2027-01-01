@@ -1,7 +1,20 @@
 /** Lo nuevo de cada versión publicada, de la más reciente a la primera. La primera de la lista debe ser la de `package.json`. */
-export interface Novedad { version: string; fecha: string; titulo: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
+export interface Novedad { version: string; fecha: string; titulo: string; /** Una frase corta que cuenta de qué va la versión, antes de la lista. */ resumen?: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.9.1', fecha: '31 de diciembre de 2026', titulo: 'A gusto en el celular',
+    resumen: 'Esta versión se concentra en que jugar desde el celular sea más cómodo y en que cada finca vaya directo a lo nuevo. También estrena la pantalla de carga con un tinto y pule el modo de construir.',
+    cambios: [
+      ['Mejoras en jugabilidad móvil', 'Al soltar una pieza suelta se cierra el modo de construir y un toque más abre su ficha. Deshacer y Rehacer quedan abajo, junto a la barra, y «Listo» arriba; sostener una pieza abre su ficha aunque estés construyendo, y mover el mapa la cierra.'],
+      ['Dos dedos y brazos a tu gusto', 'Dos dedos juntos mueven el mapa y pellizcar solo acerca o aleja, sin moverlo. Los brazos girados a mano se respetan y se pueden seguir girando por los cuatro lados; el brazo entre una bodega y una banda ya no marca el aviso amarillo.'],
+      ['Ventanas que caben acostado', 'Mejoras, Ajustes, Controles y las fichas caben en el celular acostado sin deslizarse, hasta en 740 × 360.'],
+      ['Un tinto mientras carga', 'Al cambiar de finca, entrar a la escuelita o a una clase, o poner al día una finca que estuvo sola, te acompaña un pocillo de tinto con su humo animado.'],
+      ['Metas directas a lo nuevo', 'En el Cauca, el Huila y la Sierra se acabaron las metas que repetían el tutorial y las de llenar la finca de cafetales: ahora cada finca te pide lo nuevo que trae.'],
+      ['Bodega en Campo y mejoras en grupo', 'La bodega queda en Campo, junto a la casa y la compostera. Al mejorar con «Las iguales» o «Toda la línea», la selección vuelve a «Esta».'],
+      ['El árbol, como la guía', 'Proceso natural queda antes del Reactor y el Reactor ahora pide Natural. El Cofermentado queda de último y pide Tienda y Natural: es una decisión de historia, no una dependencia de la receta.'],
+      ['Reportar en GitHub', 'En Ajustes hay un botón para contar un bug o una sugerencia: el issue se crea en GitHub sin salir del juego y sin cuenta de GitHub.'],
+      ['Ajustes más a mano', 'Lo que se usa seguido queda arriba: Sonido, Avisos, Tus fincas y Ayuda. Aprender, Pruebas y Empezar de cero se abren y se cierran con un toque, cada clase tiene su dibujo y el bicho de reportar es un grano de café. Todo cabe sin deslizarse.'],
+    ] },
   { version: '0.9.0', fecha: '31 de diciembre de 2026', titulo: 'Máquinas como las de verdad', dibujos: [
     ['local-exportador', 'La Gaviota'], ['pieza-despulpadoraHoney', 'La despulpadora de honey'], ['pieza-biorreactor', 'El biorreactor'], ['pieza-tostador', 'El tostador'], ['pieza-zaranda', 'La zaranda'],
   ], cambios: [

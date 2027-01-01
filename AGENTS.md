@@ -36,8 +36,8 @@ Los documentos 01 a 06 y 09 son el diseño inicial: sirven para el tono y las id
 | Acción | Regla |
 |---|---|
 | Cambiar código, pruebas y documentos | Hazlo, si lo pidió |
-| Commit y push | Solo cuando lo pida. El repositorio es **público** |
-| Publicar en la página | Pide permiso **para cada versión**. Un sí anterior no sirve para la siguiente |
+| Commit y push | Van incluidos cuando pide publicar; fuera de eso, solo cuando lo pida. El repositorio es **público** |
+| Publicar en la página | Pide permiso **para cada versión**. Un sí anterior no sirve para la siguiente. Publicar es en conjunto: página, `git add -A`, commit, etiqueta `vX.Y.Z` y `git push --follow-tags origin main` |
 | Agregar una marca o un logo nuevo | Pregunta una vez si tiene permiso de la empresa. Las que ya están en 0.8.0 lo tienen, y las diez navieras del barco del exportador (0.9.0) también |
 | Compartir el video o publicarlo en redes | Solo si lo pide |
 | Servicios de pago, descargas, crear cuentas | Pregunta antes, con nombre, fuente y tamaño o costo |
@@ -201,7 +201,7 @@ No los cambies: están en las partidas guardadas.
 | `npm run medir` | Ganancia por producto e ingreso de cada finca, para balancear |
 | `npm run privados` | Buscar datos privados antes de un push o de publicar |
 | `bash herramientas/publicar.sh 0.8.1 --ensayo` | Revisar y armar una versión sin subirla |
-| `bash herramientas/publicar.sh 0.8.1` | Publicarla. **Solo con permiso** |
+| `bash herramientas/publicar.sh 0.8.1` | Publicarla en la página. **Solo con permiso**; después van `git add -A`, commit, etiqueta y push |
 | `npm run publica` | Comprobar que lo publicado es lo mismo y abre bien |
 
 Para probar en la consola del navegador (solo en desarrollo): `?nivel=valle|cauca|huila|sierra` abre una finca y `window.pachorio` da `mundo`, `camara` y `controles`. Con `mundo.gratis = true` se construye sin pagar. Los carteles del comienzo tapan los clics: ciérralos primero (`cerrarCarteles` en `herramientas/navegador.mjs`). **Bloquea PostHog en toda prueba automática:** cada una contaría como una persona.

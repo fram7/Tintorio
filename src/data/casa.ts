@@ -116,7 +116,8 @@ const sitioDe = (id: IdPuesto): { x: number; y: number } => { if (id in COSAS) r
 
 // ── Orgullo ──
 /** Lo que vale cada logro en cada finca: una meta, algo aprendido aquí y cada marca de ventas. */
-const VALE = [{ meta: 9, aprende: 3, vende: 4 }, { meta: 22, aprende: 7, vende: 10 }, { meta: 54, aprende: 12, vende: 18 }, { meta: 58, aprende: 21, vende: 40 }] as const;
+/** El valor de cada meta sube al quitar las de tutorial y crecimiento: el orgullo total de la finca sigue alcanzando para todo lo de afuera. */
+const VALE = [{ meta: 9, aprende: 3, vende: 4 }, { meta: 32, aprende: 7, vende: 10 }, { meta: 119, aprende: 12, vende: 18 }, { meta: 77, aprende: 21, vende: 40 }] as const;
 /** Costales y cajas vendidos en la finca. */
 export const MARCAS = [5, 20, 60, 140, 280, 600] as const;
 export interface Hito { id: string; texto: string; dice?: string; vale: number; listo: (m: Mundo) => boolean }

@@ -9,7 +9,6 @@ Es la página bonita del juego, no un manual. Se abre con el botón Guía, o dir
 - **Crece con la historia:** muestra solo hasta la finca a la que se llegó. Los botones «Hasta» devuelven a las anteriores. Para verla completa: `guia.html?finca=sierra`.
 - **Mucho dibujo y poco texto.** Tarjetas crema, una idea por tarjeta, y se compara de un vistazo.
 - **Hasta la última parada:** las rutas del café incluyen el tostado y el empaque.
-- **Se llega desde el juego:** «Verla en la guía», en la ficha, abre esa máquina (`#edificios-compostera`).
 
 | Pestaña | Qué tiene | Cuándo tocarla |
 |---|---|---|
@@ -17,12 +16,13 @@ Es la página bonita del juego, no un manual. Se abre con el botón Guía, o dir
 | Piezas y niveles | Cada pieza en sus tres versiones, con lo que cambia y lo que cuesta. Primero el café, y al final «Conectar» | Casi nunca: sale de los datos |
 | La casa | En orden: la casa, los colores, las mascotas, las mejoras de adentro, el patio y el orgullo | Un cuarto o un adorno de otro tipo |
 | Novedades | Lo de cada versión, con dibujos | **En cada versión** |
-| Quién lo hizo | Francisco, la inspiración, cómo se hizo con IA, las cifras (tokens y horas hasta la 0.9.0) y los enlaces a GitHub e Instagram | Solo si lo pide |
+| Quién lo hizo | Francisco, la inspiración, cómo se hizo con IA, las cifras (tokens, modelos y versiones hasta la 0.9.1) y los enlaces a GitHub e Instagram | Solo si lo pide |
 
 ## Novedades (`src/data/novedades.ts`)
 - La primera debe tener la versión de `package.json`. Se escribe **antes** de publicar.
 - Versión: el último número sube con arreglos y detalles (0.8.1); el del medio, con un cambio grande (0.9.0).
 - Título corto y con gracia; luego de 2 a 7 líneas: qué es, y qué gana quien juega. Sin nombres de archivos ni detalles técnicos.
+- **Resumen:** cada versión puede llevar `resumen`, una frase corta que sale antes de la lista y dice de qué va y qué es lo más importante.
 - **Con dibujos** de lo nuevo: edificios y productos. Francisco prefiere el **producto dibujado**, no el logo suelto.
 - **No cuentes las sorpresas.** Lo que hay dentro de la nevera, la alacena, el armario y la cama no se nombra ni se muestra. Se dice «hay algo nuevo en la cocina».
 

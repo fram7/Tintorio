@@ -21,8 +21,18 @@ describe('los brazos se acomodan', () => {
     expect([b.dir, m.malPuesto(b)]).toEqual([2, null]); m.historial.deshacer(); expect([b.dir, m.en(17, 20)]).toEqual([0, null]);
   });
   it('el que se giró a mano se respeta, pero se avisa si no sirve', () => {
-    const m = nuevo(); pon(m, 'recibo', 20, 20); const b = pon(m, 'brazo', 19, 20, 3); m.rotar(19, 20); expect(b.dir).toBe(0);
+    const m = nuevo(); pon(m, 'recibo', 20, 20); const b = pon(m, 'brazo', 19, 20, 3); expect(m.giradoAMano(b)).toBe(false); m.rotar(19, 20); expect(b.dir).toBe(0); expect(m.giradoAMano(b)).toBe(true);
     pon(m, 'despulpadora', 17, 20); expect(m.acomodarBrazos(17, 20, 2)).toEqual([]); expect([b.dir, m.malPuesto(b)]).toEqual([0, 2]);
+  });
+  it('el que se pone con la dirección escogida a mano tampoco se acomoda solo', () => {
+    const m = nuevo(); pon(m, 'recibo', 20, 20); const b = pon(m, 'brazo', 19, 20, 3); m.marcarAMano(b);
+    pon(m, 'despulpadora', 17, 20); expect(m.acomodarBrazos(17, 20, 2)).toEqual([]); expect(b.dir).toBe(3);
+  });
+  it('de una bodega a una banda funciona en los dos sentidos y no se marca como torcido', () => {
+    for (const dir of [0, 2] as Dir[]) {
+      const m = nuevo(); pon(m, 'bodega', 20, 20); const b = pon(m, 'brazo', 22, 20, dir); m.construir('banda', 23, 20, 0);
+      expect(m.puntas(b).origen && m.puntas(b).destino, `dir ${dir}`).toBeTruthy(); expect(m.malPuesto(b), `dir ${dir}`).toBeNull();
+    }
   });
   it('en las fincas de muestra, que andan bien, no se marca ninguno', () => {
     for (const n of NIVELES) { const m = new Mundo(Mapa.de(n.region), n); m.estrenar(n); armarMuestra(m); expect([...m.brazos].filter((b) => m.malPuesto(b) !== null).map((b) => `${n.id} ${b.tipo} ${b.x},${b.y}`)).toEqual([]); }

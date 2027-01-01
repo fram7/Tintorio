@@ -2,7 +2,7 @@ import { llenadoDe } from '../src/sim/llenado';
 import { describe, expect, it } from 'vitest';
 import { COMPRADORES, EDIFICIOS, INSUMOS, PRECIO, RECETAS, RECIBO, VARIEDADES, type TipoEdificio } from '../src/data/catalogo';
 import { FINCA, type IdFinca } from '../src/data/finca';
-import { MEJORAS } from '../src/data/mejoras';
+import { MEJORAS, requisitos } from '../src/data/mejoras';
 import { aprendido, NIVELES, permitidas, seAprende, type Nivel } from '../src/data/niveles';
 import { cargar, guardar } from '../src/save/partida';
 import { areaDe } from '../src/sim/campos';
@@ -28,7 +28,7 @@ describe('modo historia', () => {
   });
   it('cada mejora se aprende una sola vez y después de lo que pide', () => {
     expect(NIVELES.flatMap((n) => n.ensena).sort()).toEqual(MEJORAS.map((x) => x.id).sort());
-    for (const x of MEJORAS) if (x.pide) expect(NIVELES.indexOf(seAprende(x.pide)), x.id).toBeLessThanOrEqual(NIVELES.indexOf(seAprende(x.id)));
+    for (const x of MEJORAS) for (const p of requisitos(x)) expect(NIVELES.indexOf(seAprende(p)), `${x.id} pide ${p}`).toBeLessThanOrEqual(NIVELES.indexOf(seAprende(x.id)));
   });
   it('las fincas crecen y cada una arranca con más plata', () => {
     const mapas = NIVELES.map((n) => Mapa.de(n.region).campos); expect(mapas.map((c) => c.length)).toEqual([2, 6, 12, 14]);

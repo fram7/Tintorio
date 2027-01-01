@@ -15,6 +15,7 @@ import { esBrazo, Mundo, TPS, type Maquina } from '../sim/mundo';
 import { callarAbuelo, despertar, hablando, hablar } from '../sonido';
 import { hayVoz, vozDeFrase } from '../voz';
 import { escena, retrato } from './abuelo';
+import { salirCargando, terminarCarga } from './cargando';
 
 const MANO = '<svg class="mano" viewBox="0 0 40 48" aria-hidden="true"><path d="M13 27V8a4 4 0 018 0v13l2-1a4 4 0 016 2 4 4 0 016 3v8c0 8-5 13-12 13-6 0-9-2-12-7L4 29c-2-4 3-7 6-4z" fill="#fff7de" stroke="#33241a" stroke-width="3" stroke-linejoin="round"/></svg>';
 const crear = <K extends keyof HTMLElementTagNameMap>(e: K, clase = '', html = '') => { const n = document.createElement(e); n.className = clase; n.innerHTML = html; return n; };
@@ -158,14 +159,14 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     va.style.width = '100%';
     const fondo = crear('div', 'cartel'), caja = crear('section', 'panel del-abuelo'), ul = crear('ul'), abajo = crear('div', 'pie'), titulo = `Ya sabes hacer ${nombre.toLowerCase()}`;
     for (const t of [...repaso, 'Saca también el cisco de la trilladora: si se llena, para']) { const li = crear('li'); li.textContent = t; ul.append(li); }
-    const vuelve = crear('button', '', 'Volver a mi finca'), otra = crear('button', '', 'Repetir'); vuelve.onclick = () => salir('vuelve'); otra.onclick = () => location.reload(); abajo.append(vuelve, otra);
+    const vuelve = crear('button', '', 'Volver a mi finca'), otra = crear('button', '', 'Repetir'); vuelve.onclick = () => salir('vuelve'); otra.onclick = () => salirCargando(() => location.reload()); abajo.append(vuelve, otra);
     caja.append(crear('div', '', escena('valle', 'orgullo')), crear('h2', '', titulo), crear('p', '', 'Ahora hazlo en tu finca, que está como la dejaste.'), ul, abajo);
     caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo); fondo.append(caja); raiz.append(fondo); vuelve.focus();
   }
   saltar.onclick = () => { if (fin) return; if (clase) return salir('vuelve'); anotar('escuela_salta', { numero: n + 1, leccion: l().id }); if (!estrena) salir('vuelve'); else if (!n) salir('nueva'); else terminar(false); };
 
   const PASO = 1 / TPS;
-  let previo = performance.now(), acumulado = 0, primera = true;
+  let previo = performance.now(), acumulado = 0, primera = true, pintado = false;
   const medir = () => { camara.ancho = app.screen.width; camara.alto = app.screen.height; };
   medir(); app.renderer.on('resize', medir);
   const cuadro = (ahora: number) => {
@@ -189,6 +190,7 @@ export function abrirEscuela(app: Application, raiz: HTMLElement, datos: Datos, 
     camara.limitar(); primera = false;
     if (q.sitio) { const s = q.sitio, e = camara.escala; Object.assign(blanco.style, { left: `${camara.ancho / 2 + (s.x - camara.x) * e}px`, top: `${camara.alto / 2 + (s.y - camara.y) * e}px`, width: `${s.w * e}px`, height: `${s.h * e}px` }); }
     vista.dibujar(acumulado / PASO, seg * v, false);
+    if (!pintado) { pintado = true; terminarCarga(); }
     requestAnimationFrame(cuadro);
   };
   pintar(); requestAnimationFrame(cuadro);

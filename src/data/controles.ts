@@ -41,17 +41,19 @@ export const conTeclado = (mac: boolean): GrupoControles[] => {
 };
 
 export const CON_DEDOS: readonly GrupoControles[] = [
-  { titulo: 'Mover el mapa', filas: [['Un-dedo', 'Arrastra para moverte, sin nada en la mano'], ['Dos-dedos', 'Muévete y acércate, aunque lleves una pieza']] },
+  { titulo: 'Mover el mapa', filas: [['Un-dedo', 'Arrastra para moverte, sin nada en la mano; la ficha abierta se cierra'], ['Dos-dedos', 'Muévelos juntos para mover el mapa, aunque lleves una pieza'], ['Pellizcar', 'Acerca y aleja, sin mover el mapa']] },
   { titulo: 'Construir', filas: [
     ['Tocar', 'Escoge una pieza del menú y toca donde va'],
     ['Otro-toque', 'En la pieza del menú: la gira antes de ponerla'],
-    ['Sostener', 'Una pieza del menú: escoge su nivel al ponerla'],
+    ['Sostener', 'En el menú, escoge su nivel. En una pieza puesta, abre su ficha aunque estés construyendo'],
     ['Arrastrar', 'Con una banda: la traza por donde pase el dedo'],
-    ['Listo', 'Suelta lo que llevas en la mano'],
+    ['Al-soltar', 'Una pieza suelta (brazo, máquina, casa…) queda puesta y cierra el modo de construir'],
+    ['Listo', 'Suelta lo que llevas en las trazas: bandas, puentes, garruchas y subterráneas'],
   ] },
   { titulo: 'Lo que ya pusiste', filas: [
     ['Tocar', 'Abre su ficha: mejorar, girar, reubicar y copiar'],
-    ['Otro-toque', 'Gira una banda o un brazo'],
+    ['Otro-toque', 'Gira una banda o un brazo por los cuatro lados, aunque quede al revés'],
     ['Quitar', 'La X roja del menú: toca o arrastra. Devuelve todo'],
+    ['Deshacer', 'El botón de la flecha junto a la barra; al lado está rehacer'],
   ] },
 ];

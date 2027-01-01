@@ -16,8 +16,8 @@ export interface FichaGrupo {
 }
 export const GRUPOS: Record<Grupo, FichaGrupo> = {
   // Conectar va de primero: es lo que más se usa. Las demás siguen el camino del café.
-  mover: { nombre: 'Conectar', icono: 'banda', piezas: ['banda', 'brazo', 'largo', 'gancho', 'ganchoLargo', 'divisor', 'filtro', 'subterraneo', 'puente', 'garrucha', 'bodega'] },
-  campo: { nombre: 'Campo', icono: 'cereza', piezas: ['lote', 'loteCaturra', 'loteSl28', 'loteGeisha', 'recibo', 'casa', 'compostera', 'tienda'] },
+  mover: { nombre: 'Conectar', icono: 'banda', piezas: ['banda', 'brazo', 'largo', 'gancho', 'ganchoLargo', 'divisor', 'filtro', 'subterraneo', 'puente', 'garrucha'] },
+  campo: { nombre: 'Campo', icono: 'cereza', piezas: ['lote', 'loteCaturra', 'loteSl28', 'loteGeisha', 'recibo', 'casa', 'compostera', 'tienda', 'bodega'] },
   lavado: { nombre: 'Lavado', icono: 'seco', piezas: ['despulpadora', 'tanque', 'lavadora', 'marquesina', 'secadora'], siguen: ['despulpadora', 'tanque', 'lavadora'] },
   honey: { nombre: 'Honey', icono: 'secoHoney', piezas: ['despulpadoraHoney', 'marquesina', 'camas'], siguen: ['despulpadoraHoney'], mejoras: ['honey'] },
   natural: { nombre: 'Natural', icono: 'secoNatural', piezas: ['marquesina', 'biorreactor', 'camas', 'cofermentador', 'secadora'], siguen: ['biorreactor', 'cofermentador'], mejoras: ['natural', 'bio', 'cofer'] },

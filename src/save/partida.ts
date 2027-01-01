@@ -6,7 +6,7 @@ import type { Dir } from '../sim/direcciones';
 import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
 import { Suelo, type Mapa, type Region } from '../sim/mapa';
-import { aprendido } from '../data/niveles';
+import { aprendido, type IdNivel } from '../data/niveles';
 import { codigoDe } from '../data/libre';
 import { esBrazo, type Boca, type Mundo } from '../sim/mundo';
 
@@ -43,6 +43,8 @@ interface Guardada {
   rumbos?: boolean;
   /** Falta en las de cuando construir no costaba. */
   precios?: boolean;
+  /** Las metas del Cauca, el Huila y la Sierra cambiaron de nombre y algunas se quitaron. */
+  metas?: boolean;
   reloj?: number;
   /** Cuándo se guardó, en milisegundos. */
   fecha?: number;
@@ -72,7 +74,7 @@ export function guardar(m: Mundo, original: Mapa, reloj?: number, fecha?: number
   const talados: number[] = [];
   original.arbol.forEach((a, i) => { if (a && !m.mapa.arbol[i]) talados.push(i); });
   const datos: Guardada = {
-    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, heredadas: m.heredadas, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, mejorVenta: m.mejorVenta, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
+    version: VERSION, ...(fecha && { fecha }), ...(m.mapa.libre && { libre: codigoDe(m.mapa.libre) }), ...(m.fijados && { fijados: m.fijados }), ...(Object.keys(m.nace).length && { nace: m.nace }), vistos: [...m.vistos], precios: true, mascotas: true, perro90: true, pasos: true, tramos: true, cables: true, rumbos: true, puestos: true, medios: true, heredadas: m.heredadas, metas: true, mapa: MAPA, reloj, gana: m.gana(), ventas: m.gana() ? m.ventas : undefined, mejorVenta: m.mejorVenta, tick: m.tick, monedas: m.monedas, mejoras: [...m.mejoras], producido: m.producido, vendido: m.vendido, empacados: m.empacados, talados, nombre: m.nombre, finca: m.finca, casa: m.casa, campos: m.campos.map(copiar), planos: { lista: m.planos.lista, activo: m.planos.activo },
     edificios: [...m.entidades.values()].map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CONEXIONES.has(k))) as Guardada['edificios'][number]),
   };
   return JSON.stringify(datos);
@@ -87,6 +89,13 @@ function limpiar(e: Record<string, unknown>) {
   if (e.filtro && !hay(e.filtro) && !String(e.filtro).startsWith('todo_')) e.filtro = null;
   if (e.empaca && !hay(e.empaca)) e.empaca = null;
 }
+
+/** Metas viejas que cambian de nombre o se quitan: el número es el orgullo que daban y pasa a regalo. */
+const METAS_VIEJAS: Partial<Record<IdNivel, Record<string, string | number>>> = {
+  cauca: { 'meta-0': 'meta-exporta', 'meta-1': 'meta-caturra', 'meta-2': 'meta-garrucha', 'meta-3': 'meta-honey', 'meta-siembra': 5, 'meta-gente': 5, 'meta-lavado': 5, 'meta-seco': 22, 'meta-campos': 22 },
+  huila: { 'meta-1': 'meta-supremo', 'meta-2': 'meta-bio', 'meta-3': 'meta-sl28', 'meta-siembra': 8, 'meta-cuadrilla': 8, 'meta-linea': 8, 'meta-verde': 8, 'meta-campos': 54, 'meta-gente': 54, 'meta-0': 54 },
+  sierra: { 'meta-1': 'meta-tostado', 'meta-2': 'meta-cofer', 'meta-3': 'meta-geishaTostado', 'meta-campos': 58, 'meta-0': 58 },
+};
 
 const TOSTADO = /^(tost|corriente)/;
 const deTostado = (e: { filtro?: unknown; empaca?: unknown; entrada?: unknown }) => TOSTADO.test(String(e.filtro ?? e.empaca ?? '')) || Object.entries({ ...(e.entrada as Inventario | undefined) }).some(([t, n]) => n && TOSTADO.test(t));
@@ -117,6 +126,15 @@ export function cargar(m: Mundo, texto: string): boolean {
     for (const [id, p] of Object.entries(cosas) as [IdPuesto, { x: number; y: number; guardada?: true }][]) if (id in COSAS || MUESTRA_MEJORA[id.split('-')[0] as IdFinca]?.sitios[+id.split('-')[1]! - 1]) m.casa.cosas[id] = { ...acomodar(id, p.x, p.y), ...(p.guardada && !esMascota(id) && { guardada: true as const }) };
     // El Beneficio ya no se compra ni es meta: el orgullo que dio se conserva.
     if (m.nivel) for (const [id, vale] of [['aprende-beneficio', 3], ...(m.nivel.id === 'valle' ? [['meta-0', 8]] : [])] as [string, number][]) if (m.casa.hitos.includes(id)) { m.casa.hitos = m.casa.hitos.filter((h) => h !== id); m.casa.regalo += vale; }
+    // Las metas del Cauca, Huila y Sierra cambiaron: lo cumplido se pasa a su nombre nuevo y lo quitado queda a regalo.
+    if (m.nivel && !d.metas) {
+      const mapa = METAS_VIEJAS[m.nivel.id];
+      if (mapa) m.casa.hitos = m.casa.hitos.flatMap((h) => {
+        const p = mapa[h];
+        if (typeof p === 'number') { m.casa.regalo += p; return []; }
+        return [p ?? h];
+      }).filter((h, i, lista) => lista.indexOf(h) === i);
+    }
     // El perro costaba 12: a quien ya lo tenía no se le cobra la diferencia.
     if (!vieja && !d.mascotas && cosas.perro) m.casa.regalo += COSAS.perro.precio - 12;
     else if (!vieja && !d.perro90 && cosas.perro) m.casa.regalo += COSAS.perro.precio - 50;
