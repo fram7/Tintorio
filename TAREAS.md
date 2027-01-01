@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | Publicado en tintorio.pages.dev | **0.9.1**, con todos los ajustes del celular, la calidad de vida, la carga con tinto, las metas directas a lo nuevo, el árbol como la guía, la guía con resumen, el tablero sin horas por día, el reporte de bugs/sugerencias que crea un issue en GitHub y el rediseño de Ajustes con dibujos por clase y el bicho-grano de café |
-| En GitHub | **0.9.0** del commit `45460eb`, sin los cambios de la 0.9.1 |
-| En la carpeta, sin commit ni push | Lo mismo que está publicado en la página; listo para subir a GitHub cuando Francisco lo pida |
+| En GitHub | **0.9.1** del commit `745e527`, con etiqueta `v0.9.1` |
+| En la carpeta | Sin cambios pendientes; publicar incluye página, commit, etiqueta y push a GitHub |
 
 **Qué trae la 0.8.1:** música y sonidos nuevos, hechos con ElevenLabs; el abuelo lee sus cartas con la voz de Lalo; dibujos que suenan en las novedades; los mapas libres se abren al completar las cuatro fincas; un solo tarro de Axion en la nevera, que se destapa; novedades con dibujos; las fincas nuevas estrenan nombre al azar de los 58 aprobados en `src/data/nombres-fincas.json`, sin repetir, y la del abuelo en el Valle nace fija como «La finca del abuelo». Está probada.
 
