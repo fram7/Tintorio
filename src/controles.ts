@@ -2,12 +2,13 @@ import { PatioVivo } from './ui/adornos';
 import { CONTESTA_MASCOTA, type Mascota } from './data/casa';
 import type { Giro } from './sim/mundo';
 import { conTuneles, nivelPara, type Tramo } from './trazo';
-import { esTramo, esGancho, esTipoBrazo, esEmpaque, precioHasta, transporteDe, type Niveles, ALCANCE, alcanceDe, EDIFICIOS, type Pista, type TipoBanda, type TipoBrazo, SIEMBRA, type Filtro, type TipoEdificio, type TipoLote, type Variedad, type IdComprador, type Insumo } from './data/catalogo';
+import { esTramo, esGancho, esTipoBrazo, esEmpaque, precioHasta, transporteDe, pistasDe, type Niveles, ALCANCE, alcanceDe, EDIFICIOS, type Pista, type TipoBanda, type TipoBrazo, SIEMBRA, type Filtro, type TipoEdificio, type TipoLote, type Variedad, type IdComprador, type Insumo } from './data/catalogo';
 import type { Camara } from './render/camara';
 import type { Fantasma, Vista } from './render/vista';
 import { DX, DY, girar, type Dir } from './sim/direcciones';
-import { empaca, esBanda, esBrazo, esLote, reemplaza, vaEnPar, type Boca, type Brazo, type Entidad, type Mundo } from './sim/mundo';
+import { empaca, esBanda, esBrazo, esLote, reemplaza, vaEnPar, type Boca, type Brazo, type Entidad, type Mundo, type Recibo } from './sim/mundo';
 import { Suelo } from './sim/mapa';
+import { subirBajarNiveles } from './sim/planos';
 import type { Plano } from './sim/planos';
 import { sonar } from './sonido';
 import { type Herramienta, type Interfaz } from './ui/interfaz';
@@ -23,7 +24,7 @@ export const esTrackpad = (e: Rueda) => e.deltaMode === 0 && (e.deltaX !== 0 || 
 /** Las mejoras de una pieza, si tiene. */
 const conNivel = (n?: Niveles) => (n && Object.values(n).some((x) => x) ? { nivel: { ...n } } : {});
 /** Lo que se hace arrastrando sobre la fábrica. */
-export type Gesto = 'copiar' | 'mover' | 'cortar' | 'comprar';
+export type Gesto = 'copiar' | 'mover' | 'cortar' | 'comprar' | 'subir' | 'bajar';
 
 interface Punto { x: number; y: number }
 
@@ -59,7 +60,7 @@ const TOLERANCIA = 14;
 const ZONA_TOQUE = 48;
 /** Franja del borde donde el mapa avanza solo mientras se arrastra una pieza. */
 const BORDE = 36;
-const CREMA = 0xfff7de, AMARILLO = 0xf2b632, ROJO = 0xc8352b;
+const CREMA = 0xfff7de, AMARILLO = 0xf2b632, ROJO = 0xc8352b, AZUL = 0x1f5f9e;
 
 const vibrar = (patron: number | number[]) => { navigator.vibrate?.(patron); };
 
@@ -401,6 +402,12 @@ export class Controles {
     this.mostrarInfo();
   }
 
+  /** Cambia las variedades que corta el Recibo abierto. */
+  recibir(r: Recibo, vs: Variedad[] | null) {
+    this.enGrupo(() => this.mundo.recibeVariedades(r, vs));
+    this.mostrarInfo();
+  }
+
   fumigar() {
     const e = this.seleccion && this.mundo.en(this.seleccion.x, this.seleccion.y);
     const campo = this.seleccion && this.mundo.campoEn(this.seleccion.x, this.seleccion.y);
@@ -710,6 +717,7 @@ export class Controles {
     this.escoger(null); this.cerrarInfo();
     if (!si) return;
     if (g === 'comprar' && !this.mundo.planos.lista.length) return this.interfaz.destello('No hay borradores por comprar');
+    if ((g === 'subir' || g === 'bajar') && !this.mundo.topePiezas) return this.interfaz.destello('En esta finca nada tiene niveles');
     this.gesto = g;
     this.interfaz.marcarGesto(g);
   }
@@ -792,13 +800,44 @@ export class Controles {
       ...('comprador' in e && e.comprador && { comprador: e.comprador }), ...('pide' in e && e.pide !== undefined && { pide: e.pide }), ...conNivel(e.nivel),
     }));
     if (!piezas.length) return this.interfaz.destello(`Ahí no hay piezas: arrastra sobre lo que quieras ${this.gesto}`);
+    if (this.gesto === 'subir' || this.gesto === 'bajar') { this.cambiarNivel(es, planos, this.gesto === 'subir'); return; }
     if (this.gesto === 'mover') { this.llevando = { es, planos, desde: { x: cx, y: cy } }; if (this.tacto) vibrar(10); return; }
     if (this.gesto === 'cortar') this.enGrupo(() => {
       for (const e of es) this.mundo.demoler(e.x, e.y);
       if (planos.length) this.mundo.planos.cambiar(this.mundo.planos.lista.filter((p) => !planos.includes(p)));
     });
     this.bloque = piezas;
+    if (this.gesto === 'copiar' || this.gesto === 'cortar') this.interfaz.marcarGesto(this.gesto, true);
     if (this.tacto) { vibrar(10); this.interfaz.destello(`${piezas.length} ${piezas.length === 1 ? 'pieza' : 'piezas'} en la mano. Toca dónde ponerlas`, true); }
+  }
+
+  /** Sube o baja un nivel a las piezas y borradores marcados. Lo puesto cobra o devuelve, normalito. */
+  private cambiarNivel(es: Entidad[], planos: Plano[], sube: boolean) {
+    const m = this.mundo, conNivel = es.filter((e) => pistasDe(e.tipo).length), conNivelPlanos = planos.filter((p) => pistasDe(p.tipo).length);
+    if (!m.topePiezas) return this.interfaz.destello('En esta finca nada tiene niveles');
+    if (!conNivel.length && !conNivelPlanos.length) return this.interfaz.destello('Ahí no hay piezas que tengan nivel');
+    let piezas = 0, borradores = 0, falta = false;
+    this.enGrupo(() => {
+      if (conNivelPlanos.length) {
+        const { lista, cambiados } = subirBajarNiveles(m.planos.lista, conNivelPlanos, sube, m.topePiezas);
+        if (cambiados) { m.planos.cambiar(lista); borradores += cambiados; }
+      }
+      for (const e of conNivel) {
+        let movio = false;
+        for (const pista of pistasDe(e.tipo)) {
+          if (sube) {
+            if ((e.nivel[pista] ?? 0) >= m.topePiezas) continue;
+            if (m.mejorar(e, pista)) movio = true;
+            else if (m.precioMejora(e, pista) !== null) falta = true;
+          } else if (m.bajarNivel(e, pista)) movio = true;
+        }
+        if (movio) piezas++;
+      }
+    });
+    const total = piezas + borradores;
+    if (!total) return this.interfaz.destello(sube ? (falta ? 'No alcanza la plata para subir' : 'Ya están al tope de nivel') : 'Ya están en nivel 1');
+    if (this.tacto) vibrar(12);
+    this.interfaz.destello(`${sube ? 'Subieron' : 'Bajaron'} ${total} ${total === 1 ? 'pieza' : 'piezas'} de nivel${falta ? '. No alcanzó la plata para todas' : ''}`, true);
   }
 
   private copiarPieza(b: Entidad | Plano) {
@@ -1099,7 +1138,7 @@ export class Controles {
       const caja = this.llevando && [...this.llevando.es, ...this.llevando.planos].map((o) => ({ x: o.x, y: o.y, x2: o.x + EDIFICIOS[o.tipo].lado - 1, y2: o.y + EDIFICIOS[o.tipo].lado - 1 })).reduce((a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), x2: Math.max(a.x2, b.x2), y2: Math.max(a.y2, b.y2) }));
       const z = caja ?? (p ? { x: p.x, y: p.y, x2: p.x + EDIFICIOS[p.tipo].lado - 1, y2: p.y + EDIFICIOS[p.tipo].lado - 1 } : libre && this.gesto !== 'comprar' && c && (!this.tacto || this.esquina) ? this.marcada(c) : null);
       if (e) this.vista.marcar(e.x, e.y, EDIFICIOS[e.tipo].lado, AMARILLO);
-      else if (z) this.vista.marcar(z.x, z.y, z.x2 - z.x + 1, this.gesto === 'cortar' ? ROJO : AMARILLO, z.y2 - z.y + 1);
+      else if (z) this.vista.marcar(z.x, z.y, z.x2 - z.x + 1, this.gesto === 'cortar' ? ROJO : this.gesto === 'bajar' ? AZUL : AMARILLO, z.y2 - z.y + 1);
       else this.vista.marcar(0, 0, 0, null);
       this.vista.verSentidos = false; this.vista.senalado = null;
       return;
@@ -1129,6 +1168,7 @@ export class Controles {
       return no ? `No caben todas: ${no.replace(/^./, (l) => l.toLowerCase())}` : `${clic} en el nuevo sitio`;
     }
     if (this.bloque) { const n = c ? this.mundo.planos.costo(this.bloqueEn(c)) : 0; return `${clic} donde las quieras${n > 0 ? `: cuestan ${n}` : ', las veces que quieras'}`; }
+    if (g === 'subir' || g === 'bajar') return `Arrastra sobre piezas o borradores para ${g}les un nivel${g === 'bajar' ? ': a las puestas les devuelve la plata' : ''}`;
     return `Arrastra sobre lo que quieras ${g}${g === 'cortar' ? ': se quita, te devuelve la plata y queda en la mano' : ''}`;
   }
 

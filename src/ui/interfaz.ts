@@ -8,7 +8,7 @@ import { apartarMusica, callarAbuelo, despertar, hablando, hablar, recienDespier
 import type { Giro } from '../sim/mundo';
 import { nivelCara } from '../render/caras';
 import { anillo, anilloDe, deEdificio, depositos, deProducto, hilera, hueco, pasaDe, type Deposito } from './depositos';
-import { FAMILIAS, familiaDe, GRUPOS, grupoDe, ORDEN, type Familia, type Grupo } from '../data/menu';
+import { FAMILIAS, familiaDe, GRUPOS, grupoDe, ORDEN, pasosDe, type Familia, type Grupo } from '../data/menu';
 import { CON_DEDOS, conTeclado } from '../data/controles';
 import { baseDe, esFruta, CADENAS, surte, esTramo, todoEn, esGancho, esLargo, esTipoBrazo, type Abono, CABLE, alcanceDe, entradasDe, pesoDe, POZO, BRAZO, COMPRADORES, mueve, type TipoBanda, type TipoBrazo, type IdComprador, type Insumo, INSUMOS, ETAPAS, verNivel, empacadoDe, MUELLE, transporteDe, cadenaDe, esEmpaque, envaseDe, pagoPedido, ticksPedido, TIENDA, type TipoLote, COSTO, FINAS, ROYA, MATA, RECOLECTOR, PISTAS, pistasDe, valorDe, type Pista, SIEMBRA, VARIEDADES, VARIEDAD_DE, deTodo, nombreFiltro, suma, type Filtro, type TipoBase, type Variedad, EDIFICIOS, LOTE, NOMBRE_OBJETO, PRECIO, RECETAS, TANDAS, esCostal, franja, topesDe, type TipoCostal, deVariedad, type TipoEdificio, type TipoObjeto } from '../data/catalogo';
 import type { Dirigible, Gesto } from '../controles';
@@ -41,8 +41,8 @@ import { enviarReporte, type TipoReporte } from './reporte';
 import { codigoDe, TAMANOS_LIBRES, type MapaLibre } from '../data/libre';
 import { enlaceDe, nombreRegion, pantallaLibre, senasDe } from './libre';
 import { camposDe, CUENTO_ADORNO, NOMBRE_ADORNO, REGIONES, Suelo, type Region } from '../sim/mapa';
-import { abonoMaximo, areaDe, camposAlOtroLado, camposCerca, cosechaDe, daria, cupoRecibo, lotesCerca, costoFumigar, maduras, rindeCampo, type Campo } from '../sim/campos';
-import { TPS, empaca, esBanda, esBrazo, esLote, esMaquina, vaEnPar, vigor, type Entidad, type Estado, type Mundo } from '../sim/mundo';
+import { abonoMaximo, areaDe, camposAlOtroLado, camposCerca, cosechaDe, daria, cupoRecibo, filtroRecibo, lotesCerca, costoFumigar, maduras, rindeCampo, variedadesCerca, type Campo } from '../sim/campos';
+import { TPS, empaca, esBanda, esBrazo, esLote, esMaquina, vaEnPar, vigor, type Entidad, type Estado, type Mundo, type Recibo } from '../sim/mundo';
 
 export type Herramienta = TipoEdificio | 'demoler' | null;
 /** Pestañas del menú: las piezas por grupos y las herramientas para copiar, mover y comprar borradores. */
@@ -60,6 +60,8 @@ const UTILES: readonly { id: Util; nombre: string; dice: string; dibujo: string 
   { id: 'cortar', nombre: 'Cortar', dice: 'Quita un pedazo de fábrica, te devuelve la plata y lo deja en la mano (Cmd X)', dibujo: 'M20 5L8.6 15.4M20 19L8.6 8.6M9 6a3 3 0 11-6 0 3 3 0 016 0zM9 18a3 3 0 11-6 0 3 3 0 016 0z' },
   { id: 'dibujar', nombre: 'Dibujar', dice: 'Todo lo que pongas queda en borrador, sin gastar (P)', dibujo: 'M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4' },
   { id: 'solo', nombre: 'Automático', dice: 'Los borradores se compran solos apenas alcance la plata', dibujo: 'M13 2L4.5 13.5H11L10 22l8.5-11.5H12z' },
+  { id: 'subir', nombre: 'Subir nivel', dice: 'Sube un nivel las piezas y borradores que marques; a las puestas las cobra normal', dibujo: 'M12 19V5M5 12l7-7 7 7' },
+  { id: 'bajar', nombre: 'Bajar nivel', dice: 'Baja un nivel las piezas y borradores que marques; a las puestas les devuelve la plata', dibujo: 'M12 5v14M5 12l7 7 7-7' },
   { id: 'borrar', nombre: 'Borrar todo', dice: 'Borra todos los borradores', dibujo: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13' },
 ];
 interface Acciones {
@@ -70,6 +72,8 @@ interface Acciones {
   rehacer(): void;
   /** Cambia el producto del filtro que está abierto. */
   filtrar(t: Filtro | null): void;
+  /** Escoge qué variedades corta el Recibo; null corta todas. */
+  recibir(r: Recibo, vs: Variedad[] | null): void;
   girar(): void;
   invertir(): void;
   /** Bota lo que lleva la pieza de la ficha, o toda su línea. */
@@ -201,6 +205,8 @@ const CANDADO = () => { const c = crear('i', 'candado', trazos('M6 11h12v9H6zM8.
 const sinPuntas = (m: Mundo, b: Entidad) => { if (!esBrazo(b)) return ''; const { origen, destino } = puntas(m, b); return m.malPuesto(b) !== null ? 'Quedó al revés: gíralo y se acomoda' : !origen && !destino ? 'No toca nada: ponlo entre dos piezas' : !origen ? 'No tiene nada atrás de dónde tomar' : !destino ? 'No tiene dónde soltar: ponle algo adelante' : ''; };
 /** Hace cuánto se guardó, en palabras. */
 const hace = (fecha: number | null | undefined) => { if (!fecha) return 'antes'; const m = Math.floor((Date.now() - fecha) / 60_000), d = Math.floor(m / 1440); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : d === 1 ? 'ayer' : `hace ${d} días`; };
+/** El color de cada variedad en los chips del Recibo. */
+const COLOR_CEREZA: Record<Variedad, string> = { castillo: '#b55a3b', caturra: '#d9932f', sl28: '#7d4a8f', geisha: '#2f8a6a' };
 const numero = (n: number) => Math.round(n).toLocaleString('de-DE');
 /** El tostado ya empacado: por cada proceso, en kilo y de 250 g. */
 const EN_BOLSA = ['cajaTostado', 'bolsaTostado', 'cajaHoney', 'bolsaHoney', 'cajaNatural', 'bolsaNatural', 'cajaBio', 'bolsaBio', 'cajaCofer', 'bolsaCofer'] as const;
@@ -470,7 +476,7 @@ export class Interfaz {
     for (const g of PESTANAS) {
       if (g !== 'planos' && !this.usa(g)) continue;
       const f = g === 'planos' ? null : GRUPOS[g], b = crear('button', g);
-      b.append(f ? (g === 'mover' ? this.dibujoBanda(atlas) : atlas.icono(f.icono, 40)) : crear('i', 'lapiz', trazos('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', 2.200)), crear('span', '', f?.nombre ?? 'Planos'));
+      b.append(f ? (g === 'mover' ? crear('i', 'enchufe', trazos('M9 3v4M15 3v4M7 7h10v3.5a5 5 0 01-10 0V7zM12 15.5V18a3 3 0 003 3h2', 2.4)) : atlas.icono(f.icono, 40)) : crear('i', 'lapiz', trazos('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', 2.200)), crear('span', '', f?.nombre ?? 'Planos'));
       b.onclick = () => { b.blur(); if (g !== 'planos' && this.porAprender(g)) return this.abrirTienda(true, MEJORAS.find((x) => GRUPOS[g].mejoras!.includes(x.id) && mundo.permite(x.id))); this.verGrupo(g); acciones.escoger(null); };
       this.pestanas.set(g, b); arriba.append(b);
     }
@@ -521,7 +527,7 @@ export class Interfaz {
       piezas.append(b);
     }
     UTILES.forEach(({ id, nombre, dice, dibujo }, i) => {
-      const b = crear('button', 'util', `<kbd>${i + 1}</kbd>${trazos(dibujo, 1.9)}<span>${nombre}</span>`);
+      const b = crear('button', 'util', `<kbd${i > 8 ? ' hidden' : ''}>${i + 1}</kbd>${trazos(dibujo, 1.9)}<span>${nombre}</span>`);
       b.title = dice;
       if (id === 'todo') { this.costoPlanos.prepend(atlas.icono('moneda', 32)); b.append(this.costoPlanos); }
       // Con el ratón se explica de una; el letrero del navegador se demora.
@@ -598,6 +604,7 @@ export class Interfaz {
     this.doblar = (por) => acciones.doblar(por);
     this.soloExceso = (si) => acciones.soloExceso(si);
     this.pedir = (q) => acciones.pedir(q);
+    this.recibir = (r, vs) => acciones.recibir(r, vs);
     this.opcionesPieza.onclick = (e) => e.stopPropagation();
     this.botonCopiar.onclick = (e) => { e.stopPropagation(); acciones.copiar(); this.botonCopiar.blur(); };
     this.botonCopiar.hidden = this.botonMover.hidden = true;
@@ -676,23 +683,34 @@ export class Interfaz {
   private usa(g: Grupo) { const { mejoras } = GRUPOS[g]; return !mejoras || mejoras.some((x) => this.mundo.permite(x)); }
   /** Todavía sin desbloquear: queda en gris y lleva al árbol. */
   private porAprender(g: Pestana) { return g !== 'planos' && !this.enPlano && !!GRUPOS[g].mejoras && !GRUPOS[g].mejoras!.some((x) => this.mundo.mejoras.has(x)); }
-  private piezasDe(g: Pestana) { return g === 'planos' ? [] : GRUPOS[g].piezas.filter((t) => this.botones.has(t)); }
+  /** Las cadenas de la pestaña: cada una con sus pasos y flechas, y las alternativas con «o». */
+  private pasosDe(g: Pestana) { return g === 'planos' ? [] : pasosDe(g, { camas: this.mundo.mejoras.has('camas') }); }
+  private piezasDe(g: Pestana) { return this.pasosDe(g).flatMap((p) => p.piezas).filter((t) => this.botones.has(t)); }
   /** Dónde mostrar una pieza: aquí mismo si está; si no, en la primera pestaña abierta que la tenga. */
   private pestanaDe(t: TipoEdificio): Pestana { return this.piezasDe(this.grupo).includes(t) ? this.grupo : ORDEN.find((g) => this.pestanas.has(g) && !this.porAprender(g) && GRUPOS[g].piezas.includes(t)) ?? grupoDe(t); }
-  private dibujoBanda(atlas: Atlas) { return atlas.icono('banda-recta-6', 40); }
 
   private verGrupo(g: Pestana) {
     this.grupo = g;
     for (const [k, b] of this.pestanas) b.setAttribute('aria-pressed', String(k === g));
-    const lista = this.piezasDe(g), siguen = g === 'planos' ? [] : GRUPOS[g].siguen ?? [];
-    for (const [t, b] of this.botones) if (t && t !== 'demoler') b.hidden = !lista.includes(t);
-    lista.forEach((t, i) => {
-      const b = this.botones.get(t)!, k = b.querySelector('kbd')!;
-      k.textContent = i < 9 ? String(i + 1) : ''; k.hidden = i > 8;
-      b.classList.toggle('sigue', siguen.includes(t) && !!lista[i + 1]); this.piezas.append(b);
-    });
+    for (const o of this.piezas.querySelectorAll(':scope > .o')) o.remove();
+    const mostradas = new Set(this.piezasDe(g));
+    for (const [t, b] of this.botones) if (t && t !== 'demoler') b.hidden = !mostradas.has(t);
+    const pasos = this.pasosDe(g), orden: HTMLElement[] = [];
+    const visibles = pasos.map((p) => p.piezas.filter((t) => this.botones.has(t)));
+    let n = 0;
+    for (let i = 0; i < pasos.length; i++) {
+      const lista = visibles[i]!; if (!lista.length) continue;
+      const hayDespues = visibles.slice(i + 1).some((v) => v.length);
+      lista.forEach((t, j) => {
+        const b = this.botones.get(t)!, k = b.querySelector('kbd')!;
+        k.textContent = n < 9 ? String(n + 1) : ''; k.hidden = n > 8; n++;
+        b.classList.toggle('sigue', pasos[i]!.une !== false && hayDespues && j === lista.length - 1);
+        orden.push(b);
+        if (j < lista.length - 1) orden.push(crear('span', 'o', 'o'));
+      });
+    }
     for (const b of this.utiles.values()) b.hidden = g !== 'planos';
-    this.piezas.append(...this.huecos);
+    this.piezas.append(...orden, ...this.huecos);
     this.piezas.dataset.grupo = g;
     this.llenarHuecos();
     this.piezas.scrollLeft = 0;
@@ -709,6 +727,7 @@ export class Interfaz {
   private doblar: (por: Giro) => void;
   private soloExceso: (si: boolean) => void;
   private pedir: (que: Insumo | null) => void;
+  private recibir: (r: Recibo, vs: Variedad[] | null) => void;
   private dibujo: (t: TipoEdificio) => HTMLCanvasElement;
   private grano: (t: TipoObjeto) => HTMLCanvasElement;
 
@@ -1233,7 +1252,10 @@ export class Interfaz {
       const ultima = this.compradas >= 0 ? MEJORAS.find((x) => x.id === [...m.mejoras].at(-1)) : undefined;
       this.compradas = m.mejoras.size;
       for (const [g, b] of this.pestanas) b.classList.toggle('cerrada', this.porAprender(g));
-      this.verGrupo(ultima ? (ORDEN.find((g) => this.usa(g) && GRUPOS[g].mejoras?.includes(ultima.id)) ?? (ultima.abre[0] ? this.pestanaDe(ultima.abre[0]) : this.grupo)) : this.grupo);
+      if (ultima) {
+        const g = ORDEN.find((x) => this.usa(x) && GRUPOS[x].mejoras?.includes(ultima.id)), foco = ultima.abre[0];
+        this.verGrupo(g ?? (foco ? this.pestanaDe(foco) : this.grupo));
+      } else this.verGrupo(this.grupo);
       if (ultima) { this.destello(`Ya tienes: ${ultima.abre.filter((t) => m.existe(t) && !(t in SIEMBRA)).map((t) => EDIFICIOS[t].nombre).join(', ') || ultima.nombre}`, true); if (!this.tienda.hidden) this.nodos.get(ultima.id)?.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 320); }
       for (const t of this.costos.keys()) this.botones.get(t)!.classList.toggle('cerrada', !m.disponible(t));
       const productos = new Set<TipoObjeto>(['cereza', 'cereza_caturra', 'cereza_sl28', 'cereza_geisha']);
@@ -1272,7 +1294,8 @@ export class Interfaz {
   /** Cultivos para escoger en un campo, o a quién venderle en un despacho. */
   private mostrarOpciones(e: Entidad | null, campo: Campo | null) {
     const m = this.mundo, lote = esLote(e) ? e : null, cultivo = lote ?? (e ? null : campo), muelle = e?.tipo === 'muelle' ? e : null, cofer = e?.tipo === 'cofermentador' ? e : null, tienda = e?.tipo === 'tienda' ? e : cofer ? this.tiendaDe(cofer) : null;
-    this.opcionesPieza.hidden = !cultivo && !muelle && !tienda && !esBrazo(e);
+    const recibo = e?.tipo === 'recibo' ? e : null, cerca = recibo ? variedadesCerca(m, recibo) : [], filtraRecibo = !!recibo && cerca.length > 1;
+    this.opcionesPieza.hidden = !cultivo && !muelle && !tienda && !esBrazo(e) && !filtraRecibo;
     if (e && esBanda(e) && (e.tipo === 'divisor' || e.tipo === 'filtro')) {
       // Se escoge entre las salidas que tiene puestas. En un filtro, además, por cuál de las tres va el producto.
       const filtra = e.tipo === 'filtro', aparta = e.aparta ?? 0, rumbo = (g: Giro) => ['la derecha', 'abajo', 'la izquierda', 'arriba'][girar(e.dir, g)]!;
@@ -1315,6 +1338,30 @@ export class Interfaz {
         b.setAttribute('aria-pressed', String(dobla === g)); b.onclick = () => { this.doblar(g); b.blur(); }; sale.append(b);
       }
       this.opcionesPieza.replaceChildren(sale, fila);
+      return;
+    }
+    if (recibo && filtraRecibo) {
+      // Solo aparece cuando hay más de una variedad cerca. Escoger una o varias; «Todas» limpia el filtro.
+      const sel = (recibo.recibe ?? []).filter((v) => cerca.includes(v));
+      const activa = sel.length === 0 || sel.length >= cerca.length ? null : sel;
+      const cual = `r${recibo.id} ${cerca.join()} ${sel.join()}`;
+      if (cual === this.opcionesDe) return;
+      this.opcionesDe = cual;
+      const boton = (nombre: string, v: Variedad | null, puesta: boolean) => {
+        const b = crear('button');
+        if (v) { const punto = crear('i', 'punto'); punto.style.background = COLOR_CEREZA[v]; b.append(punto); }
+        b.append(crear('span', '', nombre)); b.setAttribute('aria-pressed', String(puesta));
+        b.onclick = () => {
+          let vs: Variedad[] | null;
+          if (!v) vs = null;
+          else { const antes = activa ?? [], luego = antes.includes(v) ? antes.filter((x) => x !== v) : [...antes, v]; vs = !luego.length || luego.length >= cerca.length ? null : luego; }
+          this.recibir(recibo, vs); b.blur();
+        };
+        return b;
+      };
+      const chips = crear('div', 'cerezas');
+      chips.append(boton('Todas', null, !activa), ...cerca.map((v) => boton(VARIEDADES[v].nombre, v, !!activa?.includes(v))));
+      this.opcionesPieza.replaceChildren(crear('h3', '', 'Qué cereza recibe'), chips);
       return;
     }
     if (!cultivo && !muelle && !tienda) { this.opcionesDe = ''; return; }
@@ -1530,9 +1577,12 @@ export class Interfaz {
 
   /** Completa la fila con puestos vacíos, para que el menú se vea igual en todas las pestañas. */
   private llenarHuecos() {
-    const p = this.piezas, puestas = [...p.querySelectorAll<HTMLElement>('button:not([hidden])')], ancho = puestas[0]?.offsetWidth;
+    const p = this.piezas, puestas = [...p.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.hidden && !e.classList.contains('hueco'));
+    const ancho = puestas.find((e) => e.tagName === 'BUTTON')?.offsetWidth;
     if (!ancho) return;
-    const paso = ancho + (parseFloat(getComputedStyle(p).columnGap) || 0), faltan = Math.max(0, Math.floor((p.clientWidth + paso - ancho + 1) / paso) - puestas.length);
+    const paso = ancho + (parseFloat(getComputedStyle(p).columnGap) || 0);
+    const usado = puestas.reduce((n, e) => n + e.offsetWidth, 0) + (paso - ancho) * Math.max(0, puestas.length - 1);
+    const faltan = Math.max(0, Math.floor((p.clientWidth - usado + 1) / paso));
     if (this.huecos.length === faltan) return;
     for (const h of this.huecos) h.remove();
     this.huecos = Array.from({ length: faltan }, () => crear('div', 'hueco'));
@@ -1649,8 +1699,15 @@ export class Interfaz {
     this.utiles.get('solo')!.setAttribute('aria-pressed', String(p.activo));
   }
 
-  marcarGesto(g: Gesto | null) {
-    for (const k of ['comprar', 'copiar', 'mover', 'cortar'] as const) this.utiles.get(k)!.setAttribute('aria-pressed', String(k === g));
+  marcarGesto(g: Gesto | null, enMano = false) {
+    for (const k of ['comprar', 'copiar', 'mover', 'cortar', 'subir', 'bajar'] as const) this.utiles.get(k)!.setAttribute('aria-pressed', String(k === g));
+    // Con un pedazo en la mano, el mismo botón de Copiar o Cortar pasa a decir Pegar.
+    for (const k of ['copiar', 'cortar'] as const) {
+      const b = this.utiles.get(k)!, u = UTILES.find((x) => x.id === k)!, pegar = !!g && enMano && g === k;
+      b.querySelector('span')!.textContent = pegar ? 'Pegar' : u.nombre;
+      b.querySelector('svg path')!.setAttribute('d', pegar ? 'M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2M9 2h6v4H9z' : u.dibujo);
+      b.title = pegar ? 'Toca el mapa donde quieras pegarlo' : u.dice;
+    }
     if (!g) return;
     if (this.grupo !== 'planos') this.verGrupo('planos');
     this.acciones.hidden = false; this.avisoDesde = performance.now();
@@ -2072,7 +2129,7 @@ export class Interfaz {
         else if (esBanda(e)) html = `<h2>${nombre}</h2><p>${e.siguiente ? 'Conectada' : 'Final de la línea'}. ${this.paraGirar} para girarla.</p>`;
         else if (e.tipo === 'casa') { const r = this.mundo.reciboDe(e); html = `<h2>${nombre}</h2><p>${r ? (this.mundo.sinPuesto ? `Trabajan en el Recibo más cercano que tenga puesto. En la finca hay ${this.mundo.sinPuesto} sin puesto.` : 'Trabajan en el Recibo más cercano que tenga puesto.') : 'Todavía no tienen dónde pesar: pon un Recibo.'}</p>${hilera(`Viven aquí ${this.mundo.vivenEn(e)}`, Array.from({ length: this.mundo.vivenEn(e) }, (_, k) => `o:recolector-${k % 4}-0-0`), '')}`; }
         else if (e.tipo === 'muelle') html = `<h2>${nombre}</h2><p>${e.viaje ? `El ${transporteDe(e).nombre} vuelve en ${Math.ceil(e.viaje / TPS)} s` : COMPRADORES[e.comprador].completo ? `Espera por lo menos ${MUELLE.carga} costales` : `El ${transporteDe(e).nombre} está listo para cargar`}</p>${(() => { const carro = transporteDe(e), cupo = 2 * carro.carga, hay = hayDe(e.contenido), otros = hay.slice(2).reduce((a, [, n]) => a + n, 0), lleno = e.total >= cupo, va = Math.min(e.total, carro.carga); return depositos([...(hay.length ? hay.slice(0, 2).map(([t, n]) => deProducto(t, n, cupo, { alerta: true, lleno })) : [{ nombre: 'Costales', n: 0, maximo: cupo, falta: true }]), ...(otros ? [{ icono: `o:${hay[2]![0]}`, nombre: 'Los demás', n: otros, maximo: cupo, alerta: true, lleno }] : [])], anilloDe(e.uso.eficiencia, ''), [{ icono: deEdificio('muelle', e.nivel.trato ?? 0), nombre: carro.nombre.replace(/^./, (l) => l.toUpperCase()), n: e.viaje ? 1 - e.viaje / MUELLE.ticksViaje : va / carro.carga, maximo: 1, dice: e.viaje ? `Vuelve: ${Math.ceil(e.viaje / TPS)} s` : `${va}/${carro.carga}` }], ['En espera', 'Se va']); })()}${razon(e.uso.eficiencia, 'Espera costales', '', e.total >= transporteDe(e).carga ? `Al máximo y con costales en fila: ${(e.nivel.trato ?? 0) < this.mundo.topePiezas ? 'mejora el transporte' : 'pon otro Despacho'}.` : 'Al máximo: cada viaje sale lleno.')}`;
-        else if (e.tipo === 'recibo') html = `<h2>${nombre}</h2><p>${e.estado === 'falta-insumo' ? 'Esperan que madure el café' : e.estado === 'sin-lotes' ? 'No hay campos sembrados cerca' : e.estado === 'trabajando' ? 'Cosechando a mano' : ESTADOS[e.estado]}${(() => { const l = camposAlOtroLado(this.mundo, e); return l.length ? `. A ${l.map((c) => c.nombre).join(' y ')} no pueden cruzar: pon otro Recibo de ese lado` : ''; })()}</p>${(() => { const puestos = valorDe(e, 'puestos'), gente = e.recolectores.length, cupo = cupoRecibo(e), hay = hayDe(e.salida), lleno = suma(e.salida) >= cupo, en = e.recolectores.find((p) => p.lleva)?.lleva ?? 'cereza', coge = cosechaDe(this.mundo, e); return depositos([{ icono: 'o:recolector-0-0-0', nombre: 'Gente', n: gente, maximo: puestos, falta: !gente }, deProducto(en, e.recolectores.reduce((n, p) => n + p.carga, 0), Math.max(1, gente) * this.mundo.efecto('canastos'), { nombre: 'En canastos' })], anilloDe(e.uso.eficiencia, `${Math.round(coge * (e.uso.eficiencia?.trabaja ?? 0))} de ${Math.round(coge)} kg/min`), (hay.length ? hay : [['cereza', 0] as [TipoObjeto, number]]).map(([t, n]) => deProducto(t, n, cupo, { alerta: true, lleno })), ['Cosechan', 'Pesada']); })()}${razon(e.uso.eficiencia, 'No hay café maduro', 'El Recibo está lleno', 'Al máximo: para coger más, sube la rapidez o trae más gente.')}`;
+        else if (e.tipo === 'recibo') html = `<h2>${nombre}</h2><p>${e.estado === 'falta-insumo' ? 'Esperan que madure el café' : e.estado === 'sin-lotes' ? 'No hay campos sembrados cerca' : e.estado === 'trabajando' ? 'Cosechando a mano' : ESTADOS[e.estado]}${(() => { const l = camposAlOtroLado(this.mundo, e); return l.length ? `. A ${l.map((c) => c.nombre).join(' y ')} no pueden cruzar: pon otro Recibo de ese lado` : ''; })()}${(() => { const f = filtroRecibo(this.mundo, e); return f ? `. Corta solo ${[...f].map((v) => VARIEDADES[v].nombre).join(' y ')}` : ''; })()}</p>${(() => { const puestos = valorDe(e, 'puestos'), gente = e.recolectores.length, cupo = cupoRecibo(e), hay = hayDe(e.salida), lleno = suma(e.salida) >= cupo, en = e.recolectores.find((p) => p.lleva)?.lleva ?? 'cereza', coge = cosechaDe(this.mundo, e); return depositos([{ icono: 'o:recolector-0-0-0', nombre: 'Gente', n: gente, maximo: puestos, falta: !gente }, deProducto(en, e.recolectores.reduce((n, p) => n + p.carga, 0), Math.max(1, gente) * this.mundo.efecto('canastos'), { nombre: 'En canastos' })], anilloDe(e.uso.eficiencia, `${Math.round(coge * (e.uso.eficiencia?.trabaja ?? 0))} de ${Math.round(coge)} kg/min`), (hay.length ? hay : [['cereza', 0] as [TipoObjeto, number]]).map(([t, n]) => deProducto(t, n, cupo, { alerta: true, lleno })), ['Cosechan', 'Pesada']); })()}${razon(e.uso.eficiencia, 'No hay café maduro', 'El Recibo está lleno', 'Al máximo: para coger más, sube la rapidez o trae más gente.')}`;
         else if (esMaquina(e)) {
           const saca = empaca(e) ? this.mundo.empacaDe(e) : null, receta = (saca && RECETAS[e.tipo].find((r) => r.entra[saca as TipoObjeto])) || e.receta;
           const de = empaca(e) ? this.mundo.empacaDe(e) : null;

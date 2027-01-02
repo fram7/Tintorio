@@ -1,7 +1,7 @@
 import type { IdMejora } from '../data/mejoras';
 import { acomodar, COSAS, esMascota, MUESTRA_MEJORA, PRECIO_PINTURA, topeCasa, traerCasa, type CasaPrincipal, type IdPuesto } from '../data/casa';
 import { FINCA, type IdFinca } from '../data/finca';
-import { COMPRADORES, precioCon, FRUTAS, INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
+import { COMPRADORES, precioCon, FRUTAS, INSUMOS, surte, COSTO, PISTAS, EDIFICIOS, FINO, PRECIO, VARIEDADES, type TipoBase, baseDe, type TipoCostal, NOMBRE_OBJETO, pesoDe, type TipoObjeto, REGALO, SEMILLA, type Inventario, type TipoEdificio } from '../data/catalogo';
 import type { Dir } from '../sim/direcciones';
 import { areaDe, copiar, type Siembra } from '../sim/campos';
 import type { Plano } from '../sim/planos';
@@ -87,6 +87,10 @@ function limpiar(e: Record<string, unknown>) {
   if (Array.isArray(e.objetos)) e.objetos = e.objetos.filter((o: { tipo: string }) => hay(o.tipo));
   if (e.mano && !hay(e.mano)) { e.mano = null; e.fase = 'tomar'; }
   if (e.filtro && !hay(e.filtro) && !String(e.filtro).startsWith('todo_')) e.filtro = null;
+  if ('recibe' in e) {
+    const vs = Array.isArray(e.recibe) ? [...new Set(e.recibe.filter((v): v is string => typeof v === 'string' && v in VARIEDADES))] : [];
+    if (vs.length) e.recibe = vs; else delete e.recibe;
+  }
   if (e.empaca && !hay(e.empaca)) e.empaca = null;
 }
 

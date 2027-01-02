@@ -2,6 +2,14 @@
 export interface Novedad { version: string; fecha: string; titulo: string; /** Una frase corta que cuenta de qué va la versión, antes de la lista. */ resumen?: string; /** Dibujos de lo nuevo, para que se note: su clave en la guía y lo que dice debajo. */ dibujos?: readonly (readonly [cual: string, dice: string])[]; cambios: readonly (readonly [que: string, dice: string])[] }
 
 export const NOVEDADES: readonly Novedad[] = [
+  { version: '0.9.2', fecha: '1 de enero de 2027', titulo: 'Cada cosa en su sitio',
+    resumen: 'El menú queda ordenado por procesos, el Recibo aprende a escoger qué cereza corta y Planos estrena subir y bajar nivel.',
+    cambios: [
+      ['Cada proceso, en su pestaña', 'Conectar estrena un enchufe. Honey y Natural usan Camas africanas si ya las tienes; mientras tanto, Marquesina. Natural junta natural y anaeróbico con el Biorreactor de primero, en gris hasta investigarlo, y Cofer tiene su propia pestaña con una naranja. En Vender va primero la Ensacadora y Trilladora, Zaranda y Escogida pasan a sus procesos.'],
+      ['El Recibo escoge la cereza', 'Si hay dos o más variedades cerca, en su ficha salen chips para escoger qué corta: Todas, Castillo, Caturra, SL28 o Geisha. Lo escogido se guarda con la partida, se deshace y se acomoda solo si resembras un campo. Sin dos variedades cerca, el control no aparece.'],
+      ['Subir y bajar nivel en Planos', 'Dos herramientas nuevas al final de Planos: arrastra sobre piezas y borradores para subirles o bajarles un nivel. A las piezas puestas les cobra la mejora normal o les devuelve lo que costó ese nivel, y todo se deshace como un solo paso.'],
+      ['Pegar con el mismo botón', 'Al copiar o cortar un pedazo, el botón que quedó activo dice Pegar mientras lo llevas en la mano; al soltarlo vuelve a decir Copiar o Cortar. Así se entiende sin ocupar otro puesto.'],
+    ] },
   { version: '0.9.1', fecha: '31 de diciembre de 2026', titulo: 'A gusto en el celular',
     resumen: 'Esta versión se concentra en que jugar desde el celular sea más cómodo y en que cada finca vaya directo a lo nuevo. También estrena la pantalla de carga con un tinto y pule el modo de construir.',
     cambios: [

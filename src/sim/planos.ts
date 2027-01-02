@@ -1,5 +1,5 @@
 import type { Giro } from './mundo';
-import { BRAZO, EDIFICIOS, type Filtro, type IdComprador, type Insumo, type Niveles, type Pista, type TipoBrazo, type TipoEdificio } from '../data/catalogo';
+import { BRAZO, EDIFICIOS, pistasDe, type Filtro, type IdComprador, type Insumo, type Niveles, type Pista, type TipoBrazo, type TipoEdificio } from '../data/catalogo';
 import { DX, DY, girar, type Dir } from './direcciones';
 import { empaca, esBanda, esBrazo, vaEnPar, type Boca, type Mundo } from './mundo';
 
@@ -9,6 +9,26 @@ export type Espera = 'plata' | 'mejora' | 'sitio';
 
 const seTocan = (a: Plano, b: Plano) => { const l = EDIFICIOS[a.tipo].lado, k = EDIFICIOS[b.tipo].lado; return a.x < b.x + k && b.x < a.x + l && a.y < b.y + k && b.y < a.y + l; };
 const cubre = (p: Plano, x: number, y: number) => x >= p.x && y >= p.y && x < p.x + EDIFICIOS[p.tipo].lado && y < p.y + EDIFICIOS[p.tipo].lado;
+
+/** Sube o baja un nivel a los planos marcados, hasta el tope de la finca. Devuelve la lista nueva y cuántos cambiaron. */
+export function subirBajarNiveles(lista: readonly Plano[], marcados: readonly Plano[], sube: boolean, tope: number): { lista: Plano[]; cambiados: number } {
+  let cambiados = 0;
+  const nueva = lista.map((p) => {
+    if (!marcados.includes(p)) return p;
+    const nivel: Niveles = { ...(p.nivel ?? {}) };
+    let movio = false;
+    for (const k of pistasDe(p.tipo)) {
+      const n = nivel[k] ?? 0, nn = sube ? (n >= tope ? n : n + 1) : Math.max(0, n - 1);
+      if (nn === n) continue;
+      movio = true; if (nn) nivel[k] = nn; else delete nivel[k];
+    }
+    if (!movio) return p;
+    cambiados++;
+    const resto = { ...p }; delete resto.nivel;
+    return Object.keys(nivel).length ? { ...resto, nivel } : resto;
+  });
+  return { lista: nueva, cambiados };
+}
 
 /** El borrador de la fábrica: se dibuja sin gastar y se construye en el mismo orden, hasta donde alcance la plata. */
 export class Planos {

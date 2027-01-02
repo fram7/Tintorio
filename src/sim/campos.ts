@@ -88,6 +88,19 @@ function separa(m: Mundo, r: Lugar, c: CampoMapa): boolean {
   return false;
 }
 export const lotesCerca = (m: Mundo, r: Lugar) => [...m.lotes].filter((l) => alcanza(r, l.x, l.y, 3, 3));
+/** Variedades sembradas al alcance del Recibo. */
+export const variedadesCerca = (m: Mundo, r: Lugar): Variedad[] => {
+  const hay = new Set<Variedad>();
+  for (const c of camposCerca(m, r)) if (c.variedad) hay.add(c.variedad);
+  for (const l of lotesCerca(m, r)) hay.add(SIEMBRA[l.tipo]);
+  return (Object.keys(VARIEDADES) as Variedad[]).filter((v) => hay.has(v));
+};
+/** Lo que corta de verdad el Recibo: lo escogido que tenga cerca; si nada de lo escogido está cerca, corta todo. */
+export const filtroRecibo = (m: Mundo, r: Recibo): ReadonlySet<Variedad> | null => {
+  if (!r.recibe?.length) return null;
+  const cerca = variedadesCerca(m, r), activas = r.recibe.filter((v) => cerca.includes(v));
+  return activas.length ? new Set(activas) : null;
+};
 /** Kilos que caben en un recibo. */
 export const cupoRecibo = (r: Recibo) => Math.max(RECIBO.minimo, RECIBO.cupoPorPersona * r.recolectores.length);
 /** Qué tan rápido cortan: la mejora del recibo por el sueldo. */
@@ -110,14 +123,14 @@ function caminar(m: Mundo, p: Recolector, x: number, y: number) {
 }
 
 /** Lo maduro más cercano que nadie más esté cosechando. En el canasto no se mezclan variedades. */
-function buscarMata(m: Mundo, r: Recibo, p: Recolector): boolean {
+function buscarMata(m: Mundo, r: Recibo, p: Recolector, filtro: ReadonlySet<Variedad> | null): boolean {
   const ocupadas = new Set<number>(), enLote = new Map<number, number>();
   for (const o of m.recibos) for (const q of o.recolectores) if (q !== p && (q.fase === 'va' || q.fase === 'corta')) {
     if (q.lote) enLote.set(q.lote, (enLote.get(q.lote) ?? 0) + 1); else ocupadas.add(q.campo * 1000 + q.mata);
   }
   let cerca = Infinity;
   for (const c of camposCerca(m, r)) {
-    if (!c.variedad || c.edad < MATA.crece || (p.lleva && deVariedad('cereza', c.variedad) !== p.lleva)) continue;
+    if (!c.variedad || (filtro && !filtro.has(c.variedad)) || c.edad < MATA.crece || (p.lleva && deVariedad('cereza', c.variedad) !== p.lleva)) continue;
     c.matas.forEach((madurez, i) => {
       if (madurez < 1 || ocupadas.has(c.id * 1000 + i)) return;
       const d = Math.hypot(c.x + i % c.w + 0.5 - p.x, c.y + Math.floor(i / c.w) + 0.5 - p.y);
@@ -125,6 +138,7 @@ function buscarMata(m: Mundo, r: Recibo, p: Recolector): boolean {
     });
   }
   for (const l of lotesCerca(m, r)) {
+    if (filtro && !filtro.has(SIEMBRA[l.tipo])) continue;
     const van = enLote.get(casillaDe(m, l)) ?? 0;
     if (l.kilos < MATA.kilos * (van + 1) || (p.lleva && cerezaDe(l) !== p.lleva)) continue;
     const d = Math.hypot(l.x + 1.5 - p.x, l.y + 1.5 - p.y);
@@ -147,12 +161,13 @@ function mataDe(m: Mundo, p: Recolector): { x: number; y: number; cereza: TipoOb
 
 export function moverRecibo(m: Mundo, r: Recibo) {
   let activos = 0, esperan = 0;
+  const filtro = filtroRecibo(m, r);
   r.recolectores.forEach((p, n) => {
     p.px = p.x; p.py = p.y;
     if (p.cuenta > 0) { p.cuenta--; if (p.fase !== 'busca') activos++; return; }
     const sitio = puesto(r, n);
     if (p.fase === 'busca') {
-      if (p.carga < m.efecto('canastos') && buscarMata(m, r, p)) p.fase = 'va';
+      if (p.carga < m.efecto('canastos') && buscarMata(m, r, p, filtro)) p.fase = 'va';
       else if (p.carga) p.fase = 'vuelve';
       else if (caminar(m, p, sitio.x, sitio.y)) p.cuenta = 20; // Sin nada maduro, espera junto al recibo.
       return;

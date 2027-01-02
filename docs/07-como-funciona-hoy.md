@@ -127,9 +127,14 @@ No hay pieza de unión: una banda que termina contra el costado de otra se une y
 | Copiar | `C`, `Cmd C` | Copia un pedazo y lo pone las veces que se quiera, con el mismo nivel: cuesta la pieza más sus mejoras |
 | Reubicar | | Pasa un pedazo a otro sitio con sus mejoras y lo que lleva, sin costo |
 | Cortar | `Cmd X` | Quita un pedazo, devuelve la plata y lo deja en la mano |
+| Subir nivel | | Sube un nivel las piezas y borradores que marques; a las puestas las cobra normal |
+| Bajar nivel | | Baja un nivel las piezas y borradores que marques; a las puestas les devuelve la plata |
 | Dibujar | `P` | Todo lo que se ponga queda en borrador, aunque haya plata. Con `Shift` hundido pasa lo mismo sin entrar al modo |
 | Automático | | Los borradores se compran solos apenas alcance (`Planos.activo`). Viene apagado |
 | Borrar todo | | Borra los borradores |
+
+- **La mano y Pegar:** al copiar o cortar un pedazo, queda pegado al cursor y el siguiente clic en el mapa lo pega. Mientras lo llevas, el mismo botón de Copiar o Cortar pasa a decir **Pegar**; al soltarlo vuelve a su nombre.
+- **Subir y bajar nivel:** arrastrando un rectángulo sobre piezas y borradores, a cada pista de las piezas que queden adentro le sube o le baja un nivel, hasta el tope de la finca. Los borradores cambian su costo; las piezas puestas cobran la mejora o devuelven lo que costó ese nivel. Se deshace como un solo paso.
 
 - **Reubicar una sola pieza** (ficha o `V`): igual, sin costo. Las bocas subterráneas solo se mueven dentro de un pedazo.
 - **Vaciar** (ficha de bandas y brazos): bota lo que llevan encima sin quitar la pieza, o toda la línea. Deshacer lo devuelve.
@@ -180,7 +185,7 @@ El divisor y el filtro van siempre a 240/min. Banda, puente, subterránea y garr
 - **Teclas:** `Q` y `E` cambian de pestaña del menú, `H` abre los controles, `+` y `-` acercan y alejan, `0` vuelve a la casa, `M` abre Mejoras y `F` pone pantalla completa. La lista entera está en el botón «Controles» (`src/data/controles.ts`): con ratón muestra teclas; con los dedos, gestos.
 
 ## Menú y ventanas
-- **Pestañas:** Conectar va de primero por ser lo más usado, aunque la finca abre en Campo. Campo, Lavado, Honey, Natural y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café, y la bodega va en Campo con la casa y la compostera; Planos, los borradores. Una máquina que sirve en dos caminos sale en los dos. Todo está en `src/data/menu.ts`.
+- **Pestañas:** Conectar va de primero por ser lo más usado, aunque la finca abre en Campo; su icono es un enchufe. Campo, Lavado, Honey, Natural, Cofer y Vender siguen el camino del café, con las máquinas en orden; Conectar tiene lo que lleva el café, y la bodega va en Campo con la casa y la compostera; Planos, los borradores. Honey y Natural muestran solo Camas africanas si ya las tienes; mientras tanto, Marquesina. Natural junta natural y anaeróbico con el Biorreactor de primero, en gris hasta investigarlo; Cofer tiene su pestaña con icono de naranja. En Vender va primero la Ensacadora y luego el Despacho, y Trilladora, Zaranda y Escogida viven en sus procesos (Lavado, Honey, Natural y Cofer). Una máquina que sirve en varios caminos sale en varios. Todo está en `src/data/menu.ts`.
 - **Ventanas:** Mejoras (al tocar la plata), Mapa, Guía, Controles y Ajustes tienen cada una su botón. En el celular están en ☰.
 - **Reportar:** en Ajustes, «Reportar un bug o sugerencia» abre un formulario que envía el texto a `/api/reporte` (`src/servidor/reporte.js`, copiada a `publico/_worker.js` al publicar). La función de Cloudflare crea el issue en GitHub con el token `GITHUB_TOKEN` guardado como secreto; quien juega no necesita cuenta de GitHub ni sale del juego. El issue es público y no lleva el nombre de la persona ni el de la finca. Si el token falta, el formulario dice que no se pudo enviar.
 - **Mientras carga:** al cambiar de finca, entrar a la escuelita o a una clase, recargar o poner al día una finca que estuvo sola, cubre la pantalla un panel crema con un pocillo de tinto y su humo animado (`#cargando` en `index.html`, `src/ui/cargando.ts`). El HTML lo trae puesto, así que se ve antes de que cargue el juego; se quita cuando ya hay un cuadro dibujado debajo y respeta `prefers-reduced-motion`.
@@ -201,6 +206,7 @@ Los 40 efectos (`src/sonidos/`) y las cinco canciones (`src/canciones/`) se hici
 
 ## La gente
 - **Solo se cosecha a mano**, en las dos regiones: los brazos sacan la cereza del Recibo, no de las matas. En cada casa viven 2 personas, que se pueden subir a 4, y trabajan para el Recibo más cercano. Sin casa, el Recibo avisa que no tiene gente.
+- **El Recibo escoge qué cereza recibe** (`recibe` en `Recibo`): cuando tiene dos o más variedades cerca, en su ficha salen chips para cortar Todas, Castillo, Caturra, SL28 o Geisha. Lo escogido se guarda con la partida y se deshace; si ninguna de las escogidas queda cerca, vuelve a cortar lo que haya. Si no hay dos variedades cerca, el control no aparece y todo sigue igual.
 - Cogen solo lo maduro. Cargan 12 kg, sin mezclar variedades, y vuelven a pesar.
 - Una persona coge unos 20 kg por minuto con el café cerca: más o menos **1 por cada 30 matas** sin abono. Con abono o si el campo queda lejos se necesitan más.
 - La ficha del campo dice cuántas tiene cerca y cuántas pide.

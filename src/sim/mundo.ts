@@ -97,7 +97,7 @@ export interface Lote extends Base {
 }
 
 /** Donde los recolectores pesan y dejan la cereza. */
-export interface Recibo extends Base { tipo: 'recibo'; salida: Inventario; estado: Estado; recolectores: Recolector[]; uso: Uso }
+export interface Recibo extends Base { tipo: 'recibo'; salida: Inventario; estado: Estado; recolectores: Recolector[]; uso: Uso; /** Solo corta estas variedades; si falta o está vacía, corta todas. */ recibe?: Variedad[] }
 
 /** Pasos sin que llegue más de lo mismo para que la ensacadora pase a otro producto. */
 export const ESPERA_CAMBIO = 200;
@@ -495,6 +495,16 @@ export class Mundo {
     this.ponerNivel(e, pista, n + 1, monto!);
     return true;
   }
+  /** Baja un nivel de una pieza y devuelve lo que costó ese nivel. */
+  bajarNivel(e: Entidad, pista: Pista): boolean {
+    const n = e.nivel[pista] ?? 0;
+    if (n <= 0) return false;
+    const precio = this.gratis ? 0 : precioNivel({ tipo: e.tipo, nivel: { ...e.nivel, [pista]: n - 1 } }, pista) ?? 0;
+    const monto = -Math.min(precio, e.invertido);
+    this.historial.anotar({ clase: 'nivel', e, pista, antes: n, despues: n - 1, monto });
+    this.ponerNivel(e, pista, n - 1, monto);
+    return true;
+  }
 
   ponerNivel(e: Entidad, pista: Pista, n: number, monto: number) {
     e.nivel[pista] = n; e.invertido += monto; this.monedas -= monto;
@@ -674,6 +684,14 @@ export class Mundo {
     this.historial.anotar({ clase: 'filtro', e, antes: e.filtro ?? null, despues: tipo });
     e.filtro = tipo;
     if (esMaquina(e)) e.empaca = null;
+  }
+  /** Las variedades que corta el Recibo; null o vacío borra el filtro y corta todas. */
+  recibeVariedades(r: Recibo, vs: readonly Variedad[] | null) {
+    const antes = r.recibe ? [...r.recibe] : null;
+    const despues = vs?.length ? (Object.keys(VARIEDADES) as Variedad[]).filter((v) => vs.includes(v)) : null;
+    if ((antes?.join() ?? '') === (despues?.join() ?? '')) return;
+    this.historial.anotar({ clase: 'recibo', e: r, antes, despues });
+    if (despues?.length) r.recibe = despues; else delete r.recibe;
   }
 
   /** Escoge por dónde sale primero; null reparte parejo. */

@@ -60,7 +60,7 @@ export const EDIFICIOS: Record<TipoEdificio, FichaEdificio> = {
   recibo: { nombre: 'Recibo', descripcion: 'Aquí pesan la cereza que cogen a mano. Trabajan 2 personas, y hasta 6 al mejorarlo.', lado: 2 },
   casa: { nombre: 'Casa de trabajadores', corto: 'Casa', descripcion: 'Viven 2 recolectores. Trabajan en el Recibo más cercano que tenga puesto.', lado: 2 },
   despulpadora: { nombre: 'Despulpadora', descripcion: 'Separa la cereza en baba y pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
-  despulpadoraHoney: { nombre: 'Despulpadora de honey', descripcion: 'Separa la cereza en baba de honey y un poco de pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
+  despulpadoraHoney: { nombre: 'Despulpadora de honey', corto: 'Despulpadora', descripcion: 'Separa la cereza en baba de honey y un poco de pulpa. Llévate las dos: si una se llena, para.', lado: 2 },
   tanque: { nombre: 'Tanque', descripcion: 'Fermenta la baba.', lado: 2 },
   lavadora: { nombre: 'Lavadora', descripcion: 'Lava la baba fermentada.', lado: 2 },
   marquesina: { nombre: 'Marquesina', descripcion: 'Seca pergamino. Con baba sale honey y con cereza entera sale natural, si ya los desbloqueaste.', lado: 3 },

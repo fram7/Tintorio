@@ -3,6 +3,7 @@ import { cargar, guardar } from '../src/save/partida';
 import { Mapa } from '../src/sim/mapa';
 import { Mundo } from '../src/sim/mundo';
 import type { Plano } from '../src/sim/planos';
+import { subirBajarNiveles } from '../src/sim/planos';
 
 const nuevo = (monedas = 0) => { const m = new Mundo(Mapa.de('huila')); m.monedas = monedas; return m; };
 const correr = (m: Mundo, n: number) => { for (let i = 0; i < n; i++) m.paso(); };
@@ -40,4 +41,26 @@ describe('planos', () => {
     const n = new Mundo(Mapa.de('huila')); expect(cargar(n, guardar(m, Mapa.de('huila')))).toBe(true); expect(n.planos.lista).toEqual(m.planos.lista); expect([n.planos.activo, n.planos.en(42, 78)?.dir]).toEqual([true, 0]);
   });
   it('un brazo sale de lo último que se dibujó', () => { const m = nuevo(); m.planos.poner(p('recibo', 40)); expect(m.planos.sugerirDir(42, 78, 'brazo')).toBe(0); m.planos.poner(p('casa', 43)); expect(m.planos.sugerirDir(42, 78, 'brazo')).toBe(2); });
+  it('subir y bajar nivel cambia los borradores marcados y respeta el tope', () => {
+    const a: Plano = { tipo: 'tostador', x: 40, y: 78, dir: 0 }, b: Plano = { tipo: 'banda', x: 44, y: 78, dir: 0 }, c: Plano = { tipo: 'lote', x: 25, y: 96, dir: 0 };
+    const r1 = subirBajarNiveles([a, b, c], [a, b], true, 2);
+    expect(r1.cambiados).toBe(2); expect(r1.lista[0]!.nivel).toEqual({ ritmo: 1 }); expect(r1.lista[1]!.nivel).toEqual({ paso: 1 }); expect(r1.lista[2]).toBe(c);
+    const r2 = subirBajarNiveles(r1.lista, [r1.lista[0]!, r1.lista[1]!], true, 2);
+    expect([r2.cambiados, r2.lista[0]!.nivel, r2.lista[1]!.nivel]).toEqual([2, { ritmo: 2 }, { paso: 2 }]);
+    expect(subirBajarNiveles(r2.lista, [r2.lista[0]!, r2.lista[1]!], true, 2).cambiados).toBe(0);
+    const r4 = subirBajarNiveles(r2.lista, [r2.lista[0]!], false, 2);
+    expect([r4.cambiados, r4.lista[0]!.nivel]).toEqual([1, { ritmo: 1 }]);
+    const r5 = subirBajarNiveles(r4.lista, [r4.lista[0]!], false, 2);
+    expect([r5.cambiados, r5.lista[0]!.nivel]).toEqual([1, undefined]);
+  });
+  it('bajar una pieza puesta devuelve lo pagado y se puede deshacer', () => {
+    const m = nuevo(500), e = m.construir('despulpadora', 40, 78)!; expect(e).toBeTruthy();
+    const antes = m.monedas;
+    m.historial.abrir(); expect(m.mejorar(e, 'ritmo')).toBe(true); m.historial.cerrar();
+    const tras = m.monedas; expect(tras).toBeLessThan(antes); expect(e.nivel.ritmo).toBe(1);
+    m.historial.abrir(); expect(m.bajarNivel(e, 'ritmo')).toBe(true); m.historial.cerrar();
+    expect([e.nivel.ritmo, m.monedas]).toEqual([0, antes]);
+    m.historial.deshacer(); expect([e.nivel.ritmo, m.monedas]).toEqual([1, tras]);
+    m.historial.rehacer(); expect([e.nivel.ritmo, m.monedas]).toEqual([0, antes]);
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EDIFICIOS, NOMBRE_OBJETO, type TipoEdificio, type TipoObjeto } from '../src/data/catalogo';
-import { FAMILIAS, familiaDe, GRUPOS, grupoDe, sinPestana } from '../src/data/menu';
+import { FAMILIAS, familiaDe, GRUPOS, grupoDe, ORDEN, pasosDe, sinPestana } from '../src/data/menu';
 import { ARBOL, MEJORAS, requisitos } from '../src/data/mejoras';
 import { figuraMoviles } from './moviles';
 import { Mundo } from '../src/sim/mundo';
@@ -31,6 +31,30 @@ describe('el menú', () => {
   });
   it('todo producto cae en una familia del selector', () => {
     const ids = new Set(Object.keys(FAMILIAS)); for (const t of Object.keys(NOMBRE_OBJETO) as TipoObjeto[]) expect(ids.has(familiaDe(t)), t).toBe(true);
+  });
+  it('Vender va de Ensacadora a Despacho, y trillar y escoger viven en su proceso', () => {
+    expect(GRUPOS.vender.piezas.slice(0, 2)).toEqual(['ensacadora', 'muelle']);
+    for (const t of ['trilladora', 'zaranda', 'escogida'] as const) expect(GRUPOS.vender.piezas).not.toContain(t);
+    expect(GRUPOS.lavado.piezas).toEqual(expect.arrayContaining(['trilladora', 'zaranda', 'escogida']));
+    expect(GRUPOS.honey.piezas).toEqual(expect.arrayContaining(['trilladora', 'escogida']));
+    expect(GRUPOS.vender.piezas).toEqual(expect.arrayContaining(['tostador', 'empacadora', 'dosificadora']));
+  });
+  it('Natural junta natural y anaeróbico con el biorreactor de primero, y Cofer tiene su pestaña', () => {
+    expect(GRUPOS.natural.nombre).toBe('Natural');
+    expect(GRUPOS.cofer.nombre).toBe('Cofer'); expect(GRUPOS.cofer.icono).toBe('naranja');
+    expect(ORDEN.indexOf('cofer')).toBeLessThan(ORDEN.indexOf('vender'));
+    expect(pasosDe('natural', { camas: false }).map((p) => p.piezas)).toEqual([['biorreactor'], ['marquesina'], ['trilladora'], ['escogida']]);
+    expect(pasosDe('natural', { camas: true })[1]!.piezas).toEqual(['camas']);
+    expect(pasosDe('cofer', { camas: true }).map((p) => p.piezas)).toEqual([['cofermentador'], ['secadora'], ['trilladora']]);
+    expect(pasosDe('honey', { camas: false })[1]!.piezas).toEqual(['marquesina']);
+    expect(pasosDe('honey', { camas: true })[1]!.piezas).toEqual(['camas']);
+    expect(pasosDe('lavado', { camas: true }).map((p) => p.piezas)).toEqual([['despulpadora'], ['tanque'], ['lavadora'], ['marquesina', 'secadora'], ['trilladora'], ['zaranda', 'escogida']]);
+    const vender = pasosDe('vender', { camas: true });
+    expect(vender.map((p) => p.piezas)).toEqual([['ensacadora'], ['muelle'], ['tostador'], ['empacadora', 'dosificadora']]);
+    expect([vender[0]!.une, vender[1]!.une, vender[2]!.une]).toEqual([false, false, undefined]);
+  });
+  it('todo lo que se ve en las cadenas está en su pestaña', () => {
+    for (const g of ORDEN) for (const camas of [false, true]) for (const p of pasosDe(g, { camas })) for (const t of p.piezas) expect(GRUPOS[g].piezas, `${g}: ${t}`).toContain(t);
   });
 });
 

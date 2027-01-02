@@ -235,6 +235,10 @@ body:not(.tactil) .mayordomo button:hover { background: var(--crema-2); }
 .opciones-pieza :is(.cerrada, :disabled) canvas { filter: grayscale(1); opacity: .5; }
 .opciones-pieza :is(.cerrada, :disabled) :is(strong, .precio) { color: var(--tinta-2); }
 .opciones-pieza canvas { flex: none; width: 32px; height: 32px; }
+.opciones-pieza .cerezas { display: flex; flex-wrap: wrap; gap: 5px; }
+.opciones-pieza .cerezas button { min-height: 38px; padding: 4px 10px; border-radius: 9px; gap: 5px; font-weight: 700; }
+.opciones-pieza .cerezas button[aria-pressed=true] { background: var(--verde); color: #fff; border-color: var(--verde); }
+.opciones-pieza .cerezas .punto { flex: none; width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(51, 36, 26, .35); }
 .opciones-pieza strong, .opciones-pieza small { display: block; }
 .opciones-pieza strong { font-weight: 700; }
 .opciones-pieza small { font-size: 11.5px; color: var(--tinta-2); }
@@ -340,13 +344,14 @@ body:not(.tactil) .pestanas button:hover:not(:disabled, [aria-pressed=true]) { b
 .piezas.mas-derecha { mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
 .piezas.mas-izquierda { mask-image: linear-gradient(90deg, transparent, #000 20px); }
 .piezas.mas-izquierda.mas-derecha { mask-image: linear-gradient(90deg, transparent, #000 20px calc(100% - 20px), transparent); }
-.fila button { position: relative; flex: none; width: 82px; padding: 6px 2px 7px; border: 2px solid transparent; border-radius: 7px; background: var(--crema-2); font-size: 12px; letter-spacing: -.03em; font-weight: 600; display: grid; justify-items: center; gap: 3px; }
+.fila button { position: relative; flex: none; width: 82px; padding: 6px 2px 7px; border: 2px solid transparent; border-radius: 7px; background: var(--crema-2); font-size: 12px; letter-spacing: -.03em; font-weight: 600; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 3px; }
 body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: var(--tinta-2); }
 .fila button[aria-pressed=true] { border-color: var(--rojo); background: #fff; }
 .fila canvas, .fila svg { width: 42px; height: 42px; }
 .fila canvas { transition: transform .15s ease-out; }
 .fila span { white-space: nowrap; }
 .hueco { flex: none; width: 82px; border: 2px dashed rgba(117, 96, 76, .28); border-radius: 7px; }
+.fila .piezas > .o { flex: none; width: auto; min-height: 0; align-self: center; padding: 0 1px; font-size: 11px; font-weight: 750; color: var(--tinta-2); pointer-events: none; }
 .fila .giro { display: none; }
 /* Lo que cuesta poner una más. */
 .fila .costo { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; gap: 2px; padding: 1px 5px 1px 2px; border-radius: 9px; background: rgba(251, 241, 217, .94); color: var(--tinta); font-size: 11.5px; line-height: 1.3; letter-spacing: 0; }
@@ -453,6 +458,7 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
   /* Siempre asoma media pieza cuando no caben todas. */
   .fila button { width: auto; min-width: 0; min-height: 64px; padding: 2px 0 5px; gap: 1px; font-size: 11.2px; letter-spacing: -.035em; }
   .fila .piezas > * { flex: 0 0 calc((100% - 16px) / 4.35); }
+  .fila .piezas > .o { flex: none; width: auto; min-height: 0; align-self: center; }
   .fila > button { flex: none; width: 50px; }
   .fila canvas, .fila svg { width: 41px; height: 41px; }
 
@@ -696,8 +702,10 @@ body:not(.tactil) .fila button:hover:not([aria-pressed=true]) { border-color: va
 body:not(.tactil) .juego button:hover:not([aria-pressed=true]) { background: var(--crema-2); }
 .juego button[aria-pressed=true] { background: var(--verde); color: #fff; }
 
-.pestanas button:is(.campo, .lavado, .honey, .natural, .vender, .mover, .planos) { display: flex; align-items: center; gap: 5px; }
+.pestanas button:is(.campo, .lavado, .honey, .natural, .cofer, .vender, .mover, .planos) { display: flex; align-items: center; gap: 5px; }
 .pestanas canvas { width: 21px; height: 21px; }
+.pestanas .enchufe { line-height: 0; display: grid; place-items: center; }
+.pestanas .enchufe svg { width: 21px; height: 21px; }
 .pestanas .lapiz { line-height: 0; } .pestanas .lapiz svg { width: 18px; height: 18px; }
 .pestanas .campo, .pestanas .planos { position: relative; margin-left: 13px; }
 .pestanas :is(.campo, .planos)::before { content: ''; position: absolute; left: -8px; top: 5px; bottom: 5px; width: 2px; background: #dcc99b; }
@@ -746,8 +754,8 @@ body:not(.tactil) .ajustes button:not(.borrar):hover { background: #e3d1a0; }
   /* Icono arriba y nombre abajo: caben todas sin deslizar. */
   .pestanas { gap: 0; }
   .pestanas .tecla { display: none; }
-  .pestanas button:is(.campo, .lavado, .honey, .natural, .vender, .mover, .planos) { flex: 1 1 0; min-width: 0; margin: 0; padding: 3px 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 11px; letter-spacing: -.03em; line-height: 1.1; }
-  .pestanas canvas { width: 23px; height: 23px; } .pestanas .lapiz svg { width: 23px; height: 23px; }
+  .pestanas button:is(.campo, .lavado, .honey, .natural, .cofer, .vender, .mover, .planos) { flex: 1 1 0; min-width: 0; margin: 0; padding: 3px 0; flex-direction: column; justify-content: center; gap: 1px; font-size: clamp(10px, 2.8vw, 11px); letter-spacing: -.03em; line-height: 1.1; }
+  .pestanas canvas { width: 23px; height: 23px; } .pestanas .enchufe svg { width: 23px; height: 23px; } .pestanas .lapiz svg { width: 23px; height: 23px; }
   .pestanas :is(.campo, .planos)::before { left: 0; }
   .historial { position: fixed; right: var(--der); bottom: var(--sobre-barra); gap: 5px; }
   .pestanas .historial .icono { width: 44px; height: 44px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--crema); }
@@ -758,7 +766,7 @@ body:not(.tactil) .ajustes button:not(.borrar):hover { background: #e3d1a0; }
 @media (max-height: 500px) and (orientation: landscape) {
   .tienda, .tienda[data-panel] { left: auto; top: calc(8px + env(safe-area-inset-top)); width: min(560px, 100% - 16px); max-width: none; }
   .controles { columns: 2; } .ajustes { grid-template-columns: 1fr 1fr; }
-  .pestanas button:is(.campo, .lavado, .honey, .natural, .vender, .mover, .planos) { flex: 0 0 44px; } .pestanas button.mover { flex-basis: 54px; }
+  .pestanas button:is(.campo, .lavado, .honey, .natural, .cofer, .vender, .mover, .planos) { flex: 0 0 44px; } .pestanas button.mover { flex-basis: 54px; }
 }
 @media (max-width: 760px) and (max-height: 700px) {
   .nodo small, .ajustes small { display: none; }

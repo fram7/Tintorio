@@ -120,6 +120,7 @@ async function iniciar() {
     comprar: (id) => { const si = mundo.comprar(id); if (si) sonar('logro'); return si; },
     reiniciar: () => { anotarNombre(mundo.nombre); guardando = false; if (libre) localStorage.setItem(CLAVE, recien(libre)); else localStorage.removeItem(CLAVE); salirCargando(() => location.reload()); },
     filtrar: (t) => controles.filtrar(t),
+    recibir: (r, vs) => controles.recibir(r, vs),
     copiar: () => controles.copiar(),
     mover: () => controles.mover(),
     usar: (g) => controles.usar(g),
